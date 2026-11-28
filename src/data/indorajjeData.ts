@@ -1,0 +1,147 @@
+export const ASSETS = {
+  logoWhite:
+    "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb444edb8877e07db3481f_Mask%20group.avif",
+  heroVideo:
+    "https://dl.dropboxusercontent.com/scl/fi/eugzc6f1moa4yd4pi9hl4/hero-video.mp4?rlkey=ngw1q0cx9m5g22qy2erzlx98a&st=ori0k8p4&dl=0",
+  worldMap:
+    "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/69008f434dc44cbe822db098_Fist%20map.avif",
+  usMap:
+    "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/69008fd8fe5c87fd4d6d2c03_Second%20Map.avif",
+  quickAccessLines:
+    "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/69006e38a67b74b065c32f98_0e89fbadd3c5b280d4caa4acca24227c_lines.avif",
+};
+
+export const EXTERNAL_LINKS = {
+  tracker: "https://www-azhprd.wisegrid.net/Portals/NEO/Desktop#/tracker",
+  login: "https://www-azhprd.wisegrid.net/Portals/NEO/Desktop#/login",
+};
+
+export interface ServiceItem {
+  id: string;
+  number: string;
+  slug: string;
+  title: string;
+  shortDesc: string;
+  fullDesc: string;
+  image: string;
+  highlights: string[];
+}
+
+export const SERVICES: ServiceItem[] = [
+  {
+    id: "assisted-shopping",
+    number: "01",
+    slug: "/dashboard/assisted-shopping",
+    title: "Assisted Shopping",
+    shortDesc:
+      "Send us product links from any Indonesian store and we handle the purchase for you.",
+    fullDesc:
+      "Order from Indonesian marketplaces or local sellers without needing a local payment method. Share your product links, review a transparent quote, and let our team buy and receive your items.",
+    image:
+      "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e8a1ffd936855a34b2_Image.avif",
+    highlights: [
+      "Purchase assistance across Indonesian marketplaces and retail stores",
+      "Transparent item price, service fee, and local delivery breakdown",
+      "Item verification and photo inspection upon warehouse arrival",
+      "Seamless handover to consolidation and international dispatch",
+    ],
+  },
+  {
+    id: "self-shopping-suite",
+    number: "02",
+    slug: "/dashboard/self-shopping",
+    title: "Self-Shopping & Suite",
+    shortDesc:
+      "Shop online yourself and ship to your personal Indonesia warehouse suite.",
+    fullDesc:
+      "Register to get your dedicated Suite ID and Indonesia warehouse address. Shop directly from your favorite stores, track incoming parcels, consolidate multiple orders, and choose when to ship.",
+    image:
+      "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e8113932f2cb419353_Image-1.avif",
+    highlights: [
+      "Personal Suite ID and copyable Indonesia warehouse address",
+      "Package receiving, weight check, and photo logging in your portal",
+      "Multi-order consolidation and protective repacking to save shipping",
+      "Flexible dispatch scheduling whenever your orders are ready",
+    ],
+  },
+  {
+    id: "worldwide-air-freight",
+    number: "03",
+    slug: "/rates",
+    title: "Worldwide Air Freight",
+    shortDesc:
+      "On-demand international air shipping with Express, Regular, Priority, and Redbox (10, 20, 30).",
+    fullDesc:
+      "Dispatch your cargo any day of the week to Maldives and worldwide destinations, with flexible speed and rate tiers including Express, Regular, Priority, and scheduled Redbox (10, 20, 30) batches.",
+    image:
+      "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e863eb1687420c00dd_Image-2.avif",
+    highlights: [
+      "On-demand Express, Regular, and Priority air freight tiers",
+      "Fixed monthly Redbox (10, 20, 30) batch schedule for predictable rates",
+      "Actual and volumetric weight calculation with multi-currency estimates",
+      "Customs documentation support for smooth destination clearance",
+    ],
+  },
+  {
+    id: "real-time-tracking",
+    number: "04",
+    slug: "/track",
+    title: "Real-Time Tracking",
+    shortDesc:
+      "Follow every milestone from warehouse intake to doorstep delivery.",
+    fullDesc:
+      "Track your parcel anytime using a shareable IndoRajje tracking link with live updates across warehouse receiving, air transit, customs clearance, and final delivery.",
+    image:
+      "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e8f437972bf4115a76_Image-3.avif",
+    highlights: [
+      "Public tracking page with shareable IndoRajje tracking codes",
+      "Step-by-step milestones from warehouse intake to final delivery",
+      "Privacy-safe shipment summary for recipients and senders",
+      "Direct support link if customs clearance needs attention",
+    ],
+  },
+];
+
+export const PARTNER_LOGOS = [
+  {
+    name: "NCBFAA",
+    src: "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68ff176bab1eb345f3eb16e5_logo%201.avif",
+  },
+  {
+    name: "NMFC",
+    src: "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68ff176bb3a7e414148beec8_logo%202.avif",
+  },
+  {
+    name: "TIA",
+    src: "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68ff176b260755d019c42f53_logo%203.avif",
+  },
+  {
+    name: "U.S. Department of Homeland Security",
+    src: "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68ff176b3b9a144013399a19_logo%204.avif",
+  },
+  {
+    name: "Federal Maritime Commission",
+    src: "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68ff176ba2bce0e694d7e652_logo%205.avif",
+  },
+];
+
+export const INDONESIAN_MARKETPLACES = [
+  "Shopee",
+  "Tokopedia",
+  "Lazada",
+  "Zalora",
+  "Blibli",
+  "Uniqlo Indonesia",
+  "Zara Indonesia",
+  "IKEA Indonesia",
+  "Sociolla",
+  "H&M Indonesia",
+];
+
+export const COMPANY_LINKS = [
+  { label: "About IndoRajje", href: "/about" },
+  { label: "Track Shipment", href: "/track" },
+  { label: "Shipping Rates", href: "/rates" },
+  { label: "FAQ", href: "/faq" },
+  { label: "Contact", href: "/contact" },
+];

@@ -1,0 +1,41 @@
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { SERVICES } from "@/data/indorajjeData";
+
+export default function TrackLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen flex flex-col bg-[#f9f9ff] text-[#05051e]">
+      <Navbar />
+
+      {/* Half-Screen Hero Image + Dark Overlay */}
+      <section className="relative flex min-h-[46vh] w-full items-center bg-[#05051e] pt-24 pb-20 text-[#f9f9ff] overflow-hidden">
+        <img
+          src={SERVICES[1].image}
+          alt="IndoRajje Air Freight"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#05051e]/80 via-[#05051e]/60 to-[#05051e]" />
+
+        <div className="relative z-10 mx-auto w-full max-w-4xl px-6 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#2cac66]">
+            Public Shipment Tracking
+          </p>
+          <h1 className="mt-3 text-3xl font-medium tracking-[-0.025em] text-[#f9f9ff] sm:text-5xl">
+            Track Your Shipment Live
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-sm sm:text-base leading-relaxed text-[#f9f9ff]/75">
+            Track your air freight shipment from Indonesia to anywhere in the world in real time
+            through IndoRajje.
+          </p>
+        </div>
+      </section>
+
+      {/* Light Mode Content Area */}
+      <div data-theme="light" className="relative z-20 flex-1 bg-[#f9f9ff] pb-20">
+        <div className="-mt-12">{children}</div>
+      </div>
+
+      <Footer />
+    </div>
+  );
+}

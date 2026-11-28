@@ -1,0 +1,191 @@
+import { PublicTrackingResult } from "@/types/logistics";
+
+export const MOCK_TRACKINGS: PublicTrackingResult[] = [
+  {
+    trackingCode: "RB-98210",
+    courier: "DHL",
+    courierAwb: "7829104512",
+    originCountry: "Indonesia",
+    destinationCountry: "Maldives",
+    destinationCity: "Malé",
+    recipientMasked: "A*** H***",
+    weightKg: 4.5,
+    pieces: 2,
+    currentStatus: "OUT_FOR_DELIVERY",
+    estimatedDelivery: "2026-11-27",
+    lastSyncedAt: "2026-11-26T02:15:00Z",
+    checkpoints: [
+      {
+        id: "cp-1",
+        timestampUtc: "2026-11-26T01:40:00Z",
+        location: "Malé, Maldives",
+        status: "OUT_FOR_DELIVERY",
+        description: "With delivery courier — scheduled for doorstep delivery today.",
+      },
+      {
+        id: "cp-2",
+        timestampUtc: "2026-11-25T16:10:00Z",
+        location: "Velana International Airport, MV",
+        status: "CUSTOMS_CLEARANCE",
+        description: "Customs clearance completed and released for local delivery.",
+      },
+      {
+        id: "cp-3",
+        timestampUtc: "2026-11-24T11:20:00Z",
+        location: "Singapore Hub, SG",
+        status: "IN_TRANSIT",
+        description: "Departed transit facility via air freight.",
+      },
+      {
+        id: "cp-4",
+        timestampUtc: "2026-11-23T08:00:00Z",
+        location: "Tangerang Warehouse, ID",
+        status: "WAREHOUSE_RECEIVED",
+        description: "Consolidated 2 packages, weighed (4.5 kg), and handed over for IndoRajje Express air freight.",
+      },
+    ],
+  },
+  {
+    trackingCode: "RB-77401",
+    courier: "EMS",
+    courierAwb: "EE884120931ID",
+    originCountry: "Indonesia",
+    destinationCountry: "Japan",
+    destinationCity: "Tokyo",
+    recipientMasked: "K*** T***",
+    weightKg: 2.2,
+    pieces: 1,
+    currentStatus: "CUSTOMS_CLEARANCE",
+    estimatedDelivery: "2026-11-29",
+    lastSyncedAt: "2026-11-26T01:00:00Z",
+    checkpoints: [
+      {
+        id: "cp-1",
+        timestampUtc: "2026-11-25T23:30:00Z",
+        location: "Tokyo International Post Office, JP",
+        status: "CUSTOMS_CLEARANCE",
+        description: "Arrival at inward office of exchange — undergoing import customs inspection.",
+      },
+      {
+        id: "cp-2",
+        timestampUtc: "2026-11-24T14:45:00Z",
+        location: "Soekarno-Hatta Airport, Jakarta, ID",
+        status: "IN_TRANSIT",
+        description: "Dispatched from outward office of exchange (Air Freight).",
+      },
+      {
+        id: "cp-3",
+        timestampUtc: "2026-11-23T09:15:00Z",
+        location: "Tangerang Warehouse, ID",
+        status: "WAREHOUSE_RECEIVED",
+        description: "Package verified with purchase invoice and packed for IndoRajje Reguler dispatch.",
+      },
+    ],
+  },
+  {
+    trackingCode: "RB-55109",
+    courier: "GOORITA",
+    courierAwb: "GS-ID-20261124-09",
+    originCountry: "Indonesia",
+    destinationCountry: "Singapore",
+    destinationCity: "Singapore",
+    recipientMasked: "N*** R***",
+    weightKg: 6.0,
+    pieces: 3,
+    currentStatus: "DELIVERED",
+    estimatedDelivery: "2026-11-25",
+    lastSyncedAt: "2026-11-25T10:30:00Z",
+    checkpoints: [
+      {
+        id: "cp-1",
+        timestampUtc: "2026-11-25T09:12:00Z",
+        location: "Central Region, Singapore",
+        status: "DELIVERED",
+        description: "Delivered to recipient. Proof of delivery recorded.",
+      },
+      {
+        id: "cp-2",
+        timestampUtc: "2026-11-25T02:00:00Z",
+        location: "Changi Airfreight Centre, SG",
+        status: "CUSTOMS_CLEARANCE",
+        description: "Import clearance completed.",
+      },
+      {
+        id: "cp-3",
+        timestampUtc: "2026-11-24T07:30:00Z",
+        location: "Tangerang Warehouse, ID",
+        status: "WAREHOUSE_RECEIVED",
+        description: "Processed for IndoRajje Priority air cargo dispatch.",
+      },
+    ],
+  },
+  {
+    trackingCode: "RB-30199",
+    courier: "DHL",
+    courierAwb: "9940128371",
+    originCountry: "Indonesia",
+    destinationCountry: "United States",
+    destinationCity: "Los Angeles",
+    recipientMasked: "D*** M***",
+    weightKg: 3.1,
+    pieces: 1,
+    currentStatus: "EXCEPTION_HOLD",
+    estimatedDelivery: "Pending Customs",
+    lastSyncedAt: "2026-11-26T00:45:00Z",
+    checkpoints: [
+      {
+        id: "cp-1",
+        timestampUtc: "2026-11-25T21:15:00Z",
+        location: "Los Angeles Gateway, US",
+        status: "EXCEPTION_HOLD",
+        description: "Additional commercial invoice verification requested by destination customs.",
+      },
+      {
+        id: "cp-2",
+        timestampUtc: "2026-11-24T06:20:00Z",
+        location: "Tangerang Warehouse, ID",
+        status: "WAREHOUSE_RECEIVED",
+        description: "Received and dispatched via IndoRajje Express.",
+      },
+    ],
+  },
+  {
+    trackingCode: "RB-10203",
+    courier: "REDBOX",
+    courierAwb: "RBX-20261120-03",
+    originCountry: "Indonesia",
+    destinationCountry: "Maldives",
+    destinationCity: "Malé",
+    recipientMasked: "F*** Z***",
+    weightKg: 8.0,
+    pieces: 3,
+    currentStatus: "IN_TRANSIT",
+    estimatedDelivery: "2026-11-30",
+    lastSyncedAt: "2026-11-26T03:00:00Z",
+    checkpoints: [
+      {
+        id: "cp-1",
+        timestampUtc: "2026-11-25T18:00:00Z",
+        location: "Soekarno-Hatta Cargo Terminal, Jakarta, ID",
+        status: "IN_TRANSIT",
+        description: "Departed on scheduled Redbox (10, 20, 30) air freight batch.",
+      },
+      {
+        id: "cp-2",
+        timestampUtc: "2026-11-20T10:15:00Z",
+        location: "Tangerang Warehouse, ID",
+        status: "WAREHOUSE_RECEIVED",
+        description: "Consolidated 3 packages (8.0 kg) for Redbox schedule batch 20.",
+      },
+    ],
+  },
+];
+
+export function findMockTracking(rawCode: string): PublicTrackingResult | undefined {
+  const normalized = rawCode.trim().toUpperCase();
+  return MOCK_TRACKINGS.find(
+    (item) =>
+      item.trackingCode.toUpperCase() === normalized ||
+      item.courierAwb.toUpperCase() === normalized
+  );
+}

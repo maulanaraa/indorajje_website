@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import { PlaneTakeoff } from "lucide-react";
+import Navbar from "@/components/Navbar";
+import { RateCalculator } from "@/components/RateCalculator";
+import { SERVICES } from "@/data/indorajjeData";
+
+export const metadata: Metadata = {
+  title: "Shipping Rate Calculator — IndoRajje",
+  description:
+    "Estimate international air freight shipping rates from Indonesia based on actual or volumetric weight.",
+};
+
+export default function RatesPage() {
+  return (
+    <div className="min-h-screen bg-[#f9f9ff] text-[#05051e]">
+      <Navbar />
+      {/* Half-Screen Dark Hero with Background Image + Overlay */}
+      <section className="relative flex min-h-[46vh] items-end overflow-hidden bg-[#05051e] pt-28 pb-14 text-[#f9f9ff]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={SERVICES[0].image}
+          alt="IndoRajje Air Freight Logistics"
+          className="absolute inset-0 h-full w-full object-cover opacity-50"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#05051e]/75 via-[#05051e]/70 to-[#05051e]"
+        />
+
+        <div className="relative z-10 mx-auto w-full max-w-4xl px-4 text-center sm:px-6">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium uppercase tracking-wider text-[#f9f9ff] backdrop-blur-md">
+            <PlaneTakeoff className="h-3.5 w-3.5 text-[#2cac66]" />
+            Shipping Rate Estimator
+          </div>
+          <h1 className="text-3xl font-medium tracking-tight sm:text-5xl">
+            Check Shipping Rates
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#f9f9ff]/75 sm:text-base">
+            Estimate your international air freight cost from Indonesia to worldwide destinations
+            across Express, Regular, Priority, and Redbox (10, 20, 30).
+          </p>
+        </div>
+      </section>
+
+      {/* Light Mode Content Area */}
+      <main data-theme="light" className="bg-white py-14 sm:py-20">
+        <div className="mx-auto max-w-[1320px] px-6 md:px-12">
+          <RateCalculator embedded showSectionHeader={false} />
+
+          <p className="mt-10 text-center text-xs text-slate-500">
+            * Estimated rates shown are for simulation purposes (Volumetric: L×W×H / 5000). Contact
+            our team for formal commercial quotations or bulk shipments.
+          </p>
+        </div>
+      </main>
+    </div>
+  );
+}

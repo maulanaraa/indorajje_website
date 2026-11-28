@@ -1,0 +1,410 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { CURRENCY_RATES, DESTINATION_RATES } from "@/data/mock-rates";
+import { CourierCode, SERVICE_TIER_LABELS } from "@/types/logistics";
+import { CurrencyFlag } from "@/components/CurrencyFlag";
+
+const COURIERS: { code: CourierCode; label: string }[] = [
+  { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
+  { code: "EMS", label: SERVICE_TIER_LABELS.EMS },
+  { code: "GOORITA", label: SERVICE_TIER_LABELS.GOORITA },
+  { code: "REDBOX", label: SERVICE_TIER_LABELS.REDBOX },
+];
+
+export function RateCalculator({
+  embedded = false,
+  showSectionHeader = true,
+}: {
+  embedded?: boolean;
+  showSectionHeader?: boolean;
+}) {
+  const [countryCode, setCountryCode] = useState("MV");
+  const [selectedCourier, setSelectedCourier] = useState<CourierCode>("DHL");
+  const [actualKg, setActualKg] = useState("2");
+  const [lengthCm, setLengthCm] = useState("30");
+  const [widthCm, setWidthCm] = useState("20");
+  const [heightCm, setHeightCm] = useState("15");
+  const [quoteEmail, setQuoteEmail] = useState("");
+  const [quoteSent, setQuoteSent] = useState(false);
+
+  const destination =
+    DESTINATION_RATES.find((d) => d.countryCode === countryCode) ?? DESTINATION_RATES[0];
+
+  const parsedActual = Math.max(0.5, Number(actualKg) || 0.5);
+  const parsedL = Math.max(0, Number(lengthCm) || 0);
+  const parsedW = Math.max(0, Number(widthCm) || 0);
+  const parsedH = Math.max(0, Number(heightCm) || 0);
+
+  const volumetricKg = (parsedL * parsedW * parsedH) / 5000;
+  const chargeableWeight = Math.max(parsedActual, volumetricKg, 0.5);
+
+  const activeUsd = destination.ratesPerKgUsd[selectedCourier] * chargeableWeight;
+  const activeIdr = Math.round(activeUsd * CURRENCY_RATES.IDR);
+  const activeMvr = activeUsd * CURRENCY_RATES.MVR;
+
+  const sliderVal = Math.min(30, Math.max(1, parsedActual));
+  const sliderPct = ((sliderVal - 1) / (30 - 1)) * 100;
+
+  function handleQuoteSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!quoteEmail.trim()) return;
+    setQuoteSent(true);
+  }
+
+  return (
+    <section
+      data-theme="light"
+      className={
+        embedded
+          ? "w-full bg-white text-[#05051e]"
+          : "w-full bg-white text-[#05051e] py-20 md:py-28"
+      }
+    >
+      <div className={embedded ? "w-full" : "max-w-[1320px] mx-auto px-6 md:px-12"}>
+        {showSectionHeader && (
+          <div className="text-center mb-14 md:mb-20">
+            <p className="text-base md:text-xl font-normal tracking-[-0.02em] text-[#05051e]/40 mb-5">
+              Shipping Rate Calculator
+            </p>
+            <h2 className="text-[2.25rem] sm:text-[3.5rem] md:text-[4.25rem] font-normal leading-[1.03] tracking-[-0.03em] text-[#05051e] max-w-2xl mx-auto">
+              What&apos;s your shipment costing you?
+            </h2>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Left Column: Clean Underline Inputs + Slider */}
+          <div className="lg:col-span-6">
+            <p className="text-sm font-normal text-[#05051e]/40 mb-1">Calculator</p>
+            <h3 className="text-[1.75rem] sm:text-[2.375rem] font-normal leading-[1.05] tracking-[-0.02em] text-[#05051e] mb-8">
+              Tell us about your package:
+            </h3>
+
+            {/* 2x2 Grid Inputs */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-6">
+              <div>
+                <label
+                  htmlFor="calc-weight"
+                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                >
+                  Actual Weight (kg)
+                </label>
+                <input
+                  id="calc-weight"
+                  type="number"
+                  min={0.5}
+                  step={0.5}
+                  value={actualKg}
+                  onChange={(e) => setActualKg(e.target.value)}
+                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] tabular-nums focus:outline-none transition-colors"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="calc-length"
+                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                >
+                  Length (cm)
+                </label>
+                <input
+                  id="calc-length"
+                  type="number"
+                  min={0}
+                  value={lengthCm}
+                  onChange={(e) => setLengthCm(e.target.value)}
+                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] tabular-nums focus:outline-none transition-colors"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="calc-width"
+                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                >
+                  Width (cm)
+                </label>
+                <input
+                  id="calc-width"
+                  type="number"
+                  min={0}
+                  value={widthCm}
+                  onChange={(e) => setWidthCm(e.target.value)}
+                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] tabular-nums focus:outline-none transition-colors"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="calc-height"
+                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                >
+                  Height (cm)
+                </label>
+                <input
+                  id="calc-height"
+                  type="number"
+                  min={0}
+                  value={heightCm}
+                  onChange={(e) => setHeightCm(e.target.value)}
+                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] tabular-nums focus:outline-none transition-colors"
+                />
+              </div>
+            </div>
+
+            {/* Origin, Destination & Tier Inputs */}
+            <div className="mt-6 space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-6">
+                <div>
+                  <label
+                    htmlFor="calc-origin"
+                    className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                  >
+                    Origin
+                  </label>
+                  <div
+                    id="calc-origin"
+                    className="w-full border-b border-[#05051e]/20 pb-3 pt-1 text-base text-[#05051e]/75 flex items-center gap-2"
+                  >
+                    <CurrencyFlag currency="IDR" />
+                    <span>Indonesia (Tangerang Hub)</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="calc-country"
+                    className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                  >
+                    Destination Country
+                  </label>
+                  <select
+                    id="calc-country"
+                    value={countryCode}
+                    onChange={(e) => setCountryCode(e.target.value)}
+                    className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
+                  >
+                    {DESTINATION_RATES.map((d) => (
+                      <option key={d.countryCode} value={d.countryCode}>
+                        {d.countryName} ({d.region})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="calc-tier"
+                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                >
+                  Preferred Shipping Tier
+                </label>
+                <select
+                  id="calc-tier"
+                  value={selectedCourier}
+                  onChange={(e) => setSelectedCourier(e.target.value as CourierCode)}
+                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
+                >
+                  {COURIERS.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label} ({destination.etaDays[c.code]})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Range Slider */}
+            <div className="mt-8">
+              <label
+                htmlFor="calc-weight-slider"
+                className="block text-sm font-normal text-[#05051e]/85 mb-4"
+              >
+                Adjust estimated package weight (kg):
+              </label>
+              <input
+                id="calc-weight-slider"
+                type="range"
+                min={1}
+                max={30}
+                step={0.5}
+                value={sliderVal}
+                onChange={(e) => setActualKg(e.target.value)}
+                style={{
+                  background: `linear-gradient(to right, #05051e ${sliderPct}%, rgba(5, 5, 30, 0.2) ${sliderPct}%)`,
+                }}
+                className="roi-range-slider w-full cursor-pointer"
+              />
+              <div className="mt-2.5 flex items-center justify-between text-[11px] uppercase tracking-[0.16em] tabular-nums">
+                <span className="text-[#05051e]/40">1 KG - LIGHT</span>
+                <span className="font-medium text-[#05051e]">15 KG - MEDIUM</span>
+                <span className="text-[#05051e]/40">30 KG - BULK</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Dark Notched Results Card */}
+          <div className="lg:col-span-6 relative">
+            {/* Stepped Chamfered Top Notch */}
+            <div
+              className="relative overflow-hidden rounded-2xl bg-[#05051e] text-[#f9f9ff] p-7 sm:p-9 shadow-xl"
+              style={{
+                clipPath:
+                  "polygon(0 20px, 44% 20px, 48% 0, 100% 0, 100% 100%, 0 100%)",
+              }}
+            >
+              {/* Ambient Emerald Glow */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#2cac66]/20 blur-3xl"
+              />
+
+              {/* Top Summary */}
+              <div className="relative z-10 pt-3">
+                <p className="text-xl sm:text-2xl font-normal tracking-[-0.02em]">
+                  <span className="text-[#f9f9ff]">With IndoRajje </span>
+                  <span className="text-[#f9f9ff]/55">estimated shipping</span>
+                </p>
+
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <CurrencyFlag currency="USD" className="h-5 w-7 rounded-[3px] border border-white/20" />
+                  <p className="text-[2.25rem] sm:text-[2.75rem] font-normal leading-none tracking-[-0.03em] tabular-nums text-white">
+                    $ {activeUsd.toFixed(2)} USD
+                  </p>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm tabular-nums text-[#f9f9ff]/80">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CurrencyFlag currency="IDR" />
+                    <span>Rp {activeIdr.toLocaleString("id-ID")}</span>
+                  </span>
+                  <span className="text-white/30">·</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CurrencyFlag currency="MVR" />
+                    <span>
+                      MVR{" "}
+                      {activeMvr.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </span>
+                  </span>
+                </div>
+
+                <p className="mt-3 text-xs sm:text-sm text-[#f9f9ff]/65 tabular-nums">
+                  Chargeable Weight:{" "}
+                  <span className="font-semibold text-[#2cac66]">
+                    {chargeableWeight.toFixed(2)} kg
+                  </span>{" "}
+                  (Actual {parsedActual.toFixed(2)} kg · Volumetric {volumetricKg.toFixed(2)} kg)
+                </p>
+              </div>
+
+              {/* Animated Divider */}
+              <div className="relative my-7 h-px w-full overflow-hidden bg-white/15">
+                <div className="animate-divider-glow h-full w-28 bg-gradient-to-r from-transparent via-[#2cac66] to-transparent" />
+              </div>
+
+              {/* Tier Breakdown */}
+              <div className="relative z-10">
+                <p className="text-sm font-medium text-[#f9f9ff]/80 mb-4">
+                  Estimated rates by shipping tier:
+                </p>
+
+                <div className="space-y-3">
+                  {COURIERS.map(({ code, label }) => {
+                    const usd = destination.ratesPerKgUsd[code] * chargeableWeight;
+                    const idr = Math.round(usd * CURRENCY_RATES.IDR);
+                    const mvr = usd * CURRENCY_RATES.MVR;
+                    const isSelected = selectedCourier === code;
+
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => setSelectedCourier(code)}
+                        className={`w-full flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                          isSelected
+                            ? "bg-white/10 ring-1 ring-[#2cac66]/60"
+                            : "hover:bg-white/5"
+                        }`}
+                      >
+                        <div className="text-xs sm:text-sm">
+                          <span className="font-medium text-white">{label}</span>{" "}
+                          <span className="text-white/50">({destination.etaDays[code]})</span>
+                        </div>
+
+                        <div className="text-right tabular-nums">
+                          <p className="text-sm font-semibold text-white">
+                            $ {usd.toFixed(2)}
+                          </p>
+                          <p className="text-[11px] text-white/60">
+                            Rp {idr.toLocaleString("id-ID")} · MVR{" "}
+                            {mvr.toLocaleString("en-US", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Embedded CTA Sub-card */}
+              <div className="relative z-10 mt-7 rounded-xl border border-white/10 bg-white/[0.06] p-5 sm:p-6">
+                <h4 className="text-lg sm:text-xl font-normal text-white tracking-[-0.02em]">
+                  Want to know more?
+                </h4>
+                <p className="mt-1.5 text-xs sm:text-sm text-white/65 leading-relaxed">
+                  Enter your email below if you would like a custom bulk quote or assisted
+                  shopping estimate from our team.
+                </p>
+
+                {quoteSent ? (
+                  <p className="mt-4 rounded-lg bg-[#2cac66]/20 border border-[#2cac66]/40 px-4 py-3 text-xs sm:text-sm text-emerald-200">
+                    Thank you! Our team will send a tailored shipping quote to{" "}
+                    <strong className="text-white">{quoteEmail}</strong>.
+                  </p>
+                ) : (
+                  <form
+                    onSubmit={handleQuoteSubmit}
+                    className="mt-5 flex flex-col sm:flex-row sm:items-end gap-4"
+                  >
+                    <div className="flex-1">
+                      <label
+                        htmlFor="calc-cta-email"
+                        className="block text-xs text-white/75 mb-1"
+                      >
+                        Work Email
+                      </label>
+                      <input
+                        id="calc-cta-email"
+                        type="email"
+                        required
+                        value={quoteEmail}
+                        onChange={(e) => setQuoteEmail(e.target.value)}
+                        placeholder="name@email.com"
+                        className="w-full border-b border-white/25 focus:border-[#2cac66] bg-transparent pb-2.5 pt-1 text-sm text-white placeholder:text-white/40 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={!quoteEmail.trim()}
+                      className="h-[48px] px-7 rounded-lg bg-[#f0f0f0] text-[#05051e] hover:bg-[#2cac66] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 cursor-pointer shrink-0"
+                    >
+                      SUBMIT
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

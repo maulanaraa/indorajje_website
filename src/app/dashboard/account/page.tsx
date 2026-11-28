@@ -1,0 +1,300 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { DEMO_CUSTOMER } from "@/data/mock-dashboard";
+import { DESTINATION_RATES } from "@/data/mock-rates";
+import { CheckCircle2, Mail, Phone, ShieldCheck } from "lucide-react";
+
+export default function AccountInformationPage() {
+  const [fullName, setFullName] = useState(DEMO_CUSTOMER.name);
+  const [email, setEmail] = useState(DEMO_CUSTOMER.email);
+  const [phone, setPhone] = useState("+960 778 4412");
+  const [countryCode, setCountryCode] = useState("MV");
+  const [defaultAddress, setDefaultAddress] = useState(
+    "H. Orchid Magu, Malé 20094, Maldives"
+  );
+  const [profileSaved, setProfileSaved] = useState(false);
+
+  const [emailVerified, setEmailVerified] = useState(true);
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailOtp, setEmailOtp] = useState("");
+
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
+  const [phoneOtp, setPhoneOtp] = useState("");
+
+  const isFullyVerified = emailVerified && phoneVerified;
+
+  function handleSaveProfile(e: FormEvent) {
+    e.preventDefault();
+    setProfileSaved(true);
+    setTimeout(() => setProfileSaved(false), 2500);
+  }
+
+  function handleVerifyEmail(e: FormEvent) {
+    e.preventDefault();
+    if (emailOtp.trim().length < 4) return;
+    setEmailVerified(true);
+    setEmailOtpSent(false);
+    setEmailOtp("");
+  }
+
+  function handleVerifyPhone(e: FormEvent) {
+    e.preventDefault();
+    if (phoneOtp.trim().length < 4) return;
+    setPhoneVerified(true);
+    setPhoneOtpSent(false);
+    setPhoneOtp("");
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Account Verification Card */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h1 className="text-lg font-semibold text-[#05051e]">Account Verification</h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Verify your email and WhatsApp/phone number to receive shipping updates and unlock
+              seamless checkout.
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold ${
+              isFullyVerified
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-amber-50 text-amber-800"
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {isFullyVerified ? "Fully Verified" : "Action Needed"}
+          </span>
+        </div>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {/* Email Verification */}
+          <div className="rounded-xl border border-slate-200 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[#05051e]">
+                  <Mail className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#05051e]">Email Address</p>
+                  <p className="text-xs text-slate-500">{email}</p>
+                </div>
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  emailVerified
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-800"
+                }`}
+              >
+                {emailVerified ? "Verified" : "Unverified"}
+              </span>
+            </div>
+
+            {!emailVerified && (
+              <div className="mt-4">
+                {!emailOtpSent ? (
+                  <button
+                    type="button"
+                    onClick={() => setEmailOtpSent(true)}
+                    className="rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    Send Verification Code
+                  </button>
+                ) : (
+                  <form onSubmit={handleVerifyEmail} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={emailOtp}
+                      onChange={(e) => setEmailOtp(e.target.value)}
+                      placeholder="Enter 6-digit code (e.g. 123456)"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="shrink-0 rounded-full bg-[#2cac66] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Verify
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Phone / WhatsApp Verification */}
+          <div className="rounded-xl border border-slate-200 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[#05051e]">
+                  <Phone className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#05051e]">WhatsApp / Phone</p>
+                  <p className="tabular-nums text-xs text-slate-500">{phone}</p>
+                </div>
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  phoneVerified
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-800"
+                }`}
+              >
+                {phoneVerified ? "Verified" : "Unverified"}
+              </span>
+            </div>
+
+            {!phoneVerified && (
+              <div className="mt-4">
+                {!phoneOtpSent ? (
+                  <button
+                    type="button"
+                    onClick={() => setPhoneOtpSent(true)}
+                    className="rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    Send OTP via WhatsApp
+                  </button>
+                ) : (
+                  <form onSubmit={handleVerifyPhone} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      required
+                      value={phoneOtp}
+                      onChange={(e) => setPhoneOtp(e.target.value)}
+                      placeholder="Enter OTP (e.g. 123456)"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="shrink-0 rounded-full bg-[#2cac66] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Verify
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Account Information & Default Shipping Address */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 className="text-base font-semibold text-[#05051e]">Account Information</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Keep your profile and default destination address up to date.
+            </p>
+          </div>
+          <span className="rounded-full bg-slate-100 px-3.5 py-1 tabular-nums text-xs font-semibold text-[#05051e]">
+            {DEMO_CUSTOMER.suiteId}
+          </span>
+        </div>
+
+        <form onSubmit={handleSaveProfile} className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="acc-name" className="block text-xs font-medium text-slate-700">
+              Full Name
+            </label>
+            <input
+              id="acc-name"
+              type="text"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="acc-email" className="block text-xs font-medium text-slate-700">
+              Email Address
+            </label>
+            <input
+              id="acc-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setEmailVerified(false);
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="acc-phone" className="block text-xs font-medium text-slate-700">
+              WhatsApp / Phone Number
+            </label>
+            <input
+              id="acc-phone"
+              type="tel"
+              required
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                setPhoneVerified(false);
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="acc-country" className="block text-xs font-medium text-slate-700">
+              Default Destination Country
+            </label>
+            <select
+              id="acc-country"
+              value={countryCode}
+              onChange={(e) => setCountryCode(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            >
+              {DESTINATION_RATES.map((d) => (
+                <option key={d.countryCode} value={d.countryCode}>
+                  {d.countryName} ({d.region})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="acc-addr" className="block text-xs font-medium text-slate-700">
+              Default Delivery Address
+            </label>
+            <input
+              id="acc-addr"
+              type="text"
+              required
+              value={defaultAddress}
+              onChange={(e) => setDefaultAddress(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <button
+              type="submit"
+              className="rounded-full bg-[#2cac66] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            >
+              Save Changes
+            </button>
+            {profileSaved && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2cac66]">
+                <CheckCircle2 className="h-4 w-4" />
+                Account information saved.
+              </span>
+            )}
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

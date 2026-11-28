@@ -1,0 +1,80 @@
+"use client";
+
+import { useState } from "react";
+import { WAREHOUSE_ADDRESS } from "@/data/marketplaces";
+import { Check, Copy, MapPin } from "lucide-react";
+
+const COPY_FIELDS = [
+  { label: "Address Line 1", value: WAREHOUSE_ADDRESS.addressLine },
+  { label: "Address Line 2 (Suite ID)", value: WAREHOUSE_ADDRESS.suiteExample },
+  { label: "District / City", value: `${WAREHOUSE_ADDRESS.district}, ${WAREHOUSE_ADDRESS.city}` },
+  { label: "Province & Postal Code", value: `${WAREHOUSE_ADDRESS.province}, ${WAREHOUSE_ADDRESS.postalCode}` },
+  { label: "Phone (Warehouse)", value: WAREHOUSE_ADDRESS.phone },
+];
+
+export function WarehouseAddressCard() {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  async function handleCopy(label: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(label);
+      setTimeout(() => setCopiedKey(null), 1500);
+    } catch {
+      // Clipboard API unavailable in restricted contexts; ignore silently.
+    }
+  }
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#2cac66]">
+            <MapPin className="h-3.5 w-3.5" />
+            Indonesia Warehouse Hub
+          </span>
+          <h3 className="mt-1 text-lg font-semibold text-[#05051e]">
+            {WAREHOUSE_ADDRESS.hubName}
+          </h3>
+        </div>
+      </div>
+
+      <div className="mt-4 divide-y divide-slate-100">
+        {COPY_FIELDS.map((field) => {
+          const isCopied = copiedKey === field.label;
+          return (
+            <div key={field.label} className="flex items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="text-xs text-slate-500">{field.label}</p>
+                <p className="truncate tabular-nums text-sm font-medium text-[#05051e]">
+                  {field.value}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(field.label, field.value)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#2cac66] hover:text-[#05051e] cursor-pointer"
+              >
+                {isCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#2cac66]" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 text-slate-500" />
+                    Copy
+                  </>
+                )}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <p className="mt-3 text-xs text-slate-500">
+        Operating Hours: {WAREHOUSE_ADDRESS.hours}
+      </p>
+    </div>
+  );
+}

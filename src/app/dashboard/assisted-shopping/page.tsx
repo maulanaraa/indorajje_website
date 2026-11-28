@@ -1,0 +1,181 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { INITIAL_ASSISTED_REQUESTS } from "@/data/mock-dashboard";
+import { AssistedRequest, AssistedStatus } from "@/types/dashboard";
+
+const STATUS_LABEL: Record<AssistedStatus, { text: string; cls: string }> = {
+  PENDING_QUOTE: { text: "Pending Quote", cls: "bg-slate-100 text-slate-700" },
+  QUOTED: { text: "Quote Ready", cls: "bg-amber-50 text-amber-800 border border-amber-200" },
+  PAID: { text: "Paid (Purchasing)", cls: "bg-sky-50 text-sky-700" },
+  PURCHASED: { text: "Purchased", cls: "bg-emerald-50 text-emerald-700" },
+  IN_WAREHOUSE: { text: "In Warehouse", cls: "bg-emerald-50 text-emerald-700" },
+};
+
+export default function AssistedShoppingPage() {
+  const [requests, setRequests] = useState<AssistedRequest[]>(INITIAL_ASSISTED_REQUESTS);
+  const [productName, setProductName] = useState("");
+  const [productUrl, setProductUrl] = useState("");
+  const [qty, setQty] = useState("1");
+  const [notes, setNotes] = useState("");
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const next: AssistedRequest = {
+      id: `as-${Date.now()}`,
+      orderNo: `AS-2026-${String(requests.length + 15).padStart(3, "0")}`,
+      productName: productName.trim(),
+      productUrl: productUrl.trim(),
+      qty: Math.max(1, Number(qty) || 1),
+      notes: notes.trim(),
+      createdAt: "2026-11-26",
+      status: "PENDING_QUOTE",
+    };
+    setRequests([next, ...requests]);
+    setProductName("");
+    setProductUrl("");
+    setQty("1");
+    setNotes("");
+  }
+
+  function handleApproveAndPay(id: string) {
+    setRequests((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status: "PAID" } : item))
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h1 className="text-lg font-semibold text-[#05051e]">
+          Assisted Shopping (Buy From Indonesia)
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Share product links and quantities. Our team will send a transparent quotation (item
+          price + service fee) for your approval before purchase.
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor="as-name" className="block text-xs font-medium text-slate-700">
+              Product Name
+            </label>
+            <input
+              id="as-name"
+              type="text"
+              required
+              value={productName}
+              onChange={(e) => setProductName(e.target.value)}
+              placeholder="e.g. Batik Shirt Size L"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="as-url" className="block text-xs font-medium text-slate-700">
+              Product Link (Tokopedia / Shopee / etc.)
+            </label>
+            <input
+              id="as-url"
+              type="url"
+              required
+              value={productUrl}
+              onChange={(e) => setProductUrl(e.target.value)}
+              placeholder="https://..."
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="as-qty" className="block text-xs font-medium text-slate-700">
+              Quantity
+            </label>
+            <input
+              id="as-qty"
+              type="number"
+              min="1"
+              required
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="as-notes" className="block text-xs font-medium text-slate-700">
+              Variant / Special Notes
+            </label>
+            <input
+              id="as-notes"
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Color, size, or special instructions"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              className="rounded-full bg-[#2cac66] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            >
+              Submit Purchase Request
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-base font-semibold text-[#05051e]">Requests &amp; Quotations</h2>
+        <div className="mt-4 space-y-3">
+          {requests.map((req) => {
+            const badge = STATUS_LABEL[req.status];
+            return (
+              <div
+                key={req.id}
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="tabular-nums text-xs font-semibold text-slate-500">
+                      {req.orderNo}
+                    </span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}>
+                      {badge.text}
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-[#05051e]">
+                    {req.productName} (×{req.qty})
+                  </p>
+                  {req.notes && <p className="text-xs text-slate-600">Notes: {req.notes}</p>}
+                </div>
+
+                {req.status === "QUOTED" && req.totalQuoteUsd !== undefined && (
+                  <div className="flex flex-wrap items-center gap-4 rounded-xl bg-slate-50 px-4 py-3">
+                    <div className="text-xs">
+                      <p className="text-slate-500">
+                        Item: ${req.itemPriceUsd?.toFixed(2)} + Fee/Margin: $
+                        {req.marginUsd?.toFixed(2)}
+                      </p>
+                      <p className="tabular-nums text-sm font-bold text-[#05051e]">
+                        Total Quote: ${req.totalQuoteUsd.toFixed(2)} USD
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleApproveAndPay(req.id)}
+                      className="rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Approve &amp; Pay
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

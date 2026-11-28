@@ -1,0 +1,213 @@
+"use client";
+
+import { ChangeEvent, FormEvent, useState } from "react";
+import { INITIAL_SELF_ALERTS } from "@/data/mock-dashboard";
+import { InvoiceVerifyStatus, SelfShoppingAlert } from "@/types/dashboard";
+import { FileCheck2 } from "lucide-react";
+
+const ALLOWED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
+
+const VERIFY_BADGE: Record<InvoiceVerifyStatus, { text: string; cls: string }> = {
+  PENDING_REVIEW: { text: "Pending Admin Verification", cls: "bg-amber-50 text-amber-800" },
+  APPROVED: { text: "Invoice Approved", cls: "bg-emerald-50 text-emerald-700" },
+  REJECTED: { text: "Rejected - Re-upload Required", cls: "bg-red-50 text-red-700" },
+};
+
+export default function SelfShoppingPage() {
+  const [alerts, setAlerts] = useState<SelfShoppingAlert[]>(INITIAL_SELF_ALERTS);
+  const [localTrackingNo, setLocalTrackingNo] = useState("");
+  const [vendorName, setVendorName] = useState("");
+  const [description, setDescription] = useState("");
+  const [declaredValueUsd, setDeclaredValueUsd] = useState("");
+  const [invoiceFileName, setInvoiceFileName] = useState("");
+  const [fileError, setFileError] = useState<string | null>(null);
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    setFileError(null);
+    const file = e.target.files?.[0];
+    if (!file) {
+      setInvoiceFileName("");
+      return;
+    }
+    const lower = file.name.toLowerCase();
+    const valid = ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext));
+    if (!valid) {
+      setFileError("File format must be PDF, JPG, or PNG.");
+      setInvoiceFileName("");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFileError("Maximum file size is 5 MB.");
+      setInvoiceFileName("");
+      return;
+    }
+    setInvoiceFileName(file.name);
+  }
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!invoiceFileName) {
+      setFileError("Please attach a purchase invoice before submitting.");
+      return;
+    }
+
+    const next: SelfShoppingAlert = {
+      id: `sa-${Date.now()}`,
+      localTrackingNo: localTrackingNo.trim(),
+      vendorName: vendorName.trim(),
+      description: description.trim(),
+      declaredValueUsd: Math.max(1, Number(declaredValueUsd) || 0),
+      invoiceFileName,
+      verifyStatus: "PENDING_REVIEW",
+      createdAt: "2026-11-26",
+    };
+    setAlerts([next, ...alerts]);
+    setLocalTrackingNo("");
+    setVendorName("");
+    setDescription("");
+    setDeclaredValueUsd("");
+    setInvoiceFileName("");
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h1 className="text-lg font-semibold text-[#05051e]">
+          Self-Shopping (Pre-Alert &amp; Upload Invoice)
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Already ordered from an Indonesian store to your warehouse suite? Register the local
+          tracking number and{" "}
+          <strong className="font-semibold text-[#05051e]">upload your purchase invoice</strong>{" "}
+          before international dispatch.
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="sa-trk" className="block text-xs font-medium text-slate-700">
+              Local Courier Tracking No. (to Warehouse)
+            </label>
+            <input
+              id="sa-trk"
+              type="text"
+              required
+              value={localTrackingNo}
+              onChange={(e) => setLocalTrackingNo(e.target.value)}
+              placeholder="e.g. JP8821049120"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="sa-vendor" className="block text-xs font-medium text-slate-700">
+              Store / Marketplace
+            </label>
+            <input
+              id="sa-vendor"
+              type="text"
+              required
+              value={vendorName}
+              onChange={(e) => setVendorName(e.target.value)}
+              placeholder="e.g. Shopee - Erigo Official"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="sa-desc" className="block text-xs font-medium text-slate-700">
+              Package Description
+            </label>
+            <input
+              id="sa-desc"
+              type="text"
+              required
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="e.g. Jacket & T-Shirts (3 pcs)"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="sa-val" className="block text-xs font-medium text-slate-700">
+              Declared Value (USD) for Customs
+            </label>
+            <input
+              id="sa-val"
+              type="number"
+              min="1"
+              step="0.5"
+              required
+              value={declaredValueUsd}
+              onChange={(e) => setDeclaredValueUsd(e.target.value)}
+              placeholder="48.00"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="sa-inv" className="block text-xs font-medium text-slate-700">
+              Purchase Invoice File (Required · PDF/JPG/PNG, max 5MB)
+            </label>
+            <input
+              id="sa-inv"
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              onChange={handleFileChange}
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[#05051e] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+            />
+            {invoiceFileName && (
+              <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[#2cac66]">
+                <FileCheck2 className="h-3.5 w-3.5" />
+                Ready to upload: {invoiceFileName}
+              </p>
+            )}
+            {fileError && <p className="mt-1.5 text-xs font-medium text-red-600">{fileError}</p>}
+          </div>
+
+          <div className="sm:col-span-2">
+            <button
+              type="submit"
+              className="rounded-full bg-[#2cac66] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            >
+              Save Pre-Alert &amp; Invoice
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-base font-semibold text-[#05051e]">Pre-Alert &amp; Invoice History</h2>
+        <div className="mt-4 space-y-3">
+          {alerts.map((item) => {
+            const badge = VERIFY_BADGE[item.verifyStatus];
+            return (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="tabular-nums text-xs font-semibold text-[#05051e]">
+                      {item.localTrackingNo}
+                    </span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}>
+                      {badge.text}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm font-medium text-slate-800">
+                    {item.vendorName} · {item.description}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Invoice: <span className="tabular-nums">{item.invoiceFileName}</span> · Value: $
+                    {item.declaredValueUsd.toFixed(2)} USD
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
