@@ -10,10 +10,33 @@ const manrope = Manrope({
   display: "swap",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://indorajje.vercel.app";
+
 export const metadata: Metadata = {
-  title: "IndoRajje | Global Freight Forwarding & Air Cargo",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "IndoRajje | Global Freight Forwarding & Air Cargo",
+    template: "%s | IndoRajje",
+  },
   description:
     "Licensed. Trusted. Transparent. Global freight forwarding, air freight, assisted shopping, self shopping, and real-time shipment tracking from Indonesia to Worldwide.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "IndoRajje",
+    title: "IndoRajje | Global Freight Forwarding & Air Cargo",
+    description:
+      "Indonesia Personal Shopper, Warehouse Consolidation & Worldwide Air Freight.",
+    url: SITE_URL,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "IndoRajje | Global Freight Forwarding & Air Cargo",
+    description:
+      "Indonesia Personal Shopper, Warehouse Consolidation & Worldwide Air Freight.",
+  },
 };
 
 export default function RootLayout({
@@ -21,6 +44,20 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "IndoRajje",
+    url: SITE_URL,
+    email: "info@indoraajje.id",
+    telephone: "+62-811-1000-3339",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Tangerang",
+      addressCountry: "ID",
+    },
+  };
+
   return (
     <html
       lang="en"
@@ -31,6 +68,16 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-full flex flex-col bg-[#05051e] text-[#f9f9ff]"
       >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-full focus:bg-[#2cac66] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        >
+          Skip to main content
+        </a>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <LenisProvider>{children}</LenisProvider>
       </body>
     </html>

@@ -87,6 +87,8 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
+            aria-expanded={isOpen}
+            aria-controls="main-nav-overlay"
             aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
             className="pointer-events-auto w-12 h-12 rounded-full bg-[#14142c] border border-white/15 backdrop-blur-xl flex flex-col items-center justify-center gap-[5px] text-[#f9f9ff] hover:border-white/35 transition-all duration-300 cursor-pointer"
           >
@@ -111,10 +113,12 @@ export default function Navbar() {
 
       {/* Fullscreen Overlay Drawer */}
       <div
+        id="main-nav-overlay"
+        aria-hidden={!isOpen}
         className={`fixed inset-0 z-[60] bg-[#05051e] text-[#f9f9ff] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isOpen
-            ? "opacity-100 pointer-events-auto translate-y-0"
-            : "opacity-0 pointer-events-none -translate-y-4"
+            ? "opacity-100 pointer-events-auto translate-y-0 visible"
+            : "opacity-0 pointer-events-none -translate-y-4 invisible"
         }`}
       >
         <div className="h-full max-w-[1440px] mx-auto px-6 md:px-12 pt-24 pb-8 flex flex-col justify-between overflow-y-auto">

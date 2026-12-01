@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { SERVICES } from "@/data/indorajjeData";
+
+export const metadata: Metadata = {
+  title: "Track Your Shipment",
+  description:
+    "Track your international air freight shipment from Indonesia to Maldives and worldwide in real time with IndoRajje.",
+};
 
 export default function TrackLayout({ children }: { children: React.ReactNode }) {
   return (

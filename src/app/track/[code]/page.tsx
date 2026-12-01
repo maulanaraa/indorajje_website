@@ -22,9 +22,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
+  const title = `${tracking.trackingCode} — IndoRajje Tracking`;
+  const description = `Route: ${tracking.originCountry} → ${tracking.destinationCity}, ${tracking.destinationCountry}. Status: ${tracking.currentStatus}.`;
+
   return {
-    title: `${tracking.trackingCode} — IndoRajje Tracking`,
-    description: `Route: ${tracking.originCountry} → ${tracking.destinationCity}, ${tracking.destinationCountry}. Status: ${tracking.currentStatus}.`,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "article",
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+    },
   };
 }
 

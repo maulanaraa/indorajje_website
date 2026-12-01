@@ -239,7 +239,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="relative flex items-center gap-3">
+          <div className="relative z-50 flex items-center gap-3">
             <Link
               href="/dashboard"
               className="hidden rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-[#05051e] hover:border-[#2cac66] transition-colors sm:inline-block"
