@@ -1,7 +1,12 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { CURRENCY_RATES, DESTINATION_RATES } from "@/data/mock-rates";
+import {
+  calculateOfficialRate,
+  OFFICIAL_COUNTRIES,
+  PackageType,
+  roundHalfKg,
+} from "@/lib/calculate-rate";
 import { CourierCode, SERVICE_TIER_LABELS } from "@/types/logistics";
 import { CurrencyFlag } from "@/components/CurrencyFlag";
 
@@ -21,6 +26,7 @@ export function RateCalculator({
 }) {
   const [countryCode, setCountryCode] = useState("MV");
   const [selectedCourier, setSelectedCourier] = useState<CourierCode>("DHL");
+  const [packageType, setPackageType] = useState<PackageType>("PACKAGE");
   const [actualKg, setActualKg] = useState("2");
   const [lengthCm, setLengthCm] = useState("30");
   const [widthCm, setWidthCm] = useState("20");
@@ -28,20 +34,25 @@ export function RateCalculator({
   const [quoteEmail, setQuoteEmail] = useState("");
   const [quoteSent, setQuoteSent] = useState(false);
 
-  const destination =
-    DESTINATION_RATES.find((d) => d.countryCode === countryCode) ?? DESTINATION_RATES[0];
-
   const parsedActual = Math.max(0.5, Number(actualKg) || 0.5);
   const parsedL = Math.max(0, Number(lengthCm) || 0);
   const parsedW = Math.max(0, Number(widthCm) || 0);
   const parsedH = Math.max(0, Number(heightCm) || 0);
 
   const volumetricKg = (parsedL * parsedW * parsedH) / 5000;
-  const chargeableWeight = Math.max(parsedActual, volumetricKg, 0.5);
+  const rawChargeable = Math.max(parsedActual, volumetricKg, 0.5);
+  const chargeableWeight = roundHalfKg(rawChargeable);
 
-  const activeUsd = destination.ratesPerKgUsd[selectedCourier] * chargeableWeight;
-  const activeIdr = Math.round(activeUsd * CURRENCY_RATES.IDR);
-  const activeMvr = activeUsd * CURRENCY_RATES.MVR;
+  const activeQuote = calculateOfficialRate({
+    countryCode,
+    courier: selectedCourier,
+    weightKg: chargeableWeight,
+    packageType,
+  });
+
+  const activeUsd = activeQuote.usd;
+  const activeIdr = activeQuote.idr;
+  const activeMvr = activeQuote.mvr;
 
   const sliderVal = Math.min(30, Math.max(1, parsedActual));
   const sliderPct = ((sliderVal - 1) / (30 - 1)) * 100;
@@ -185,34 +196,62 @@ export function RateCalculator({
                     onChange={(e) => setCountryCode(e.target.value)}
                     className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
                   >
-                    {DESTINATION_RATES.map((d) => (
-                      <option key={d.countryCode} value={d.countryCode}>
-                        {d.countryName} ({d.region})
+                    {OFFICIAL_COUNTRIES.map((d) => (
+                      <option key={d.code} value={d.code}>
+                        {d.name} ({d.code})
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="calc-tier"
-                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
-                >
-                  Preferred Shipping Tier
-                </label>
-                <select
-                  id="calc-tier"
-                  value={selectedCourier}
-                  onChange={(e) => setSelectedCourier(e.target.value as CourierCode)}
-                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
-                >
-                  {COURIERS.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label} ({destination.etaDays[c.code]})
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-6">
+                <div>
+                  <label
+                    htmlFor="calc-tier"
+                    className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                  >
+                    Preferred Shipping Tier
+                  </label>
+                  <select
+                    id="calc-tier"
+                    value={selectedCourier}
+                    onChange={(e) => setSelectedCourier(e.target.value as CourierCode)}
+                    className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
+                  >
+                    {COURIERS.map((c) => {
+                      const q = calculateOfficialRate({
+                        countryCode,
+                        courier: c.code,
+                        weightKg: chargeableWeight,
+                        packageType,
+                      });
+                      return (
+                        <option key={c.code} value={c.code}>
+                          {c.label} ({q.available ? q.sla : "Not available"})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="calc-pkg-type"
+                    className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                  >
+                    Shipment Type (Express)
+                  </label>
+                  <select
+                    id="calc-pkg-type"
+                    value={packageType}
+                    onChange={(e) => setPackageType(e.target.value as PackageType)}
+                    className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
+                  >
+                    <option value="PACKAGE">Package / Goods</option>
+                    <option value="DOCUMENT">Document (≤ 2 kg)</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -271,32 +310,38 @@ export function RateCalculator({
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <CurrencyFlag currency="USD" className="h-5 w-7 rounded-[3px] border border-white/20" />
                   <p className="text-[2.25rem] sm:text-[2.75rem] font-normal leading-none tracking-[-0.03em] tabular-nums text-white">
-                    $ {activeUsd.toFixed(2)} USD
+                    {activeQuote.available ? `$ ${activeUsd.toFixed(2)} USD` : "Not Available"}
                   </p>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm tabular-nums text-[#f9f9ff]/80">
-                  <span className="inline-flex items-center gap-1.5">
-                    <CurrencyFlag currency="IDR" />
-                    <span>Rp {activeIdr.toLocaleString("id-ID")}</span>
-                  </span>
-                  <span className="text-white/30">·</span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <CurrencyFlag currency="MVR" />
-                    <span>
-                      MVR{" "}
-                      {activeMvr.toLocaleString("en-US", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                {activeQuote.available ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm tabular-nums text-[#f9f9ff]/80">
+                    <span className="inline-flex items-center gap-1.5">
+                      <CurrencyFlag currency="IDR" />
+                      <span>Rp {activeIdr.toLocaleString("id-ID")}</span>
                     </span>
-                  </span>
-                </div>
+                    <span className="text-white/30">·</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <CurrencyFlag currency="MVR" />
+                      <span>
+                        MVR{" "}
+                        {activeMvr.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </span>
+                    </span>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-amber-300/90">
+                    {activeQuote.note ?? "This shipping tier is not available for this destination/weight."}
+                  </p>
+                )}
 
                 <p className="mt-3 text-xs sm:text-sm text-[#f9f9ff]/65 tabular-nums">
-                  Chargeable Weight:{" "}
+                  Billed Weight:{" "}
                   <span className="font-semibold text-[#2cac66]">
-                    {chargeableWeight.toFixed(2)} kg
+                    {activeQuote.billedKg.toFixed(1)} kg
                   </span>{" "}
                   (Actual {parsedActual.toFixed(2)} kg · Volumetric {volumetricKg.toFixed(2)} kg)
                 </p>
@@ -315,9 +360,12 @@ export function RateCalculator({
 
                 <div className="space-y-3">
                   {COURIERS.map(({ code, label }) => {
-                    const usd = destination.ratesPerKgUsd[code] * chargeableWeight;
-                    const idr = Math.round(usd * CURRENCY_RATES.IDR);
-                    const mvr = usd * CURRENCY_RATES.MVR;
+                    const q = calculateOfficialRate({
+                      countryCode,
+                      courier: code,
+                      weightKg: chargeableWeight,
+                      packageType,
+                    });
                     const isSelected = selectedCourier === code;
 
                     return (
@@ -333,21 +381,30 @@ export function RateCalculator({
                       >
                         <div className="text-xs sm:text-sm">
                           <span className="font-medium text-white">{label}</span>{" "}
-                          <span className="text-white/50">({destination.etaDays[code]})</span>
+                          <span className="text-white/50">
+                            ({q.sla}
+                            {q.note ? ` · ${q.note}` : ""})
+                          </span>
                         </div>
 
-                        <div className="text-right tabular-nums">
-                          <p className="text-sm font-semibold text-white">
-                            $ {usd.toFixed(2)}
-                          </p>
-                          <p className="text-[11px] text-white/60">
-                            Rp {idr.toLocaleString("id-ID")} · MVR{" "}
-                            {mvr.toLocaleString("en-US", {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
-                          </p>
-                        </div>
+                        {q.available ? (
+                          <div className="text-right tabular-nums">
+                            <p className="text-sm font-semibold text-white">
+                              $ {q.usd.toFixed(2)}
+                            </p>
+                            <p className="text-[11px] text-white/60">
+                              Rp {q.idr.toLocaleString("id-ID")} · MVR{" "}
+                              {q.mvr.toLocaleString("en-US", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="text-xs font-medium text-white/45">
+                            Not available
+                          </span>
+                        )}
                       </button>
                     );
                   })}
