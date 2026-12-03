@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Fragment, useState } from "react";
-import { ADMIN_PACKAGES, ADMIN_SHIPMENTS } from "@/data/mock-admin";
+import { Fragment, useEffect, useState } from "react";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { ADMIN_PACKAGES, ADMIN_SHIPMENTS, AdminShipmentRow } from "@/data/mock-admin";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -28,8 +29,23 @@ const TIMELINE_STEPS = [
 
 export default function AdminShipmentDetailPage() {
   const params = useParams<{ id: string }>();
-  const sh = ADMIN_SHIPMENTS.find((s) => s.id === params.id) ?? ADMIN_SHIPMENTS[0];
+  const [sh, setSh] = useState<AdminShipmentRow & { invoiceId?: string }>(
+    () => ADMIN_SHIPMENTS.find((s) => s.id === params.id) ?? ADMIN_SHIPMENTS[0]
+  );
   const [approved, setApproved] = useState(sh.payment === "PAID");
+
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: Array<AdminShipmentRow & { invoiceId?: string }> }>("/admin/shipments")
+      .then((res) => {
+        const found = res.items?.find((s) => s.id === params.id);
+        if (found) {
+          setSh(found);
+          setApproved(found.payment === "PAID");
+        }
+      })
+      .catch(() => {});
+  }, [params.id]);
   const [locked, setLocked] = useState(true);
   const [invExpanded, setInvExpanded] = useState(false);
   const [photos, setPhotos] = useState<string[]>(["shipment-scale-photo.jpg"]);
@@ -77,7 +93,18 @@ export default function AdminShipmentDetailPage() {
           {!approved && (
             <button
               type="button"
-              onClick={() => setApproved(true)}
+              onClick={async () => {
+                if (hasAuthToken() && sh.invoiceId) {
+                  try {
+                    await apiFetch(`/admin/invoices/${sh.invoiceId}/approve`, {
+                      method: "POST",
+                    });
+                  } catch {
+                    return;
+                  }
+                }
+                setApproved(true);
+              }}
               className="rounded-full bg-[#2cac66] hover:bg-[#259658] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
             >
               Approve Payment

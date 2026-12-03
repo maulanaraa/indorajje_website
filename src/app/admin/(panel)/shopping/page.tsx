@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_SHOPPING, AdminShoppingRow } from "@/data/mock-admin";
 import {
   CheckCircle2,
@@ -69,6 +70,17 @@ export default function AdminShoppingPage() {
   const [margin, setMargin] = useState("7");
   const [viewPickup, setViewPickup] = useState<PickupRow | null>(null);
 
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: AdminShoppingRow[] }>("/admin/shopping")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setRows(res.items);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const filteredShopping = rows.filter(
     (r) => shoppingFilter === "ALL" || r.status === shoppingFilter
   );
@@ -76,15 +88,27 @@ export default function AdminShoppingPage() {
     (p) => pickupFilter === "ALL" || p.status === pickupFilter
   );
 
-  function sendQuotation(id: string) {
+  async function sendQuotation(id: string) {
+    const itemPriceUsd = Number(price) || 0;
+    const marginUsd = Number(margin) || 0;
+    if (hasAuthToken()) {
+      try {
+        await apiFetch(`/admin/shopping/${id}/quote`, {
+          method: "POST",
+          body: JSON.stringify({ itemPriceUsd, marginUsd }),
+        });
+      } catch {
+        // Keep local fallback
+      }
+    }
     setRows((prev) =>
       prev.map((r) =>
         r.id === id
           ? {
               ...r,
               status: "QUOTATION CONFIRMED",
-              itemPriceUsd: Number(price) || 0,
-              marginUsd: Number(margin) || 0,
+              itemPriceUsd,
+              marginUsd,
             }
           : r
       )

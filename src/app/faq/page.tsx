@@ -5,10 +5,10 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
 import { ALL_FAQS } from "@/data/faqData";
-import { SERVICES } from "@/data/indorajjeData";
+import { SERVICES } from "@/data/indoraajjeData";
 
 export const metadata: Metadata = {
-  title: "Frequently Asked Questions — IndoRajje",
+  title: "Frequently Asked Questions — IndoRaajje",
   description:
     "Answers to common questions about shopping from Indonesia, Suite IDs, package consolidation, shipping tiers, rates, and tracking.",
 };
@@ -23,7 +23,7 @@ export default function FaqPage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={SERVICES[1].image}
-          alt="IndoRajje Customer Support & Logistics"
+          alt="IndoRaajje Customer Support & Logistics"
           className="absolute inset-0 h-full w-full object-cover opacity-50"
         />
         <div

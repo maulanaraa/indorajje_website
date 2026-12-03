@@ -70,14 +70,14 @@ export const SERVICES: ServiceItem[] = [
     slug: "/rates",
     title: "Worldwide Air Freight",
     shortDesc:
-      "On-demand international air shipping with Express, Regular, Priority, and Redbox (10, 20, 30).",
+      "On-demand international air shipping with Express (1-6 days), Reguler (5-10 days), and Redbox.",
     fullDesc:
-      "Dispatch your cargo any day of the week to Maldives and worldwide destinations, with flexible speed and rate tiers including Express, Regular, Priority, and scheduled Redbox (10, 20, 30) batches.",
+      "Dispatch your cargo any day of the week to Maldives and worldwide destinations, with flexible speed and rate tiers including Express (1-6 days), Reguler (5-10 days), and Redbox.",
     image:
       "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e863eb1687420c00dd_Image-2.avif",
     highlights: [
-      "On-demand Express, Regular, and Priority air freight tiers",
-      "Fixed monthly Redbox (10, 20, 30) batch schedule for predictable rates",
+      "On-demand Express (1-6 days) and Reguler (5-10 days) air freight tiers",
+      "Redbox service for predictable Maldives shipping rates",
       "Actual and volumetric weight calculation with multi-currency estimates",
       "Customs documentation support for smooth destination clearance",
     ],
@@ -90,11 +90,11 @@ export const SERVICES: ServiceItem[] = [
     shortDesc:
       "Follow every milestone from warehouse intake to doorstep delivery.",
     fullDesc:
-      "Track your parcel anytime using a shareable IndoRajje tracking link with live updates across warehouse receiving, air transit, customs clearance, and final delivery.",
+      "Track your parcel anytime using a shareable IndoRaajje tracking link with live updates across warehouse receiving, air transit, customs clearance, and final delivery.",
     image:
       "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e8f437972bf4115a76_Image-3.avif",
     highlights: [
-      "Public tracking page with shareable IndoRajje tracking codes",
+      "Public tracking page with shareable IndoRaajje tracking codes",
       "Step-by-step milestones from warehouse intake to final delivery",
       "Privacy-safe shipment summary for recipients and senders",
       "Direct support link if customs clearance needs attention",
@@ -139,7 +139,7 @@ export const INDONESIAN_MARKETPLACES = [
 ];
 
 export const COMPANY_LINKS = [
-  { label: "About IndoRajje", href: "/about" },
+  { label: "About IndoRaajje", href: "/about" },
   { label: "Track Shipment", href: "/track" },
   { label: "Shipping Rates", href: "/rates" },
   { label: "FAQ", href: "/faq" },

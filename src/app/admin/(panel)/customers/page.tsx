@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_CUSTOMERS, AdminCustomerRow } from "@/data/mock-admin";
 import { DESTINATION_RATES } from "@/data/mock-rates";
 import {
@@ -57,6 +58,22 @@ export default function AdminCustomersPage() {
   const [newActive, setNewActive] = useState(true);
 
   const [newAddressInput, setNewAddressInput] = useState("");
+
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: ExtendedCustomer[] }>("/admin/customers")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setCustomers(
+            res.items.map((c) => ({
+              ...c,
+              addresses: c.addresses || [`${c.country}`],
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const hasFilter =
     statusFilter !== "ALL" || verifyFilter !== "ALL" || emailVerifiedFilter !== "ALL";

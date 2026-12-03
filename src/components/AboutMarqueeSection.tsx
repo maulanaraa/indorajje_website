@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PARTNER_LOGOS } from "@/data/indorajjeData";
+import { PARTNER_LOGOS } from "@/data/indoraajjeData";
 import ScrollReveal from "@/components/ScrollReveal";
 import ScrollRevealText from "@/components/ScrollRevealText";
 
@@ -18,7 +18,7 @@ export default function AboutMarqueeSection({
               About Us
             </span>
             <p className="text-base md:text-lg leading-[145%] tracking-[-0.02em] text-[#f9f9ff]/75 max-w-md">
-              IndoRajje bridges international shoppers and businesses with
+              IndoRaajje bridges international shoppers and businesses with
               Indonesian marketplaces and suppliers, providing a dedicated
               Indonesia warehouse suite, assisted shopping, package
               consolidation, and transparent worldwide air freight.

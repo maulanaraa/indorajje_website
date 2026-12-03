@@ -10,13 +10,13 @@ const manrope = Manrope({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://indorajje.vercel.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://indoraajje.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "IndoRajje | Global Freight Forwarding & Air Cargo",
-    template: "%s | IndoRajje",
+    default: "IndoRaajje | Global Freight Forwarding & Air Cargo",
+    template: "%s | IndoRaajje",
   },
   description:
     "Licensed. Trusted. Transparent. Global freight forwarding, air freight, assisted shopping, self shopping, and real-time shipment tracking from Indonesia to Worldwide.",
@@ -25,15 +25,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "IndoRajje",
-    title: "IndoRajje | Global Freight Forwarding & Air Cargo",
+    siteName: "IndoRaajje",
+    title: "IndoRaajje | Global Freight Forwarding & Air Cargo",
     description:
       "Indonesia Personal Shopper, Warehouse Consolidation & Worldwide Air Freight.",
     url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
-    title: "IndoRajje | Global Freight Forwarding & Air Cargo",
+    title: "IndoRaajje | Global Freight Forwarding & Air Cargo",
     description:
       "Indonesia Personal Shopper, Warehouse Consolidation & Worldwide Air Freight.",
   },
@@ -47,7 +47,7 @@ export default function RootLayout({
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "IndoRajje",
+    name: "IndoRaajje",
     url: SITE_URL,
     email: "info@indoraajje.id",
     telephone: "+62-811-1000-3339",

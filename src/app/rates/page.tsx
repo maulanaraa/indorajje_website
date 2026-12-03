@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { PlaneTakeoff } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { RateCalculator } from "@/components/RateCalculator";
-import { SERVICES } from "@/data/indorajjeData";
+import { SERVICES } from "@/data/indoraajjeData";
 
 export const metadata: Metadata = {
-  title: "Shipping Rate Calculator — IndoRajje",
+  title: "Shipping Rate Calculator — IndoRaajje",
   description:
     "Estimate international air freight shipping rates from Indonesia based on actual or volumetric weight.",
 };
@@ -19,7 +19,7 @@ export default function RatesPage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={SERVICES[0].image}
-          alt="IndoRajje Air Freight Logistics"
+          alt="IndoRaajje Air Freight Logistics"
           className="absolute inset-0 h-full w-full object-cover opacity-50"
         />
         <div
@@ -37,7 +37,7 @@ export default function RatesPage() {
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#f9f9ff]/75 sm:text-base">
             Estimate your international air freight cost from Indonesia to worldwide destinations
-            across Express, Regular, Priority, and Redbox (10, 20, 30).
+            across Express (1-6 days), Reguler (5-10 days), and Redbox.
           </p>
         </div>
       </section>

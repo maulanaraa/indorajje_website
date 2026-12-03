@@ -1,0 +1,223 @@
+export type UserRole = "CUSTOMER" | "ADMIN" | "SUPER_ADMIN";
+
+export interface AuthUser {
+  id: string;
+  suiteNo?: string | null;
+  name: string;
+  email: string;
+  phone?: string | null;
+  role: UserRole;
+  verified: boolean;
+}
+
+const ACCESS_TOKEN_KEY = "indoraajje_access_token";
+const REFRESH_TOKEN_KEY = "indoraajje_refresh_token";
+const USER_KEY = "indoraajje_user";
+
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
+).replace(/\/+$/, "");
+
+export class ApiError extends Error {
+  status: number;
+  data?: Record<string, unknown>;
+
+  constructor(status: number, message: string, data?: Record<string, unknown>) {
+    super(message);
+    this.status = status;
+    this.data = data;
+  }
+}
+
+export function getStoredAuth(): {
+  accessToken: string | null;
+  refreshToken: string | null;
+  user: AuthUser | null;
+} {
+  if (typeof window === "undefined") {
+    return { accessToken: null, refreshToken: null, user: null };
+  }
+  const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+  const rawUser = localStorage.getItem(USER_KEY);
+  let user: AuthUser | null = null;
+  if (rawUser) {
+    try {
+      user = JSON.parse(rawUser) as AuthUser;
+    } catch {
+      user = null;
+    }
+  }
+  return { accessToken, refreshToken, user };
+}
+
+export function setStoredAuth(payload: {
+  accessToken?: string | null;
+  refreshToken?: string | null;
+  user?: AuthUser | null;
+}) {
+  if (typeof window === "undefined") return;
+  if (payload.accessToken) {
+    localStorage.setItem(ACCESS_TOKEN_KEY, payload.accessToken);
+  }
+  if (payload.refreshToken) {
+    localStorage.setItem(REFRESH_TOKEN_KEY, payload.refreshToken);
+  }
+  if (payload.user) {
+    localStorage.setItem(USER_KEY, JSON.stringify(payload.user));
+  }
+}
+
+export function clearStoredAuth() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+export function hasAuthToken(): boolean {
+  return Boolean(getStoredAuth().accessToken);
+}
+
+let inflightRefresh: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (inflightRefresh) return inflightRefresh;
+  const { refreshToken } = getStoredAuth();
+  if (!refreshToken) return null;
+
+  inflightRefresh = (async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) {
+        clearStoredAuth();
+        return null;
+      }
+      const data = (await res.json()) as { accessToken?: string; user?: AuthUser };
+      if (!data.accessToken) {
+        clearStoredAuth();
+        return null;
+      }
+      setStoredAuth({ accessToken: data.accessToken, user: data.user });
+      return data.accessToken;
+    } catch {
+      return null;
+    } finally {
+      inflightRefresh = null;
+    }
+  })();
+
+  return inflightRefresh;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options: RequestInit & { auth?: boolean; skipRefresh?: boolean } = {}
+): Promise<T> {
+  const { auth = true, skipRefresh = false, headers, ...rest } = options;
+  const mergedHeaders = new Headers(headers);
+  if (typeof rest.body === "string" && !mergedHeaders.has("Content-Type")) {
+    mergedHeaders.set("Content-Type", "application/json");
+  }
+
+  if (auth) {
+    const { accessToken } = getStoredAuth();
+    if (accessToken) {
+      mergedHeaders.set("Authorization", `Bearer ${accessToken}`);
+    }
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...rest,
+    headers: mergedHeaders,
+  });
+
+  if (res.status === 401 && auth && !skipRefresh) {
+    const nextToken = await refreshAccessToken();
+    if (nextToken) {
+      return apiFetch<T>(path, { ...options, skipRefresh: true });
+    }
+  }
+
+  const text = await res.text();
+  let data: Record<string, unknown> | undefined;
+  if (text) {
+    try {
+      data = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      data = undefined;
+    }
+  }
+
+  if (!res.ok) {
+    const msg =
+      (typeof data?.error === "string" && data.error) ||
+      (typeof data?.message === "string" && data.message) ||
+      res.statusText ||
+      "Request failed";
+    throw new ApiError(res.status, msg, data);
+  }
+
+  return (data ?? {}) as T;
+}
+
+export async function uploadPdfToPresignedUrl(
+  purpose: "INVOICE" | "PAYMENT_PROOF",
+  file: File
+): Promise<string> {
+  const isPdf =
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  if (!isPdf) {
+    throw new Error("Hanya file PDF (.pdf) yang diperbolehkan.");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Ukuran file PDF maksimal 5 MB.");
+  }
+
+  const presign = await apiFetch<{
+    objectKey: string;
+    uploadUrl: string;
+    mockMode?: boolean;
+  }>("/storage/presign-upload", {
+    method: "POST",
+    body: JSON.stringify({
+      purpose,
+      fileName: file.name,
+      contentType: "application/pdf",
+      sizeBytes: file.size,
+    }),
+  });
+
+  if (!presign.mockMode && presign.uploadUrl) {
+    const putRes = await fetch(presign.uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": "application/pdf" },
+      body: file,
+    });
+    if (!putRes.ok) {
+      throw new Error("Gagal mengunggah PDF ke penyimpanan.");
+    }
+  }
+
+  return presign.objectKey;
+}
+
+export async function logoutSession() {
+  const { refreshToken } = getStoredAuth();
+  if (refreshToken) {
+    try {
+      await apiFetch("/auth/logout", {
+        method: "POST",
+        auth: false,
+        body: JSON.stringify({ refreshToken }),
+      });
+    } catch {
+      // Tetap bersihkan sesi lokal meski backend sedang tidak terjangkau
+    }
+  }
+  clearStoredAuth();
+}

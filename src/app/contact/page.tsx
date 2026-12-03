@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { SERVICES } from "@/data/indorajjeData";
+import { SERVICES } from "@/data/indoraajjeData";
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);

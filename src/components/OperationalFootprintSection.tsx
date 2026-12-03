@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Building2, Globe2, Package, Ship } from "lucide-react";
-import { ASSETS } from "@/data/indorajjeData";
+import { ASSETS } from "@/data/indoraajjeData";
 import ScrollReveal from "@/components/ScrollReveal";
 
 const FOOTPRINT_STATS = [
@@ -159,7 +159,7 @@ export default function OperationalFootprintSection() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={ASSETS.worldMap}
-                alt="IndoRajje Global Footprint Map"
+                alt="IndoRaajje Global Footprint Map"
                 className="w-full h-full object-contain"
               />
 

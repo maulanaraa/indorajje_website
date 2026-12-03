@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, ReactNode } from "react";
-import { ASSETS } from "@/data/indorajjeData";
+import { ASSETS } from "@/data/indoraajjeData";
 
 interface SpotlightGridOverlayProps {
   children: ReactNode;

@@ -23,7 +23,7 @@ const STEPS: HowItWorksStep[] = [
     step: "Step 01",
     title: "Register & Get Your Suite ID",
     description:
-      "Create your IndoRajje account in minutes to receive a unique Suite ID and our Tangerang warehouse address.",
+      "Create your IndoRaajje account in minutes to receive a unique Suite ID and our Tangerang warehouse address.",
     ctaLabel: "Create Account",
     ctaHref: "/register",
     variant: "dark",

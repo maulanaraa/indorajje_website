@@ -1,66 +1,112 @@
 "use client";
 
-import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { ArrowUpRight, CheckCircle2, Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
-import { SERVICES } from "@/data/indorajjeData";
+import { SERVICES } from "@/data/indoraajjeData";
+import { apiFetch, type AuthUser } from "@/lib/api-client";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [generatedSuite, setGeneratedSuite] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<{
+    user: AuthUser;
+    message: string;
+  } | null>(null);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const randomNum = 1000 + ((name.length * 137 + email.length * 53) % 8999);
-    setGeneratedSuite(`SUITE RB-${randomNum}`);
+    setError(null);
+    setResendStatus(null);
+    setLoading(true);
+    try {
+      const res = await apiFetch<{
+        user: AuthUser;
+        requiresVerification: boolean;
+        message: string;
+      }>("/auth/register", {
+        method: "POST",
+        auth: false,
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim() || undefined,
+          password,
+        }),
+      });
+      setRegistered({ user: res.user, message: res.message });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Pendaftaran gagal.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResend() {
+    setResendStatus(null);
+    try {
+      await apiFetch("/auth/resend-verification", {
+        method: "POST",
+        auth: false,
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      setResendStatus("Email verifikasi baru telah dikirim.");
+    } catch (err) {
+      setResendStatus(err instanceof Error ? err.message : "Gagal mengirim ulang email.");
+    }
   }
 
   return (
     <AuthSplitShell
       title="Create Account"
-      subtitle="Enter your details to get your Indonesia warehouse Suite ID"
-      imageSrc={SERVICES[2].image}
-      imageAlt="IndoRajje Worldwide Air Freight"
+      subtitle="Register to get your dedicated Jakarta Suite ID and start shipping to Maldives."
       bottomPrompt="Already have an account?"
-      bottomLinkLabel="Login"
+      bottomLinkLabel="Sign In"
       bottomLinkHref="/login"
-      showSocialOptions={!generatedSuite}
+      imageSrc={SERVICES[0].image}
+      imageAlt="IndoRaajje customer registration"
     >
-      {generatedSuite ? (
-        <div className="space-y-5 rounded-[16px] border border-emerald-200 bg-emerald-50 p-6">
-          <div className="flex items-start gap-3 text-emerald-900">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#2cac66]" />
-            <div>
-              <p className="text-base font-semibold">Account &amp; Suite ID Created</p>
-              <p className="mt-1 text-sm text-emerald-800">
-                Hello {name}, use your personal Suite ID below when sending packages to our Indonesia warehouse:
-              </p>
-              <p className="mt-3 inline-block rounded-lg bg-white px-3.5 py-1.5 tabular-nums text-sm font-bold text-[#05051e] border border-emerald-200">
-                {generatedSuite}
-              </p>
-            </div>
+      {registered ? (
+        <div className="rounded-2xl border border-[#2cac66]/30 bg-[#2cac66]/10 p-5 space-y-3">
+          <p className="text-sm font-semibold text-[#05051e]">
+            Akun berhasil dibuat · Suite ID: {registered.user.suiteNo || "Pending"}
+          </p>
+          <p className="text-xs leading-5 text-slate-700">{registered.message}</p>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Link
+              href="/verify-email"
+              className="rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e9053]"
+            >
+              Verifikasi Email
+            </Link>
+            <button
+              type="button"
+              onClick={handleResend}
+              className="rounded-full border border-[#05051e] px-4 py-2 text-xs font-semibold text-[#05051e] hover:bg-[#05051e] hover:text-white cursor-pointer"
+            >
+              Kirim Ulang Email
+            </button>
           </div>
-
-          <Link
-            href="/dashboard"
-            className="group button-primary w-full min-h-[54px] rounded-full text-white text-base font-medium inline-flex items-center justify-center gap-1.5"
-          >
-            <span>Go to Customer Portal</span>
-            <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </Link>
+          {resendStatus && <p className="text-xs text-[#1b7a46]">{resendStatus}</p>}
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="reg-name"
-              className="block text-[15px] font-semibold leading-6 text-[#111] mb-1"
-            >
-              Your Name
+          {error && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+              {error}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label htmlFor="reg-name" className="block text-sm font-semibold text-[#111]">
+              Full Name*
             </label>
             <input
               id="reg-name"
@@ -68,17 +114,14 @@ export default function RegisterPage() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Enter your full name"
-              className="w-full min-h-[54px] rounded-[12px] bg-[#f6f5f8] px-4 text-sm font-medium text-[#333] placeholder:text-[#111]/40 focus:outline-none focus:ring-2 focus:ring-[#2cac66]/40"
+              placeholder="Aishath Nihad"
+              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="reg-email"
-              className="block text-[15px] font-semibold leading-6 text-[#111] mb-1"
-            >
-              Email
+          <div className="space-y-1.5">
+            <label htmlFor="reg-email" className="block text-sm font-semibold text-[#111]">
+              Email Address*
             </label>
             <input
               id="reg-email"
@@ -86,48 +129,58 @@ export default function RegisterPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email"
-              className="w-full min-h-[54px] rounded-[12px] bg-[#f6f5f8] px-4 text-sm font-medium text-[#333] placeholder:text-[#111]/40 focus:outline-none focus:ring-2 focus:ring-[#2cac66]/40"
+              placeholder="you@example.com"
+              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="reg-pass"
-              className="block text-[15px] font-semibold leading-6 text-[#111] mb-1"
-            >
-              Password
+          <div className="space-y-1.5">
+            <label htmlFor="reg-phone" className="block text-sm font-semibold text-[#111]">
+              Phone / WhatsApp
+            </label>
+            <input
+              id="reg-phone"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+960 777-1234"
+              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="reg-password" className="block text-sm font-semibold text-[#111]">
+              Password* (min 8 karakter)
             </label>
             <div className="relative">
               <input
-                id="reg-pass"
+                id="reg-password"
                 type={showPassword ? "text" : "password"}
                 required
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="w-full min-h-[54px] rounded-[12px] bg-[#f6f5f8] pl-4 pr-12 text-sm font-medium text-[#333] placeholder:text-[#111]/40 focus:outline-none focus:ring-2 focus:ring-[#2cac66]/40"
+                placeholder="Create a strong password"
+                className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
               />
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#111]/55 hover:text-[#111] p-1 cursor-pointer"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#111]/45 hover:text-[#111] cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
 
-          <div className="pt-2">
-            <button
-              type="submit"
-              className="group button-primary w-full min-h-[54px] rounded-full text-white text-base font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>Create Account</span>
-              <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full min-h-[50px] rounded-full bg-[#2cac66] text-white text-sm sm:text-[15px] font-semibold hover:bg-[#1e9053] transition-colors cursor-pointer disabled:opacity-60"
+          >
+            {loading ? "Creating Account..." : "Sign Up"}
+          </button>
         </form>
       )}
     </AuthSplitShell>

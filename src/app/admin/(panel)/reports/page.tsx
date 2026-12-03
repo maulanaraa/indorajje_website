@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { API_BASE_URL, getStoredAuth, hasAuthToken } from "@/lib/api-client";
 import { DESTINATION_RATES } from "@/data/mock-rates";
 import { ADMIN_CUSTOMERS, ADMIN_PACKAGES, ADMIN_SHIPMENTS, ADMIN_SHOPPING } from "@/data/mock-admin";
 import { Download } from "lucide-react";
@@ -32,8 +33,33 @@ export default function AdminReportsPage() {
     router.replace(next === "revenue" ? "/admin/reports" : `/admin/reports?type=${next}`);
   }
 
-  function handleDownloadCsv() {
+  async function handleDownloadCsv() {
     if (!ready) return;
+    if (hasAuthToken()) {
+      try {
+        const { accessToken } = getStoredAuth();
+        const params = new URLSearchParams({ format: "csv" });
+        if (country !== "All") params.set("country", country);
+        if (fromDate) params.set("from", fromDate);
+        if (toDate) params.set("to", toDate);
+        const res = await fetch(`${API_BASE_URL}/admin/reports/${activeType}?${params.toString()}`, {
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        });
+        if (res.ok) {
+          const text = await res.text();
+          const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `indoraajje-${activeType}-report.csv`;
+          link.click();
+          URL.revokeObjectURL(url);
+          return;
+        }
+      } catch {
+        // Fallback to client CSV below
+      }
+    }
     let csv = "";
     if (activeType === "revenue") {
       csv = [
@@ -69,7 +95,7 @@ export default function AdminReportsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `indorajje-${activeType}-report.csv`;
+    link.download = `indoraajje-${activeType}-report.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -108,7 +134,7 @@ export default function AdminReportsPage() {
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">Select Suite *</label>
               <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none">
-                <option>INDORAJJE HUB, Indonesia</option>
+                <option>INDORAAJJE HUB, Indonesia</option>
               </select>
             </div>
 

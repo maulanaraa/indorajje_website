@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { IndoRajjeLogo } from "@/components/IndoRajjeLogo";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
 import { DEMO_CUSTOMER } from "@/data/mock-dashboard";
+import { apiFetch, getStoredAuth, logoutSession, setStoredAuth, type AuthUser } from "@/lib/api-client";
 import {
   ArrowUpRight,
   Boxes,
   FileUp,
   LayoutDashboard,
+  LogOut,
   PlaneTakeoff,
   ReceiptText,
   ShoppingBag,
@@ -27,6 +30,26 @@ const MENU_ITEMS = [
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  useEffect(() => {
+    const stored = getStoredAuth();
+    if (!stored.accessToken) return;
+    apiFetch<{ user: AuthUser }>("/auth/me")
+      .then((res) => {
+        if (res.user) {
+          setUser(res.user);
+          setStoredAuth({ user: res.user });
+        }
+      })
+      .catch(() => {
+        if (stored.user) setUser(stored.user);
+      });
+  }, []);
+
+  const displayName = user?.name || DEMO_CUSTOMER.name;
+  const displaySuite = user?.suiteNo || DEMO_CUSTOMER.suiteId;
 
   return (
     <div className="min-h-screen bg-[#f9f9ff] text-[#05051e]">
@@ -35,7 +58,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
           <div className="flex items-center gap-6">
             <Link href="/" className="inline-flex items-center transition-opacity hover:opacity-85">
-              <IndoRajjeLogo />
+              <IndoRaajjeLogo />
             </Link>
             <nav className="hidden items-center gap-4 text-xs font-medium text-[#f9f9ff]/70 sm:flex">
               <Link href="/track" className="hover:text-[#2cac66] transition-colors">
@@ -55,14 +78,28 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <p className="text-[11px] uppercase tracking-wider text-[#f9f9ff]/55">
                 Customer Portal
               </p>
-              <p className="text-sm font-semibold text-[#f9f9ff]">{DEMO_CUSTOMER.name}</p>
+              <p className="text-sm font-semibold text-[#f9f9ff]">{displayName}</p>
             </div>
             <div className="rounded-full border border-[#2cac66]/40 bg-[#2cac66]/15 px-4 py-1.5 text-right">
               <span className="text-[11px] font-medium text-[#f9f9ff]/75">Suite ID: </span>
               <span className="tabular-nums text-xs font-bold text-[#2cac66]">
-                {DEMO_CUSTOMER.suiteId}
+                {displaySuite}
               </span>
             </div>
+            {user && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await logoutSession();
+                  setUser(null);
+                  router.push("/login");
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-[#f9f9ff]/80 hover:border-red-400/60 hover:text-red-300 transition-colors cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Log Out</span>
+              </button>
+            )}
             <Link
               href="/"
               className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-medium text-[#f9f9ff]/80 hover:border-white/35 hover:text-white transition-colors"

@@ -4,7 +4,7 @@ import { Globe2, ShieldCheck, Timer } from "lucide-react";
 const HIGHLIGHTS = [
   { icon: Globe2, label: "Indonesia → Worldwide" },
   { icon: Timer, label: "On-Demand Air Freight" },
-  { icon: ShieldCheck, label: "Express · Regular · Redbox (10, 20, 30)" },
+  { icon: ShieldCheck, label: "Express (1-6 days) · Reguler (5-10 days) · Redbox" },
 ];
 
 export default function TrackIndexPage() {

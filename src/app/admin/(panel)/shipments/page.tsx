@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, Fragment, useState } from "react";
+import { FormEvent, Fragment, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import {
   ADMIN_CUSTOMERS,
   ADMIN_PACKAGES,
@@ -109,11 +110,36 @@ export default function AdminShipmentsPage() {
   const [newMawb, setNewMawb] = useState("126-99012411");
   const [viewExport, setViewExport] = useState<ExportBatchRow | null>(null);
 
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: ExtendedShipmentRow[] }>("/admin/shipments")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setShipments(res.items);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const filteredShipments = shipments.filter(
     (s) => statusFilter === "ALL" || s.status === statusFilter
   );
 
-  function dispatchShipment(id: string) {
+  async function dispatchShipment(id: string) {
+    if (hasAuthToken()) {
+      try {
+        await apiFetch(`/admin/shipments/${id}/events`, {
+          method: "POST",
+          body: JSON.stringify({
+            status: "SHIPPED",
+            location: "Jakarta Gateway",
+            description: "Dispatched from Tangerang warehouse",
+          }),
+        });
+      } catch {
+        // Keep local fallback
+      }
+    }
     setShipments((prev) =>
       prev.map((s) => (s.id === id ? { ...s, status: "SHIPPED" } : s))
     );
@@ -132,7 +158,7 @@ export default function AdminShipmentsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "indorajje-ship-requested-report.csv";
+    link.download = "indoraajje-ship-requested-report.csv";
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -639,9 +665,9 @@ export default function AdminShipmentsPage() {
                     onChange={(e) => setNewCourier(e.target.value as CourierCode)}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   >
-                    <option value="DHL">IndoRajje Express (DHL)</option>
-                    <option value="EMS">IndoRajje Regular (EMS)</option>
-                    <option value="GOORITA">IndoRajje Priority (Goorita)</option>
+                    <option value="DHL">IndoRaajje Express (DHL)</option>
+                    <option value="EMS">IndoRaajje Regular (EMS)</option>
+                    <option value="GOORITA">IndoRaajje Priority (Goorita)</option>
                     <option value="REDBOX">Redbox (10, 20, 30)</option>
                   </select>
                 </div>

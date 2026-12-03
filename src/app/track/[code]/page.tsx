@@ -4,25 +4,61 @@ import { Suspense } from "react";
 import { findMockTracking } from "@/data/mock-tracking";
 import { TrackingTimeline } from "@/components/TrackingTimeline";
 import { QuickTrackForm } from "@/components/QuickTrackForm";
+import type { PublicTrackingResult } from "@/types/logistics";
 import { ArrowLeft, SearchX } from "lucide-react";
 
 type PageProps = {
   params: Promise<{ code: string }>;
 };
 
+async function fetchPublicTracking(code: string): Promise<PublicTrackingResult | null> {
+  const apiBase = (
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
+  ).replace(/\/+$/, "");
+  try {
+    const res = await fetch(`${apiBase}/track/${encodeURIComponent(code)}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as Partial<PublicTrackingResult>;
+      if (data.trackingCode) {
+        return {
+          trackingCode: data.trackingCode,
+          courier: data.courier || "DHL",
+          courierAwb: data.courierAwb || data.trackingCode,
+          originCountry: data.originCountry || "Indonesia",
+          destinationCountry: data.destinationCountry || "-",
+          destinationCity: data.destinationCity || "-",
+          recipientMasked: data.recipientMasked || "R***",
+          weightKg: Number(data.weightKg) || 0,
+          pieces: Number(data.pieces) || 1,
+          currentStatus: data.currentStatus || "IN_TRANSIT",
+          estimatedDelivery: data.estimatedDelivery || "-",
+          lastSyncedAt: data.lastSyncedAt || new Date().toISOString(),
+          checkpoints: Array.isArray(data.checkpoints) ? data.checkpoints : [],
+        };
+      }
+    }
+  } catch {
+    // Fallback to mock demo data if API is unreachable
+  }
+  return findMockTracking(code) ?? null;
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { code } = await params;
   const decoded = decodeURIComponent(code);
-  const tracking = findMockTracking(decoded);
+  const tracking = await fetchPublicTracking(decoded);
 
   if (!tracking) {
     return {
-      title: `Tracking ${decoded} — IndoRajje`,
+      title: `Tracking ${decoded} — IndoRaajje`,
       description: "Track your air freight shipment from Indonesia to anywhere in the world.",
     };
   }
 
-  const title = `${tracking.trackingCode} — IndoRajje Tracking`;
+  const title = `${tracking.trackingCode} — IndoRaajje Tracking`;
   const description = `Route: ${tracking.originCountry} → ${tracking.destinationCity}, ${tracking.destinationCountry}. Status: ${tracking.currentStatus}.`;
 
   return {
@@ -44,7 +80,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 async function TrackDetailContent({ params }: PageProps) {
   const { code } = await params;
   const decoded = decodeURIComponent(code);
-  const tracking = findMockTracking(decoded);
+  const tracking = await fetchPublicTracking(decoded);
 
   if (!tracking) {
     return (

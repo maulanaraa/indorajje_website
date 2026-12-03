@@ -1,4 +1,4 @@
-export function IndoRajjeLogo({ dark = false }: { dark?: boolean }) {
+export function IndoRaajjeLogo({ dark = false }: { dark?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
       <svg
@@ -20,7 +20,7 @@ export function IndoRajjeLogo({ dark = false }: { dark?: boolean }) {
           dark ? "text-[#05051e]" : "text-[#f9f9ff]"
         }`}
       >
-        INDORAJJE
+        INDORAAJJE
       </span>
     </span>
   );

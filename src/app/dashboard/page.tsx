@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { WarehouseAddressCard } from "@/components/WarehouseAddressCard";
 import {
   INITIAL_ASSISTED_REQUESTS,
@@ -6,19 +9,51 @@ import {
   INITIAL_SHIPMENTS,
   INITIAL_WAREHOUSE_PACKAGES,
 } from "@/data/mock-dashboard";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { ArrowRight } from "lucide-react";
 
 export default function DashboardOverviewPage() {
-  const readyPackages = INITIAL_WAREHOUSE_PACKAGES.filter((p) => p.status === "READY_TO_SHIP").length;
-  const pendingQuotes = INITIAL_ASSISTED_REQUESTS.filter((r) => r.status === "QUOTED").length;
-  const unpaidInvoices = INITIAL_INVOICES.filter((i) => i.status === "UNPAID").length;
-  const activeShipments = INITIAL_SHIPMENTS.filter((s) => s.status !== "DELIVERED").length;
+  const [counts, setCounts] = useState({
+    readyPackages: INITIAL_WAREHOUSE_PACKAGES.filter((p) => p.status === "READY_TO_SHIP").length,
+    pendingQuotes: INITIAL_ASSISTED_REQUESTS.filter((r) => r.status === "QUOTED").length,
+    unpaidInvoices: INITIAL_INVOICES.filter((i) => i.status === "UNPAID").length,
+    activeShipments: INITIAL_SHIPMENTS.filter((s) => s.status !== "DELIVERED").length,
+  });
+
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    Promise.allSettled([
+      apiFetch<{ items: Array<{ status: string }> }>("/customer/packages"),
+      apiFetch<{ items: Array<{ status: string }> }>("/customer/assisted-shopping"),
+      apiFetch<{ items: Array<{ status: string }> }>("/customer/invoices"),
+      apiFetch<{ items: Array<{ status: string }> }>("/customer/shipments"),
+    ]).then(([pkgRes, asRes, invRes, shpRes]) => {
+      setCounts((prev) => ({
+        readyPackages:
+          pkgRes.status === "fulfilled"
+            ? pkgRes.value.items.filter((p) => p.status === "READY_TO_SHIP").length
+            : prev.readyPackages,
+        pendingQuotes:
+          asRes.status === "fulfilled"
+            ? asRes.value.items.filter((r) => r.status === "QUOTED").length
+            : prev.pendingQuotes,
+        unpaidInvoices:
+          invRes.status === "fulfilled"
+            ? invRes.value.items.filter((i) => i.status === "UNPAID").length
+            : prev.unpaidInvoices,
+        activeShipments:
+          shpRes.status === "fulfilled"
+            ? shpRes.value.items.filter((s) => s.status !== "DELIVERED").length
+            : prev.activeShipments,
+      }));
+    });
+  }, []);
 
   const stats = [
-    { label: "Packages Ready", value: readyPackages, href: "/dashboard/warehouse" },
-    { label: "Pending Quotes", value: pendingQuotes, href: "/dashboard/assisted-shopping" },
-    { label: "Unpaid Invoices", value: unpaidInvoices, href: "/dashboard/invoices" },
-    { label: "Active Shipments", value: activeShipments, href: "/dashboard/shipments" },
+    { label: "Packages Ready", value: counts.readyPackages, href: "/dashboard/warehouse" },
+    { label: "Pending Quotes", value: counts.pendingQuotes, href: "/dashboard/assisted-shopping" },
+    { label: "Unpaid Invoices", value: counts.unpaidInvoices, href: "/dashboard/invoices" },
+    { label: "Active Shipments", value: counts.activeShipments, href: "/dashboard/shipments" },
   ];
 
   return (

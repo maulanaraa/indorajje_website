@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { apiFetch, getStoredAuth, hasAuthToken } from "@/lib/api-client";
 import { WAREHOUSE_ADDRESS } from "@/data/marketplaces";
 import {
   Clock,
@@ -64,7 +65,7 @@ const INITIAL_RACKS: RackItem[] = [
 const INITIAL_TARIFFS: TariffRoute[] = [
   {
     id: "t-air",
-    title: "Indonesia → Maldives By Air (IndoRajje Express)",
+    title: "Indonesia → Maldives By Air (IndoRaajje Express)",
     active: true,
     bands: [
       { id: "b-1", band: "0 to 1 kg", rate: "$14.50", flat: true },
@@ -123,7 +124,7 @@ export default function AdminMySuitePage() {
     router.replace(next === "racks" ? "/admin/my-suite" : `/admin/my-suite?tab=${next}`);
 
   const [suiteInfo, setSuiteInfo] = useState({
-    name: "INDORAJJE HUB",
+    name: "INDORAAJJE HUB",
     addressLine: WAREHOUSE_ADDRESS.addressLine,
     location: `${WAREHOUSE_ADDRESS.district}, ${WAREHOUSE_ADDRESS.city}, ${WAREHOUSE_ADDRESS.province} ${WAREHOUSE_ADDRESS.postalCode}`,
     phone: WAREHOUSE_ADDRESS.phone,
@@ -168,7 +169,7 @@ export default function AdminMySuitePage() {
     setRackModalOpen(true);
   }
 
-  function handleSaveRack(e: FormEvent) {
+  async function handleSaveRack(e: FormEvent) {
     e.preventDefault();
     if (!rackLabel.trim()) return;
     if (editingRack) {
@@ -178,6 +179,21 @@ export default function AdminMySuitePage() {
         )
       );
     } else {
+      if (hasAuthToken()) {
+        try {
+          const res = await apiFetch<{ item: RackItem }>("/admin/racks", {
+            method: "POST",
+            body: JSON.stringify({ label: rackLabel.trim(), color: rackColor }),
+          });
+          if (res.item) {
+            setRacks((prev) => [...prev, res.item]);
+            setRackModalOpen(false);
+            return;
+          }
+        } catch {
+          // Fallback to local state
+        }
+      }
       setRacks((prev) => [
         ...prev,
         { id: `r-${Date.now()}`, label: rackLabel.trim(), color: rackColor, count: 0 },
@@ -246,9 +262,83 @@ export default function AdminMySuitePage() {
     setChargeModalOpen(false);
   }
 
-  function handleAddUser(e: FormEvent) {
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: RackItem[] }>("/admin/racks")
+      .then((res) => {
+        if (Array.isArray(res.items) && res.items.length > 0) {
+          setRacks(res.items);
+        }
+      })
+      .catch(() => {});
+
+    const stored = getStoredAuth();
+    if (stored.user?.role === "SUPER_ADMIN" || stored.user?.role === "ADMIN") {
+      apiFetch<{
+        items: Array<{ id: string; name: string; email: string; phone?: string; role: string }>;
+      }>("/admin/users")
+        .then((res) => {
+          if (Array.isArray(res.items)) {
+            setUsers(
+              res.items.map((u) => ({
+                id: u.id,
+                name: u.name,
+                doc: u.role,
+                email: u.email,
+                phone: u.phone || "-",
+                role: u.role === "SUPER_ADMIN" ? "SUITE MANAGER" : "ADMIN",
+                active: true,
+              }))
+            );
+          }
+        })
+        .catch(() => {});
+    }
+  }, []);
+
+  async function handleAddUser(e: FormEvent) {
     e.preventDefault();
     if (!newUserName.trim() || !newUserEmail.trim()) return;
+    if (hasAuthToken()) {
+      const { user } = getStoredAuth();
+      if (user?.role === "SUPER_ADMIN") {
+        try {
+          const res = await apiFetch<{
+            user: { id: string; name: string; email: string; phone?: string; role: string };
+          }>("/admin/users", {
+            method: "POST",
+            body: JSON.stringify({
+              name: newUserName.trim(),
+              email: newUserEmail.trim(),
+              phone: newUserPhone.trim(),
+              password: "ChangeMeAdmin123!",
+              role: "ADMIN",
+            }),
+          });
+          if (res.user) {
+            setUsers((prev) => [
+              ...prev,
+              {
+                id: res.user.id,
+                name: res.user.name,
+                doc: res.user.role,
+                email: res.user.email,
+                phone: res.user.phone || "-",
+                role: "ADMIN",
+                active: true,
+              },
+            ]);
+            setNewUserName("");
+            setNewUserEmail("");
+            setNewUserPhone("");
+            setUserModalOpen(false);
+            return;
+          }
+        } catch {
+          // Keep fallback if error
+        }
+      }
+    }
     setUsers((prev) => [
       ...prev,
       {

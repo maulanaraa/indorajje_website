@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { DEMO_CUSTOMER } from "@/data/mock-dashboard";
+import { apiFetch, hasAuthToken, type AuthUser } from "@/lib/api-client";
 import { DESTINATION_RATES } from "@/data/mock-rates";
 import { CheckCircle2, Mail, Phone, ShieldCheck } from "lucide-react";
 
@@ -25,8 +26,55 @@ export default function AccountInformationPage() {
 
   const isFullyVerified = emailVerified && phoneVerified;
 
-  function handleSaveProfile(e: FormEvent) {
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ user: AuthUser }>("/auth/me")
+      .then((res) => {
+        if (res.user) {
+          setFullName(res.user.name || DEMO_CUSTOMER.name);
+          setEmail(res.user.email || DEMO_CUSTOMER.email);
+          if (res.user.phone) setPhone(res.user.phone);
+          setEmailVerified(Boolean(res.user.verified));
+        }
+      })
+      .catch(() => {});
+
+    apiFetch<{
+      items: Array<{
+        countryCode: string;
+        addressLine: string;
+        isDefault: boolean;
+      }>;
+    }>("/customer/addresses")
+      .then((res) => {
+        const def = res.items?.find((a) => a.isDefault) || res.items?.[0];
+        if (def) {
+          setCountryCode(def.countryCode || "MV");
+          setDefaultAddress(def.addressLine || "");
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
+    if (hasAuthToken()) {
+      try {
+        await apiFetch("/customer/addresses", {
+          method: "POST",
+          body: JSON.stringify({
+            label: "Default",
+            recipientName: fullName.trim(),
+            phone: phone.trim(),
+            countryCode,
+            addressLine: defaultAddress.trim(),
+            isDefault: true,
+          }),
+        });
+      } catch {
+        // Keep local feedback if offline
+      }
+    }
     setProfileSaved(true);
     setTimeout(() => setProfileSaved(false), 2500);
   }

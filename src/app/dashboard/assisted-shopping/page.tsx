@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { INITIAL_ASSISTED_REQUESTS } from "@/data/mock-dashboard";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { AssistedRequest, AssistedStatus } from "@/types/dashboard";
 
 const STATUS_LABEL: Record<AssistedStatus, { text: string; cls: string }> = {
@@ -18,15 +19,62 @@ export default function AssistedShoppingPage() {
   const [productUrl, setProductUrl] = useState("");
   const [qty, setQty] = useState("1");
   const [notes, setNotes] = useState("");
+  const [apiError, setApiError] = useState<string | null>(null);
 
-  function handleSubmit(e: FormEvent) {
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: AssistedRequest[] }>("/customer/assisted-shopping")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setRequests(
+            res.items.map((item) => ({
+              ...item,
+              createdAt: item.createdAt?.slice(0, 10) || "",
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setApiError(null);
+    const parsedQty = Math.max(1, Number(qty) || 1);
+
+    if (hasAuthToken()) {
+      try {
+        const res = await apiFetch<{ item: AssistedRequest }>("/customer/assisted-shopping", {
+          method: "POST",
+          body: JSON.stringify({
+            productName: productName.trim(),
+            productUrl: productUrl.trim(),
+            qty: parsedQty,
+            notes: notes.trim(),
+          }),
+        });
+        if (res.item) {
+          setRequests((prev) => [
+            { ...res.item, createdAt: res.item.createdAt?.slice(0, 10) || "" },
+            ...prev,
+          ]);
+        }
+        setProductName("");
+        setProductUrl("");
+        setQty("1");
+        setNotes("");
+      } catch (err) {
+        setApiError(err instanceof Error ? err.message : "Gagal mengirim request.");
+      }
+      return;
+    }
+
     const next: AssistedRequest = {
       id: `as-${Date.now()}`,
       orderNo: `AS-2026-${String(requests.length + 15).padStart(3, "0")}`,
       productName: productName.trim(),
       productUrl: productUrl.trim(),
-      qty: Math.max(1, Number(qty) || 1),
+      qty: parsedQty,
       notes: notes.trim(),
       createdAt: "2026-11-26",
       status: "PENDING_QUOTE",
@@ -38,7 +86,16 @@ export default function AssistedShoppingPage() {
     setNotes("");
   }
 
-  function handleApproveAndPay(id: string) {
+  async function handleApproveAndPay(id: string) {
+    setApiError(null);
+    if (hasAuthToken()) {
+      try {
+        await apiFetch(`/customer/assisted-shopping/${id}/approve`, { method: "POST" });
+      } catch (err) {
+        setApiError(err instanceof Error ? err.message : "Gagal menyetujui quotation.");
+        return;
+      }
+    }
     setRequests((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status: "PAID" } : item))
     );
@@ -56,6 +113,11 @@ export default function AssistedShoppingPage() {
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
+          {apiError && (
+            <div className="sm:col-span-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
+              {apiError}
+            </div>
+          )}
           <div className="sm:col-span-2">
             <label htmlFor="as-name" className="block text-xs font-medium text-slate-700">
               Product Name

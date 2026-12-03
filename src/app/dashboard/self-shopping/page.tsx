@@ -1,11 +1,12 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { INITIAL_SELF_ALERTS } from "@/data/mock-dashboard";
+import { apiFetch, hasAuthToken, uploadPdfToPresignedUrl } from "@/lib/api-client";
 import { InvoiceVerifyStatus, SelfShoppingAlert } from "@/types/dashboard";
 import { FileCheck2 } from "lucide-react";
 
-const ALLOWED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
+const ALLOWED_EXTENSIONS = [".pdf"];
 
 const VERIFY_BADGE: Record<InvoiceVerifyStatus, { text: string; cls: string }> = {
   PENDING_REVIEW: { text: "Pending Admin Verification", cls: "bg-amber-50 text-amber-800" },
@@ -19,35 +20,130 @@ export default function SelfShoppingPage() {
   const [vendorName, setVendorName] = useState("");
   const [description, setDescription] = useState("");
   const [declaredValueUsd, setDeclaredValueUsd] = useState("");
+  const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
   const [invoiceFileName, setInvoiceFileName] = useState("");
   const [fileError, setFileError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{
+      items: Array<{
+        id: string;
+        localTrackingNo: string;
+        vendorName: string;
+        description: string;
+        declaredValueUsd: number;
+        invoiceUrl?: string;
+        verifyStatus: InvoiceVerifyStatus;
+        createdAt: string;
+      }>;
+    }>("/customer/self-shopping")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setAlerts(
+            res.items.map((item) => ({
+              id: item.id,
+              localTrackingNo: item.localTrackingNo,
+              vendorName: item.vendorName,
+              description: item.description,
+              declaredValueUsd: item.declaredValueUsd,
+              invoiceFileName: item.invoiceUrl?.split("/").pop() || "invoice.pdf",
+              verifyStatus: item.verifyStatus,
+              createdAt: item.createdAt?.slice(0, 10) || "",
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     setFileError(null);
     const file = e.target.files?.[0];
     if (!file) {
+      setInvoiceFile(null);
       setInvoiceFileName("");
       return;
     }
     const lower = file.name.toLowerCase();
-    const valid = ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext));
-    if (!valid) {
-      setFileError("File format must be PDF, JPG, or PNG.");
+    const validExt = ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext));
+    const validMime = !file.type || file.type === "application/pdf";
+    if (!validExt || !validMime) {
+      setFileError("Hanya file PDF (.pdf) yang diperbolehkan.");
+      setInvoiceFile(null);
       setInvoiceFileName("");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       setFileError("Maximum file size is 5 MB.");
+      setInvoiceFile(null);
       setInvoiceFileName("");
       return;
     }
+    setInvoiceFile(file);
     setInvoiceFileName(file.name);
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!invoiceFileName) {
-      setFileError("Please attach a purchase invoice before submitting.");
+    if (!invoiceFileName || !invoiceFile) {
+      setFileError("Please attach a PDF purchase invoice before submitting.");
+      return;
+    }
+
+    if (hasAuthToken()) {
+      setSubmitting(true);
+      setFileError(null);
+      try {
+        const objectKey = await uploadPdfToPresignedUrl("INVOICE", invoiceFile);
+        const res = await apiFetch<{
+          item: {
+            id: string;
+            localTrackingNo: string;
+            vendorName: string;
+            description: string;
+            declaredValueUsd: number;
+            invoiceUrl?: string;
+            verifyStatus: InvoiceVerifyStatus;
+            createdAt: string;
+          };
+        }>("/customer/self-shopping", {
+          method: "POST",
+          body: JSON.stringify({
+            localTrackingNo: localTrackingNo.trim(),
+            vendorName: vendorName.trim(),
+            description: description.trim(),
+            declaredValueUsd: Math.max(1, Number(declaredValueUsd) || 0),
+            invoiceUrl: objectKey,
+          }),
+        });
+        if (res.item) {
+          setAlerts((prev) => [
+            {
+              id: res.item.id,
+              localTrackingNo: res.item.localTrackingNo,
+              vendorName: res.item.vendorName,
+              description: res.item.description,
+              declaredValueUsd: res.item.declaredValueUsd,
+              invoiceFileName,
+              verifyStatus: res.item.verifyStatus,
+              createdAt: res.item.createdAt?.slice(0, 10) || "",
+            },
+            ...prev,
+          ]);
+        }
+        setLocalTrackingNo("");
+        setVendorName("");
+        setDescription("");
+        setDeclaredValueUsd("");
+        setInvoiceFile(null);
+        setInvoiceFileName("");
+      } catch (err) {
+        setFileError(err instanceof Error ? err.message : "Gagal mengunggah invoice PDF.");
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -66,6 +162,7 @@ export default function SelfShoppingPage() {
     setVendorName("");
     setDescription("");
     setDeclaredValueUsd("");
+    setInvoiceFile(null);
     setInvoiceFileName("");
   }
 
@@ -147,13 +244,14 @@ export default function SelfShoppingPage() {
 
           <div className="sm:col-span-2">
             <label htmlFor="sa-inv" className="block text-xs font-medium text-slate-700">
-              Purchase Invoice File (Required · PDF/JPG/PNG, max 5MB)
+              Purchase Invoice File (Required · PDF only, max 5MB)
             </label>
             <input
               id="sa-inv"
               type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
+              accept=".pdf,application/pdf"
               onChange={handleFileChange}
+              disabled={submitting}
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[#05051e] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-white"
             />
             {invoiceFileName && (

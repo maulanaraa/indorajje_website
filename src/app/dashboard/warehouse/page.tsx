@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { INITIAL_WAREHOUSE_PACKAGES } from "@/data/mock-dashboard";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { WarehousePackage } from "@/types/dashboard";
 import { CURRENCY_RATES, DESTINATION_RATES } from "@/data/mock-rates";
 import { CourierCode, SERVICE_TIER_LABELS } from "@/types/logistics";
 import { CurrencyFlag } from "@/components/CurrencyFlag";
@@ -11,11 +13,11 @@ import { CheckCircle2 } from "lucide-react";
 const COURIER_OPTIONS: { code: CourierCode; label: string }[] = [
   { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
   { code: "EMS", label: SERVICE_TIER_LABELS.EMS },
-  { code: "GOORITA", label: SERVICE_TIER_LABELS.GOORITA },
   { code: "REDBOX", label: SERVICE_TIER_LABELS.REDBOX },
 ];
 
 export default function WarehouseCheckoutPage() {
+  const [packages, setPackages] = useState<WarehousePackage[]>(INITIAL_WAREHOUSE_PACKAGES);
   const [selectedIds, setSelectedIds] = useState<string[]>(["pkg-1"]);
   const [countryCode, setCountryCode] = useState("MV");
   const [courier, setCourier] = useState<CourierCode>("DHL");
@@ -23,8 +25,22 @@ export default function WarehouseCheckoutPage() {
     "H. Orchid Magu, Malé 20094, Maldives"
   );
   const [checkedOutCode, setCheckedOutCode] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
-  const selectedPackages = INITIAL_WAREHOUSE_PACKAGES.filter((p) =>
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: WarehousePackage[] }>("/customer/packages")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setPackages(res.items);
+          const readyIds = res.items.filter((p) => p.status === "READY_TO_SHIP").map((p) => p.id);
+          setSelectedIds(readyIds.slice(0, 1));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const selectedPackages = packages.filter((p) =>
     selectedIds.includes(p.id)
   );
   const totalChargeableKg = selectedPackages.reduce(
@@ -33,7 +49,9 @@ export default function WarehouseCheckoutPage() {
   );
   const destination =
     DESTINATION_RATES.find((d) => d.countryCode === countryCode) ?? DESTINATION_RATES[0];
-  const shippingFeeUsd = totalChargeableKg * destination.ratesPerKgUsd[courier];
+  const effectiveCourier: CourierCode =
+    courier === "EMS" && countryCode === "MV" ? "EMS" : courier === "EMS" && countryCode === "AU" ? "GOORITA" : courier;
+  const shippingFeeUsd = totalChargeableKg * destination.ratesPerKgUsd[effectiveCourier];
   const shippingFeeIdr = Math.round(shippingFeeUsd * CURRENCY_RATES.IDR);
   const shippingFeeMvr = shippingFeeUsd * CURRENCY_RATES.MVR;
 
@@ -44,13 +62,41 @@ export default function WarehouseCheckoutPage() {
     );
   }
 
-  function handleCheckout() {
+  async function handleCheckout() {
     if (selectedPackages.length === 0) return;
+    setCheckoutError(null);
+    if (hasAuthToken()) {
+      try {
+        const res = await apiFetch<{
+          shipment: { shipmentNo: string; trackingCode: string };
+        }>("/customer/shipments/checkout", {
+          method: "POST",
+          body: JSON.stringify({
+            packageIds: selectedIds,
+            countryCode,
+            courier: effectiveCourier,
+            recipientAddress: recipientAddress.trim(),
+          }),
+        });
+        setCheckedOutCode(res.shipment?.trackingCode || res.shipment?.shipmentNo || "CREATED");
+        setPackages((prev) => prev.filter((p) => !selectedIds.includes(p.id)));
+        setSelectedIds([]);
+        return;
+      } catch (err) {
+        setCheckoutError(err instanceof Error ? err.message : "Checkout gagal.");
+        return;
+      }
+    }
     setCheckedOutCode(`SHP-2611-${Math.floor(100 + Math.random() * 899)}`);
   }
 
   return (
     <div className="space-y-6">
+      {checkoutError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          {checkoutError}
+        </div>
+      )}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="text-lg font-semibold text-[#05051e]">
           Warehouse Packages &amp; Shipping Options
@@ -62,7 +108,7 @@ export default function WarehouseCheckoutPage() {
         </p>
 
         <div className="mt-5 space-y-3">
-          {INITIAL_WAREHOUSE_PACKAGES.map((pkg) => {
+          {packages.map((pkg) => {
             const ready = pkg.status === "READY_TO_SHIP";
             const checked = selectedIds.includes(pkg.id);
             const chargeable = Math.max(pkg.actualWeightKg, pkg.volumetricWeightKg);

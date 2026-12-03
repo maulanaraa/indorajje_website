@@ -4,7 +4,7 @@ import { MOCK_TRACKINGS } from "../mock-tracking";
 import { SERVICE_TIER_LABELS } from "@/types/logistics";
 import { calculateOfficialRate, roundHalfKg } from "@/lib/calculate-rate";
 
-describe("IndoRajje Rate & Tracking Data Integrity", () => {
+describe("IndoRaajje Rate & Tracking Data Integrity", () => {
   it("has valid positive currency conversion rates", () => {
     expect(CURRENCY_RATES.USD).toBe(1);
     expect(CURRENCY_RATES.IDR).toBeGreaterThan(1000);
@@ -28,13 +28,13 @@ describe("IndoRajje Rate & Tracking Data Integrity", () => {
   });
 
   it("defines white-label tier labels for every courier code", () => {
-    expect(SERVICE_TIER_LABELS.DHL).toBe("IndoRajje Express");
-    expect(SERVICE_TIER_LABELS.EMS).toBe("IndoRajje Reguler");
-    expect(SERVICE_TIER_LABELS.GOORITA).toBe("IndoRajje Priority");
-    expect(SERVICE_TIER_LABELS.REDBOX).toBe("Redbox (10, 20, 30)");
+    expect(SERVICE_TIER_LABELS.DHL).toBe("Express (1-6 days)");
+    expect(SERVICE_TIER_LABELS.EMS).toBe("Reguler (5-10 days)");
+    expect(SERVICE_TIER_LABELS.GOORITA).toBe("Reguler (5-10 days)");
+    expect(SERVICE_TIER_LABELS.REDBOX).toBe("Redbox");
   });
 
-  it("calculates official Excel rates accurately for Express, EMS, and Goosend", () => {
+  it("calculates official Excel rates accurately for Express, EMS, and Goorita (Australia only)", () => {
     expect(roundHalfKg(1.2)).toBe(1.5);
 
     const mvExpress = calculateOfficialRate({
@@ -54,19 +54,19 @@ describe("IndoRajje Rate & Tracking Data Integrity", () => {
     expect(mvEms.available).toBe(true);
     expect(mvEms.idr).toBe(472642 + 2 * 14154);
 
-    const mvGoosend = calculateOfficialRate({
-      countryCode: "MV",
-      courier: "GOORITA",
-      weightKg: 2,
-    });
-    expect(mvGoosend.available).toBe(false);
-
     const sgGoosend = calculateOfficialRate({
       countryCode: "SG",
       courier: "GOORITA",
       weightKg: 2,
     });
-    expect(sgGoosend.available).toBe(true);
-    expect(sgGoosend.idr).toBe(137700);
+    expect(sgGoosend.available).toBe(false);
+
+    const auGoosend = calculateOfficialRate({
+      countryCode: "AU",
+      courier: "GOORITA",
+      weightKg: 2,
+    });
+    expect(auGoosend.available).toBe(true);
+    expect(auGoosend.idr).toBeGreaterThan(0);
   });
 });

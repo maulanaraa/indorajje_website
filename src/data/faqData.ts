@@ -9,9 +9,9 @@ export const LANDING_FAQS: FaqItem[] = [
   {
     number: "1",
     category: "Getting Started",
-    question: "Can I start using IndoRajje services immediately after I sign up?",
+    question: "Can I start using IndoRaajje services immediately after I sign up?",
     answer:
-      "Yes. Once you receive your membership confirmation, you are ready to start shopping. We will immediately begin accepting all of your purchases. Please ensure that all of your shipments include your IndoRajje delivery address with your unique Suite ID.",
+      "Yes. Once you receive your membership confirmation, you are ready to start shopping. We will immediately begin accepting all of your purchases. Please ensure that all of your shipments include your IndoRaajje delivery address with your unique Suite ID.",
   },
   {
     number: "2",
@@ -25,14 +25,14 @@ export const LANDING_FAQS: FaqItem[] = [
     category: "Shipping & Lead Time",
     question: "How long does it take for a shipment to arrive once I settle the Shipping Charge?",
     answer:
-      "Transit time depends on the destination, service tier (IndoRajje Express, Regular, Priority, or scheduled Redbox 10, 20, 30), and flight availability. On-demand air freight typically arrives within 3 to 10 days.",
+      "Transit time depends on the destination, service tier (Express 1-6 days, Reguler 5-10 days, or Redbox), and flight availability. On-demand air freight typically arrives within 1 to 10 days.",
   },
   {
     number: "4",
     category: "Tracking",
     question: "Will I get real-time notifications of checkpoints through the entire journey of my shipment?",
     answer:
-      "Yes, you will be provided with an IndoRajje Tracking Number where you can track your shipment from warehouse intake to delivery.",
+      "Yes, you will be provided with an IndoRaajje Tracking Number where you can track your shipment from warehouse intake to delivery.",
   },
 ];
 
@@ -49,7 +49,7 @@ export const ALL_FAQS: FaqItem[] = [
     category: "Shipping & Lead Time",
     question: "How long does it take for a shipment to arrive once I settle the Shipping Charge?",
     answer:
-      "It depends on the destination, selected service tier (IndoRajje Express, Regular, Priority, or scheduled Redbox 10, 20, 30), and flight availability. Estimated lead time via air freight ranges from 3 to 10 days across our network.",
+      "It depends on the destination, selected service tier (Express 1-6 days, Reguler 5-10 days, or Redbox), and flight availability. Estimated lead time via air freight ranges from 1 to 10 days across our network.",
   },
   {
     number: "3",
@@ -91,21 +91,21 @@ export const ALL_FAQS: FaqItem[] = [
     category: "Tracking",
     question: "Will I get real-time notifications of checkpoints through the entire journey of my shipment?",
     answer:
-      "Yes, you will be provided with an IndoRajje Tracking Number where you can track your shipment from the point of creating your order to final delivery.",
+      "Yes, you will be provided with an IndoRaajje Tracking Number where you can track your shipment from the point of creating your order to final delivery.",
   },
   {
     number: "9",
     category: "Insurance & Claims",
     question: "How do I file a claim for missing and damaged items?",
     answer:
-      "You will be required to send an email to info@indoraajje.id for any missing or damaged items within 30 days from the delivery date proposed by IndoRajje, along with supporting documents. Claims submitted after 30 days cannot be processed.",
+      "You will be required to send an email to info@indoraajje.id for any missing or damaged items within 30 days from the delivery date proposed by IndoRaajje, along with supporting documents. Claims submitted after 30 days cannot be processed.",
   },
   {
     number: "10",
     category: "Getting Started",
-    question: "Can I start using IndoRajje services immediately after I sign up?",
+    question: "Can I start using IndoRaajje services immediately after I sign up?",
     answer:
-      "Yes. Once you receive your membership confirmation, you are ready to start shopping. We will immediately begin accepting all of your purchases. Please ensure that all of your shipments include your IndoRajje delivery address with your unique Suite ID.",
+      "Yes. Once you receive your membership confirmation, you are ready to start shopping. We will immediately begin accepting all of your purchases. Please ensure that all of your shipments include your IndoRaajje delivery address with your unique Suite ID.",
   },
   {
     number: "11",

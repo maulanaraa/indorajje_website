@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { ADMIN_PACKAGES, ADMIN_RACKS } from "@/data/mock-admin";
+import { FormEvent, useEffect, useState } from "react";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { ADMIN_PACKAGES, ADMIN_RACKS, AdminPackageRow } from "@/data/mock-admin";
 import {
   ArrowLeft,
   ArrowRight,
@@ -42,10 +43,26 @@ interface PackageChargeItem {
 
 export default function AdminPackageDetailPage() {
   const params = useParams<{ id: string }>();
-  const pkg = ADMIN_PACKAGES.find((p) => p.id === params.id) ?? ADMIN_PACKAGES[0];
+  const [pkg, setPkg] = useState<AdminPackageRow>(
+    () => ADMIN_PACKAGES.find((p) => p.id === params.id) ?? ADMIN_PACKAGES[0]
+  );
 
   const [status, setStatus] = useState<string>(pkg.status);
   const [rack, setRack] = useState(pkg.rack);
+
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: AdminPackageRow[] }>("/admin/packages")
+      .then((res) => {
+        const found = res.items?.find((p) => p.id === params.id);
+        if (found) {
+          setPkg(found);
+          setStatus(found.status);
+          setRack(found.rack);
+        }
+      })
+      .catch(() => {});
+  }, [params.id]);
   const [dangerousGood, setDangerousGood] = useState(false);
   const [remarks, setRemarks] = useState("Verified at Tangerang Hub");
   const [editModalOpen, setEditModalOpen] = useState(false);

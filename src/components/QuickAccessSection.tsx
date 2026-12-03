@@ -10,7 +10,7 @@ export default function QuickAccessSection() {
           Quick access to essential tools
         </p>
         <h2 className="text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-semibold leading-[110%] tracking-[-0.02em] mb-10">
-          Already Shipping with IndoRajje?
+          Already Shipping with IndoRaajje?
         </h2>
 
         <div className="flex flex-wrap items-center justify-center gap-4">

@@ -28,7 +28,7 @@ export default async function PolicyPage({
           </h1>
           <div className="space-y-6 text-[#f9f9ff]/75 leading-relaxed">
             <p>
-              IndoRajje operates as a personal shopping, Indonesia warehouse
+              IndoRaajje operates as a personal shopping, Indonesia warehouse
               consolidation, and international air freight service based in
               Tangerang, Indonesia. All shipments and assisted purchases are
               subject to applicable customs regulations, carrier terms, and

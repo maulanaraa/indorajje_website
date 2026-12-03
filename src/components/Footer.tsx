@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { IndoRajjeLogo } from "@/components/IndoRajjeLogo";
-import { COMPANY_LINKS, SERVICES } from "@/data/indorajjeData";
+import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
+import { COMPANY_LINKS, SERVICES } from "@/data/indoraajjeData";
 import ScrollReveal from "@/components/ScrollReveal";
 
 export default function Footer() {
@@ -11,7 +11,7 @@ export default function Footer() {
           {/* Left Column: Brand & Credentials */}
           <div className="lg:col-span-5 flex flex-col gap-6">
             <Link href="/" className="w-fit transition-opacity hover:opacity-85">
-              <IndoRajjeLogo />
+              <IndoRaajjeLogo />
             </Link>
 
             <div className="text-sm text-[#f9f9ff]/65 space-y-1">
@@ -120,7 +120,7 @@ export default function Footer() {
 
         {/* Bottom Legal Bar */}
         <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm uppercase tracking-wider">
-          <p className="text-[#f9f9ff]/60">&copy; 2026 INDORAJJE.</p>
+          <p className="text-[#f9f9ff]/60">&copy; 2026 INDORAAJJE.</p>
           <div className="flex items-center gap-6">
             <Link
               href="/policy/terms-conditions-of-service"

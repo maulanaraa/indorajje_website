@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { ReactNode } from "react";
-import { IndoRajjeLogo } from "@/components/IndoRajjeLogo";
+import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 
 interface AuthSplitShellProps {
   title: string;
@@ -33,8 +34,8 @@ export function AuthSplitShell({
       <div className="flex flex-col justify-between flex-1 lg:max-w-[50%] px-5 py-8 sm:px-10 xl:p-[60px] gap-y-12 xl:gap-y-20">
         {/* Top Centered Logo */}
         <div className="flex justify-center items-center">
-          <Link href="/" aria-label="IndoRajje Home">
-            <IndoRajjeLogo dark />
+          <Link href="/" aria-label="IndoRaajje Home">
+            <IndoRaajjeLogo dark />
           </Link>
         </div>
 
@@ -54,18 +55,7 @@ export function AuthSplitShell({
           {showSocialOptions && (
             <div className="mt-6 flex flex-col items-center gap-y-5">
               <span className="text-sm sm:text-base text-[#111]/60">Or</span>
-              <Link
-                href="/dashboard"
-                className="w-full min-h-[50px] flex items-center justify-center gap-2.5 py-3 px-4 border border-[#ededed] rounded-full bg-transparent hover:bg-[#f5f5f5] text-[#111] text-sm sm:text-[15px] font-medium transition-colors duration-300"
-              >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#EA4335" d="M12 5.04c1.9 0 3.53.65 4.85 1.9l3.6-3.6C18.27 1.3 15.4 0 12 0 7.31 0 3.26 2.69 1.28 6.6l4.2 3.26C6.47 6.89 9.01 5.04 12 5.04z" />
-                  <path fill="#4285F4" d="M23.49 12.27c0-.85-.08-1.68-.22-2.47H12v4.68h6.44a5.51 5.51 0 0 1-2.39 3.62l3.87 3c2.26-2.09 3.57-5.17 3.57-8.83z" />
-                  <path fill="#FBBC05" d="M5.48 14.14A7.18 7.18 0 0 1 5.1 12c0-.74.13-1.46.38-2.14L1.28 6.6A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.28 5.4l4.2-3.26z" />
-                  <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.87-3c-1.08.72-2.46 1.15-4.08 1.15-2.99 0-5.53-1.85-6.52-4.51l-4.2 3.26C3.26 21.31 7.31 24 12 24z" />
-                </svg>
-                <span>Sign In with Google</span>
-              </Link>
+              <GoogleSignInButton />
             </div>
           )}
         </div>

@@ -2,10 +2,10 @@ export type CourierCode = "DHL" | "EMS" | "GOORITA" | "REDBOX";
 
 /** White-label service tier names shown on public & customer-facing UI. */
 export const SERVICE_TIER_LABELS: Record<CourierCode, string> = {
-  DHL: "IndoRajje Express",
-  EMS: "IndoRajje Reguler",
-  GOORITA: "IndoRajje Priority",
-  REDBOX: "Redbox (10, 20, 30)",
+  DHL: "Express (1-6 days)",
+  EMS: "Reguler (5-10 days)",
+  GOORITA: "Reguler (5-10 days)",
+  REDBOX: "Redbox",
 };
 
 export type StandardTrackingStatus =

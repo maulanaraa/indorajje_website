@@ -34,7 +34,7 @@ const PORTAL_AND_ADMIN_ROUTES = [
   "/admin/reports",
 ];
 
-test.describe("IndoRajje Smoke & Interactive Flows", () => {
+test.describe("IndoRaajje Smoke & Interactive Flows", () => {
   for (const route of [...PUBLIC_ROUTES, ...PORTAL_AND_ADMIN_ROUTES]) {
     test(`renders ${route} without page errors`, async ({ page }) => {
       const errors: string[] = [];
@@ -56,7 +56,7 @@ test.describe("IndoRajje Smoke & Interactive Flows", () => {
     await expect(page.getByText("Notifications (0)")).toBeVisible();
 
     await page.getByRole("button", { name: "Admin profile menu" }).click();
-    await expect(page.getByText("IndoRajje Admin · v1.0.9")).toBeVisible();
+    await expect(page.getByText("IndoRaajje Admin · v1.0.9")).toBeVisible();
     await page.getByRole("button", { name: "Change Password" }).click();
     await expect(page.getByRole("heading", { name: "Change Password" })).toBeVisible();
   });

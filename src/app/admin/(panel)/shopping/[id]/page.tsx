@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
-import { ADMIN_SHOPPING } from "@/data/mock-admin";
+import { useEffect, useState } from "react";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { ADMIN_SHOPPING, AdminShoppingRow } from "@/data/mock-admin";
 import { ArrowLeft, CheckCircle2, ExternalLink, MoreVertical, X } from "lucide-react";
 
 const QUOTE_STEPS = [
@@ -18,13 +19,29 @@ const QUOTE_STEPS = [
 
 export default function AdminShoppingDetailPage() {
   const params = useParams<{ id: string }>();
-  const req = ADMIN_SHOPPING.find((r) => r.id === params.id) ?? ADMIN_SHOPPING[0];
+  const [req, setReq] = useState<AdminShoppingRow>(
+    () => ADMIN_SHOPPING.find((r) => r.id === params.id) ?? ADMIN_SHOPPING[0]
+  );
 
   const [unitPrice, setUnitPrice] = useState(req.itemPriceUsd ? req.itemPriceUsd / req.qty : 15);
   const [available, setAvailable] = useState(true);
   const [mapped, setMapped] = useState(false);
   const [commissionPct, setCommissionPct] = useState(8);
   const [status, setStatus] = useState<string>(req.status);
+
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: AdminShoppingRow[] }>("/admin/shopping")
+      .then((res) => {
+        const found = res.items?.find((r) => r.id === params.id);
+        if (found) {
+          setReq(found);
+          setStatus(found.status);
+          if (found.itemPriceUsd) setUnitPrice(found.itemPriceUsd / Math.max(1, found.qty));
+        }
+      })
+      .catch(() => {});
+  }, [params.id]);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [logs, setLogs] = useState([
     { id: "al-1", text: "Customer submitted shopping link", at: req.requestedAt },
@@ -70,7 +87,22 @@ export default function AdminShoppingDetailPage() {
           {status === "SHOPPING REQUESTED" && (
             <button
               type="button"
-              onClick={() => setStatus("QUOTATION CONFIRMED")}
+              onClick={async () => {
+                if (hasAuthToken()) {
+                  try {
+                    await apiFetch(`/admin/shopping/${req.id}/quote`, {
+                      method: "POST",
+                      body: JSON.stringify({
+                        itemPriceUsd: subTotal,
+                        marginUsd: commission,
+                      }),
+                    });
+                  } catch {
+                    return;
+                  }
+                }
+                setStatus("QUOTATION CONFIRMED");
+              }}
               className="rounded-full bg-[#2cac66] hover:bg-[#259658] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
             >
               Send Quotation

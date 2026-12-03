@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { AdminAreaChart } from "@/components/AdminAreaChart";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import {
   AlertCircle,
   ArrowRight,
@@ -128,6 +132,48 @@ const METRIC_CARDS = [
 ];
 
 export default function AdminDashboardPage() {
+  const [cards, setCards] = useState(METRIC_CARDS);
+
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<Record<string, number>>("/admin/dashboard/metrics")
+      .then((m) => {
+        setCards((prev) =>
+          prev.map((card) => {
+            if (card.label === "Customers" && typeof m.customers === "number") {
+              return { ...card, value: m.customers };
+            }
+            if (card.label === "Draft" && typeof m.packagesDraft === "number") {
+              return { ...card, value: m.packagesDraft };
+            }
+            if (card.label === "Action Required" && typeof m.packagesActionRequired === "number") {
+              return { ...card, value: m.packagesActionRequired };
+            }
+            if (card.label === "Ship Request" && typeof m.shipmentsRequested === "number") {
+              return { ...card, value: m.shipmentsRequested };
+            }
+            if (card.label === "Payment Pending" && typeof m.invoicesUnpaid === "number") {
+              return { ...card, value: m.invoicesUnpaid };
+            }
+            if (card.label === "Payment Approval" && typeof m.invoicesPendingApproval === "number") {
+              return { ...card, value: m.invoicesPendingApproval };
+            }
+            if (card.label === "Ready to Ship" && typeof m.packagesReady === "number") {
+              return { ...card, value: m.packagesReady };
+            }
+            if (card.label === "Shipped" && typeof m.shipmentsShipped === "number") {
+              return { ...card, value: m.shipmentsShipped };
+            }
+            if (card.label === "Shopping Requested" && typeof m.shoppingPendingQuote === "number") {
+              return { ...card, value: m.shoppingPendingQuote };
+            }
+            return card;
+          })
+        );
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <div className="space-y-6">
       <div>
@@ -139,7 +185,7 @@ export default function AdminDashboardPage() {
 
       {/* 12 Uniform Light-Mode KPI Cards (4x3 grid) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {METRIC_CARDS.map((card) => {
+        {cards.map((card) => {
           const Icon = card.icon;
           return (
             <Link

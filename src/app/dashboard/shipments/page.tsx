@@ -1,13 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { INITIAL_SHIPMENTS } from "@/data/mock-dashboard";
+import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { SERVICE_TIER_LABELS } from "@/types/logistics";
+import { CustomerShipment } from "@/types/dashboard";
 import { Check, Copy, ExternalLink } from "lucide-react";
 
 export default function CustomerShipmentsPage() {
+  const [shipments, setShipments] = useState<CustomerShipment[]>(INITIAL_SHIPMENTS);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: CustomerShipment[] }>("/customer/shipments")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setShipments(
+            res.items.map((item) => ({
+              ...item,
+              createdAt: item.createdAt?.slice(0, 10) || "",
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   async function copyTrackingUrl(id: string, trackingCode: string) {
     try {
@@ -28,7 +47,7 @@ export default function CustomerShipmentsPage() {
       </p>
 
       <div className="mt-5 space-y-3">
-        {INITIAL_SHIPMENTS.map((sh) => (
+        {shipments.map((sh) => (
           <div
             key={sh.id}
             className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4"

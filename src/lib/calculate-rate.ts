@@ -44,48 +44,9 @@ export const OFFICIAL_COUNTRIES: PricelistCountry[] = (() => {
   return [...prioritized, ...rest];
 })();
 
+// Goorita Send difokuskan khusus untuk pengiriman ke Australia (AU)
 const GOOSEND_COUNTRY_MAP: Record<string, string> = {
-  US: "USA",
   AU: "AUSTRALIA",
-  GB: "UK",
-  SA: "SAUDI",
-  MY: "WEST MALAYSIA",
-  SG: "SINGAPORE",
-  PH: "PHILIPHONE",
-  TH: "THAILAND",
-  VN: "VIETNAM",
-  JP: "JAPAN",
-  KR: "SOUTH  KOREA",
-  HK: "HONGKONG",
-  CN: "CHINA",
-  IN: "INDIA",
-  // ZONA GOOSEND Europe country codes
-  NL: "ZONE 1",
-  BE: "ZONE 1",
-  LU: "ZONE 1",
-  DE: "ZONE 1",
-  FR: "ZONE 2",
-  DK: "ZONE 2",
-  IT: "ZONE 2",
-  MC: "ZONE 2",
-  FI: "ZONE 3",
-  IE: "ZONE 3",
-  AT: "ZONE 3",
-  PT: "ZONE 3",
-  ES: "ZONE 3",
-  SE: "ZONE 3",
-  PL: "ZONE 3",
-  CZ: "ZONE 3",
-  BG: "ZONE 4",
-  EE: "ZONE 4",
-  GR: "ZONE 4",
-  HU: "ZONE 4",
-  HR: "ZONE 4",
-  LV: "ZONE 4",
-  LT: "ZONE 4",
-  RO: "ZONE 4",
-  SI: "ZONE 4",
-  SK: "ZONE 4",
 };
 
 export function roundHalfKg(kg: number): number {
@@ -131,20 +92,20 @@ export function calculateOfficialRate({
   if (courier === "DHL") {
     const zone = typedPricelist.expressZones[code];
     if (!zone) {
-      return unavailable(roundedKg, "4–6 days", "Destination not in Express zone table");
+      return unavailable(roundedKg, "1-6 days", "Destination not in Express zone table");
     }
 
     if (packageType === "DOCUMENT" && roundedKg <= 2) {
       const row = typedPricelist.expressDocument[formatWeightKey(roundedKg)];
       if (row && row[zone - 1]) {
-        return toResult(row[zone - 1], roundedKg, "4–6 days", `Zone ${zone} · Document`);
+        return toResult(row[zone - 1], roundedKg, "1-6 days", `Zone ${zone} · Document`);
       }
     }
 
     if (roundedKg <= 50) {
       const row = typedPricelist.expressPackage[formatWeightKey(roundedKg)];
       if (row && row[zone - 1]) {
-        return toResult(row[zone - 1], roundedKg, "4–6 days", `Zone ${zone}`);
+        return toResult(row[zone - 1], roundedKg, "1-6 days", `Zone ${zone}`);
       }
     }
 
@@ -157,49 +118,49 @@ export function calculateOfficialRate({
       return toResult(
         row50[zone - 1] + extraHalfSteps * stepHalfKg,
         roundedKg,
-        "4–6 days",
+        "1-6 days",
         `Zone ${zone} · >50kg est.`
       );
     }
 
-    return unavailable(roundedKg, "4–6 days", "Contact team for >50 kg quote");
+    return unavailable(roundedKg, "1-6 days", "Contact team for >50 kg quote");
   }
 
   if (courier === "EMS") {
     const entry = typedPricelist.emsRates[code];
     const billedKg = Math.max(1, roundedKg);
     if (!entry) {
-      return unavailable(billedKg, "6–10 days", "Not available for this destination");
+      return unavailable(billedKg, "5-10 days", "Not available for this destination");
     }
     const extraHalfSteps = (billedKg - 1) / 0.5;
     const totalIdr = entry.firstKgIdr + extraHalfSteps * entry.addOnHalfKgIdr;
-    return toResult(totalIdr, billedKg, "6–10 days", "Min. 1 kg");
+    return toResult(totalIdr, billedKg, "5-10 days", "Min. 1 kg");
   }
 
   if (courier === "GOORITA") {
     const colKey = GOOSEND_COUNTRY_MAP[code];
     const entry = colKey ? typedPricelist.goosendRates[colKey] : undefined;
     if (!entry) {
-      return unavailable(roundedKg, "6–10 days", "Route not covered by Goosend");
+      return unavailable(roundedKg, "5-10 days", "Goorita Send hanya tersedia untuk tujuan Australia");
     }
 
     if (roundedKg <= 30) {
       const price = entry.brackets[formatWeightKey(roundedKg)];
       if (!price) {
-        return unavailable(roundedKg, "6–10 days", "Weight limit exceeded for this route");
+        return unavailable(roundedKg, "5-10 days", "Weight limit exceeded for this route");
       }
-      return toResult(price, roundedKg, "6–10 days");
+      return toResult(price, roundedKg, "5-10 days");
     }
 
     if (!entry.over30PerKg) {
-      return unavailable(roundedKg, "6–10 days", "Max 30 kg for this route");
+      return unavailable(roundedKg, "5-10 days", "Max 30 kg for this route");
     }
-    return toResult(entry.over30PerKg * roundedKg, roundedKg, "6–10 days", "30+ kg rate");
+    return toResult(entry.over30PerKg * roundedKg, roundedKg, "5-10 days", "30+ kg rate");
   }
 
-  // REDBOX (10, 20, 30) scheduled batch estimate
+  // REDBOX scheduled batch estimate
   const mockDest = DESTINATION_RATES.find((d) => d.countryCode === code);
   const usdPerKg = mockDest?.ratesPerKgUsd.REDBOX ?? 12.5;
   const estIdr = usdPerKg * roundedKg * CURRENCY_RATES.IDR;
-  return toResult(estIdr, roundedKg, "10th, 20th, 30th", "Scheduled batch est.");
+  return toResult(estIdr, roundedKg, "Redbox Batch", "Scheduled batch est.");
 }

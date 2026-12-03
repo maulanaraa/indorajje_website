@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
+import { apiFetch, getStoredAuth, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_CUSTOMERS, ADMIN_PACKAGES, ADMIN_RACKS, AdminPackageRow } from "@/data/mock-admin";
 import {
   AlertTriangle,
@@ -124,6 +125,17 @@ export default function AdminPackagesPage() {
   const [invoiceReceived, setInvoiceReceived] = useState(true);
   const [remarks, setRemarks] = useState("");
 
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: ExtendedPackageRow[] }>("/admin/packages")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setPackages(res.items);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const totalActualWeight = pieces.reduce((sum, p) => sum + (Number(p.weightKg) || 0), 0);
   const totalVolWeight = Number(
     pieces
@@ -166,9 +178,37 @@ export default function AdminPackagesPage() {
     setAddingVendor(false);
   }
 
-  function handleRegister(e: FormEvent) {
+  async function handleRegister(e: FormEvent) {
     e.preventDefault();
     const cust = ADMIN_CUSTOMERS.find((c) => c.id === customerId) ?? ADMIN_CUSTOMERS[0];
+    if (hasAuthToken()) {
+      try {
+        const res = await apiFetch<{ item: ExtendedPackageRow }>("/admin/packages", {
+          method: "POST",
+          body: JSON.stringify({
+            customerId,
+            rack,
+            trackingNo: refTracking.trim() || "LOCAL-NEW",
+            courierLocal: vendor.toUpperCase(),
+            weightKg: Number(totalActualWeight.toFixed(2)) || 1,
+            volWeightKg: totalVolWeight,
+            invoiceReceived,
+            remarks: remarks.trim(),
+          }),
+        });
+        if (res.item) {
+          setPackages((prev) => [res.item, ...prev]);
+        }
+        setRefTracking("");
+        setRemarks("");
+        setModalOpen(false);
+        showToast(`Package ${res.item?.packageNo || ""} registered to rack ${rack}.`);
+        return;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to register package.");
+        return;
+      }
+    }
     const seq = packages.length + 1;
     const next: ExtendedPackageRow = {
       id: `ap-new-${seq}`,
@@ -403,20 +443,62 @@ export default function AdminPackagesPage() {
                         </div>
 
                         {menuOpenId === pkg.id && (
-                          <div className="absolute right-4 top-12 z-30 w-36 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">
-                            <button
-                              type="button"
-                              disabled={pkg.status === "SHIPPED"}
-                              onClick={() => {
-                                setPackages((prev) => prev.filter((item) => item.id !== pkg.id));
-                                setMenuOpenId(null);
-                                showToast(`Package ${pkg.packageNo} deleted.`);
-                              }}
-                              className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-red-600 hover:bg-red-50 disabled:opacity-40 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              Delete
-                            </button>
+                          <div className="absolute right-4 top-12 z-30 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg space-y-0.5">
+                            {!pkg.invoiceReceived && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (hasAuthToken()) {
+                                    try {
+                                      await apiFetch(`/admin/packages/${pkg.id}/verify-invoice`, {
+                                        method: "POST",
+                                      });
+                                    } catch (err) {
+                                      showToast(err instanceof Error ? err.message : "Verify failed.");
+                                      return;
+                                    }
+                                  }
+                                  setPackages((prev) =>
+                                    prev.map((item) =>
+                                      item.id === pkg.id
+                                        ? { ...item, invoiceReceived: true, status: "READY TO SEND" }
+                                        : item
+                                    )
+                                  );
+                                  setMenuOpenId(null);
+                                  showToast(`Invoice verified for ${pkg.packageNo}.`);
+                                }}
+                                className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-[#1c7c48] hover:bg-emerald-50 cursor-pointer"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Verify Invoice
+                              </button>
+                            )}
+                            {(!hasAuthToken() || getStoredAuth().user?.role === "SUPER_ADMIN") && (
+                              <button
+                                type="button"
+                                disabled={pkg.status === "SHIPPED"}
+                                onClick={async () => {
+                                  if (hasAuthToken()) {
+                                    try {
+                                      await apiFetch(`/admin/packages/${pkg.id}`, {
+                                        method: "DELETE",
+                                      });
+                                    } catch (err) {
+                                      showToast(err instanceof Error ? err.message : "Delete failed.");
+                                      return;
+                                    }
+                                  }
+                                  setPackages((prev) => prev.filter((item) => item.id !== pkg.id));
+                                  setMenuOpenId(null);
+                                  showToast(`Package ${pkg.packageNo} deleted.`);
+                                }}
+                                className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-red-600 hover:bg-red-50 disabled:opacity-40 cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                Delete
+                              </button>
+                            )}
                           </div>
                         )}
                       </td>

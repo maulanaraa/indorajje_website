@@ -1,10 +1,13 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { apiFetch } from "@/lib/api-client";
+import { CURRENCY_RATES } from "@/data/mock-rates";
 import {
   calculateOfficialRate,
   OFFICIAL_COUNTRIES,
   PackageType,
+  RateQuoteResult,
   roundHalfKg,
 } from "@/lib/calculate-rate";
 import { CourierCode, SERVICE_TIER_LABELS } from "@/types/logistics";
@@ -13,7 +16,6 @@ import { CurrencyFlag } from "@/components/CurrencyFlag";
 const COURIERS: { code: CourierCode; label: string }[] = [
   { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
   { code: "EMS", label: SERVICE_TIER_LABELS.EMS },
-  { code: "GOORITA", label: SERVICE_TIER_LABELS.GOORITA },
   { code: "REDBOX", label: SERVICE_TIER_LABELS.REDBOX },
 ];
 
@@ -33,6 +35,33 @@ export function RateCalculator({
   const [heightCm, setHeightCm] = useState("15");
   const [quoteEmail, setQuoteEmail] = useState("");
   const [quoteSent, setQuoteSent] = useState(false);
+  const [dbRates, setDbRates] = useState<
+    Array<{
+      countryCode: string;
+      courier: CourierCode;
+      packageType: string;
+      weightKg: number;
+      priceIdr: number;
+      addOnHalfKgIdr?: number;
+      etaDays: string;
+    }>
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ rates: typeof dbRates }>(`/rates?countryCode=${encodeURIComponent(countryCode)}`, {
+      auth: false,
+    })
+      .then((res) => {
+        if (active && Array.isArray(res.rates)) {
+          setDbRates(res.rates);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [countryCode]);
 
   const parsedActual = Math.max(0.5, Number(actualKg) || 0.5);
   const parsedL = Math.max(0, Number(lengthCm) || 0);
@@ -43,12 +72,49 @@ export function RateCalculator({
   const rawChargeable = Math.max(parsedActual, volumetricKg, 0.5);
   const chargeableWeight = roundHalfKg(rawChargeable);
 
-  const activeQuote = calculateOfficialRate({
-    countryCode,
-    courier: selectedCourier,
-    weightKg: chargeableWeight,
-    packageType,
-  });
+  const effectiveCourier: CourierCode =
+    selectedCourier === "EMS" && countryCode === "AU" ? "GOORITA" : selectedCourier;
+
+  const activeQuote: RateQuoteResult = useMemo(() => {
+    const fallback = calculateOfficialRate({
+      countryCode,
+      courier: effectiveCourier,
+      weightKg: chargeableWeight,
+      packageType,
+    });
+    const rows = dbRates.filter(
+      (r) =>
+        r.countryCode === countryCode &&
+        r.courier === effectiveCourier &&
+        (effectiveCourier !== "DHL" || r.packageType === packageType)
+    );
+    if (rows.length === 0) return fallback;
+
+    let idr = 0;
+    let sla = fallback.sla;
+    if (effectiveCourier === "EMS") {
+      const base = rows[0];
+      const extraSteps = Math.max(0, Math.round((Math.max(1, chargeableWeight) - 1) * 2));
+      idr = base.priceIdr + extraSteps * (base.addOnHalfKgIdr || 0);
+      sla = base.etaDays || fallback.sla;
+    } else {
+      const exact = rows.find((r) => Math.abs(r.weightKg - chargeableWeight) < 0.01);
+      if (!exact) return fallback;
+      idr = exact.priceIdr;
+      sla = exact.etaDays || fallback.sla;
+    }
+    const roundedIdr = Math.round(idr);
+    const usd = Number((roundedIdr / CURRENCY_RATES.IDR).toFixed(2));
+    const mvr = Number((usd * CURRENCY_RATES.MVR).toFixed(2));
+    return {
+      available: true,
+      idr: roundedIdr,
+      usd,
+      mvr,
+      billedKg: chargeableWeight,
+      sla,
+    };
+  }, [chargeableWeight, countryCode, dbRates, effectiveCourier, packageType]);
 
   const activeUsd = activeQuote.usd;
   const activeIdr = activeQuote.idr;
@@ -220,15 +286,17 @@ export function RateCalculator({
                     className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
                   >
                     {COURIERS.map((c) => {
+                      const tierCourier: CourierCode =
+                        c.code === "EMS" && countryCode === "AU" ? "GOORITA" : c.code;
                       const q = calculateOfficialRate({
                         countryCode,
-                        courier: c.code,
+                        courier: tierCourier,
                         weightKg: chargeableWeight,
                         packageType,
                       });
                       return (
                         <option key={c.code} value={c.code}>
-                          {c.label} ({q.available ? q.sla : "Not available"})
+                          {c.label} {!q.available ? "(Not available)" : ""}
                         </option>
                       );
                     })}
@@ -303,7 +371,7 @@ export function RateCalculator({
               {/* Top Summary */}
               <div className="relative z-10 pt-3">
                 <p className="text-xl sm:text-2xl font-normal tracking-[-0.02em]">
-                  <span className="text-[#f9f9ff]">With IndoRajje </span>
+                  <span className="text-[#f9f9ff]">With IndoRaajje </span>
                   <span className="text-[#f9f9ff]/55">estimated shipping</span>
                 </p>
 
@@ -360,9 +428,11 @@ export function RateCalculator({
 
                 <div className="space-y-3">
                   {COURIERS.map(({ code, label }) => {
+                    const tierCourier: CourierCode =
+                      code === "EMS" && countryCode === "AU" ? "GOORITA" : code;
                     const q = calculateOfficialRate({
                       countryCode,
-                      courier: code,
+                      courier: tierCourier,
                       weightKg: chargeableWeight,
                       packageType,
                     });

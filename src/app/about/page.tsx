@@ -8,7 +8,7 @@ import CtaSection from "@/components/CtaSection";
 export const metadata: Metadata = {
   title: "About Us",
   description:
-    "Learn about IndoRajje — your Indonesia personal shopper, warehouse consolidation hub in Tangerang, and worldwide air freight partner.",
+    "Learn about IndoRaajje — your Indonesia personal shopper, warehouse consolidation hub in Tangerang, and worldwide air freight partner.",
 };
 
 export default function AboutPage() {

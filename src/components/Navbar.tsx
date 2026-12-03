@@ -4,11 +4,11 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, User } from "lucide-react";
-import { IndoRajjeLogo } from "@/components/IndoRajjeLogo";
+import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
 import {
   COMPANY_LINKS,
   SERVICES,
-} from "@/data/indorajjeData";
+} from "@/data/indoraajjeData";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -78,9 +78,9 @@ export default function Navbar() {
             href="/"
             onClick={() => setIsOpen(false)}
             className="pointer-events-auto inline-flex items-center transition-opacity hover:opacity-85"
-            aria-label="IndoRajje Home"
+            aria-label="IndoRaajje Home"
           >
-            <IndoRajjeLogo dark={!isOpen && isOverLight} />
+            <IndoRaajjeLogo dark={!isOpen && isOverLight} />
           </Link>
 
           {/* Morphing Hamburger -> X button (.nav-menu_button) */}

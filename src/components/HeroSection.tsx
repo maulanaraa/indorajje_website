@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { ASSETS, SERVICES } from "@/data/indorajjeData";
+import { ASSETS, SERVICES } from "@/data/indoraajjeData";
 
 export default function HeroSection() {
   const [activeIndex, setActiveIndex] = useState(0);

@@ -1,13 +1,61 @@
 "use client";
 
-import { useState } from "react";
+import { ChangeEvent, useEffect, useState } from "react";
 import { INITIAL_INVOICES } from "@/data/mock-dashboard";
+import { apiFetch, hasAuthToken, uploadPdfToPresignedUrl } from "@/lib/api-client";
 import { CustomerInvoice } from "@/types/dashboard";
 
 export default function CustomerInvoicesPage() {
   const [invoices, setInvoices] = useState<CustomerInvoice[]>(INITIAL_INVOICES);
+  const [proofFiles, setProofFiles] = useState<Record<string, File>>({});
+  const [payingId, setPayingId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  function markPaid(id: string) {
+  useEffect(() => {
+    if (!hasAuthToken()) return;
+    apiFetch<{ items: CustomerInvoice[] }>("/customer/invoices")
+      .then((res) => {
+        if (Array.isArray(res.items)) {
+          setInvoices(res.items);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  function handleProofPick(id: string, e: ChangeEvent<HTMLInputElement>) {
+    setErrorMsg(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      setErrorMsg("Bukti transfer wajib berformat PDF (.pdf).");
+      return;
+    }
+    setProofFiles((prev) => ({ ...prev, [id]: file }));
+  }
+
+  async function markPaid(id: string) {
+    setErrorMsg(null);
+    if (hasAuthToken()) {
+      setPayingId(id);
+      try {
+        let proofUrl = "";
+        const picked = proofFiles[id];
+        if (picked) {
+          proofUrl = await uploadPdfToPresignedUrl("PAYMENT_PROOF", picked);
+        }
+        await apiFetch(`/customer/invoices/${id}/pay`, {
+          method: "POST",
+          body: JSON.stringify({ proofUrl }),
+        });
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : "Gagal konfirmasi pembayaran.");
+        setPayingId(null);
+        return;
+      } finally {
+        setPayingId(null);
+      }
+    }
     setInvoices((prev) =>
       prev.map((inv) => (inv.id === id ? { ...inv, status: "PENDING_APPROVAL" } : inv))
     );
@@ -19,6 +67,12 @@ export default function CustomerInvoicesPage() {
       <p className="mt-1 text-sm text-slate-600">
         Billing history for Assisted Shopping purchases and international air freight.
       </p>
+
+      {errorMsg && (
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
+          {errorMsg}
+        </div>
+      )}
 
       <div className="mt-5 overflow-x-auto">
         <table className="w-full text-left text-sm">
@@ -62,13 +116,25 @@ export default function CustomerInvoicesPage() {
                 </td>
                 <td className="py-3.5 text-right">
                   {inv.status === "UNPAID" && (
-                    <button
-                      type="button"
-                      onClick={() => markPaid(inv.id)}
-                      className="rounded-full bg-[#2cac66] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                    >
-                      Confirm Payment
-                    </button>
+                    <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                      <label className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-medium text-slate-600 hover:border-[#2cac66] cursor-pointer">
+                        {proofFiles[inv.id] ? proofFiles[inv.id].name : "Attach Proof (PDF)"}
+                        <input
+                          type="file"
+                          accept=".pdf,application/pdf"
+                          onChange={(e) => handleProofPick(inv.id, e)}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={payingId === inv.id}
+                        onClick={() => markPaid(inv.id)}
+                        className="rounded-full bg-[#2cac66] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                      >
+                        {payingId === inv.id ? "Sending..." : "Confirm Payment"}
+                      </button>
+                    </div>
                   )}
                 </td>
               </tr>
