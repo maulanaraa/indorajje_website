@@ -9,6 +9,7 @@ import { ADMIN_CUSTOMERS, ADMIN_PACKAGES, ADMIN_RACKS, AdminPackageRow } from "@
 import {
   AlertTriangle,
   CheckCircle2,
+  Copy,
   Eye,
   Filter,
   Info,
@@ -398,7 +399,24 @@ export default function AdminPackagesPage() {
                         <p className="text-[11px] text-slate-400">Rack: {pkg.rack}</p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-medium text-slate-800">{pkg.trackingNo}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-medium text-slate-800">{pkg.trackingNo}</p>
+                          <button
+                            type="button"
+                            title="Copy tracking number"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(pkg.trackingNo);
+                              } catch {
+                                // Ignore clipboard denial in headless browsers
+                              }
+                              showToast("Tracking number copied");
+                            }}
+                            className="text-slate-400 hover:text-[#2cac66] cursor-pointer"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                         <p className="text-[11px] text-slate-400">{pkg.courierLocal}</p>
                       </td>
                       <td className="px-4 py-3.5">

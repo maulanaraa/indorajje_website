@@ -49,27 +49,40 @@ export default function AdminPackageDetailPage() {
 
   const [status, setStatus] = useState<string>(pkg.status);
   const [rack, setRack] = useState(pkg.rack);
+  const [items, setItems] = useState<PkgItem[]>([
+    { id: "i-1", name: "Biji Kopi Nusantara 1kg", qty: 2, amount: 11 },
+  ]);
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: AdminPackageRow[] }>("/admin/packages")
+    apiFetch<{ package?: AdminPackageRow; items?: PkgItem[] }>(`/admin/packages/${params.id}`)
       .then((res) => {
-        const found = res.items?.find((p) => p.id === params.id);
-        if (found) {
-          setPkg(found);
-          setStatus(found.status);
-          setRack(found.rack);
+        if (res.package) {
+          setPkg(res.package);
+          setStatus(res.package.status);
+          setRack(res.package.rack);
+        }
+        if (Array.isArray(res.items)) {
+          setItems(res.items);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        apiFetch<{ items: AdminPackageRow[] }>("/admin/packages")
+          .then((res) => {
+            const found = res.items?.find((p) => p.id === params.id);
+            if (found) {
+              setPkg(found);
+              setStatus(found.status);
+              setRack(found.rack);
+            }
+          })
+          .catch(() => {});
+      });
   }, [params.id]);
   const [dangerousGood, setDangerousGood] = useState(false);
   const [remarks, setRemarks] = useState("Verified at Tangerang Hub");
   const [editModalOpen, setEditModalOpen] = useState(false);
 
-  const [items, setItems] = useState<PkgItem[]>([
-    { id: "i-1", name: "Biji Kopi Nusantara 1kg", qty: 2, amount: 11 },
-  ]);
   const [newName, setNewName] = useState("");
   const [newQty, setNewQty] = useState("1");
   const [newAmt, setNewAmt] = useState("15");

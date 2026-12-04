@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
-import { ADMIN_SHOPPING, AdminShoppingRow } from "@/data/mock-admin";
-import { ArrowLeft, CheckCircle2, ExternalLink, MoreVertical, X } from "lucide-react";
+import { ADMIN_PACKAGES, ADMIN_SHOPPING, AdminShoppingRow } from "@/data/mock-admin";
+import { ArrowLeft, CheckCircle2, ExternalLink, MoreVertical, PackageCheck, Search, X } from "lucide-react";
 
 const QUOTE_STEPS = [
   "Requested",
@@ -19,29 +19,134 @@ const QUOTE_STEPS = [
 
 export default function AdminShoppingDetailPage() {
   const params = useParams<{ id: string }>();
-  const [req, setReq] = useState<AdminShoppingRow>(
-    () => ADMIN_SHOPPING.find((r) => r.id === params.id) ?? ADMIN_SHOPPING[0]
-  );
+  const [req, setReq] = useState<
+    AdminShoppingRow & {
+      mappedPackageId?: string;
+      mappedPackageNo?: string;
+      itemStatus?: string;
+    }
+  >(() => ADMIN_SHOPPING.find((r) => r.id === params.id) ?? ADMIN_SHOPPING[0]);
 
   const [unitPrice, setUnitPrice] = useState(req.itemPriceUsd ? req.itemPriceUsd / req.qty : 15);
   const [available, setAvailable] = useState(true);
   const [mapped, setMapped] = useState(false);
+  const [mappedPackageId, setMappedPackageId] = useState<string | null>(null);
+  const [mappedPackageNo, setMappedPackageNo] = useState<string | null>(null);
+  const [itemStatus, setItemStatus] = useState<string>("APPROVED");
+  const [mapDrawerOpen, setMapDrawerOpen] = useState(false);
+  const [trackingQuery, setTrackingQuery] = useState("");
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchingPkg, setSearchingPkg] = useState(false);
+  const [foundPkg, setFoundPkg] = useState<{
+    id: string;
+    packageNo: string;
+    trackingNo: string;
+  } | null>(null);
+  const [itemChecked, setItemChecked] = useState(true);
+  const [mappingBusy, setMappingBusy] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [commissionPct, setCommissionPct] = useState(8);
   const [status, setStatus] = useState<string>(req.status);
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: AdminShoppingRow[] }>("/admin/shopping")
+    apiFetch<{
+      items: Array<
+        AdminShoppingRow & {
+          mappedPackageId?: string;
+          mappedPackageNo?: string;
+          itemStatus?: string;
+        }
+      >;
+    }>("/admin/shopping")
       .then((res) => {
         const found = res.items?.find((r) => r.id === params.id);
         if (found) {
           setReq(found);
           setStatus(found.status);
           if (found.itemPriceUsd) setUnitPrice(found.itemPriceUsd / Math.max(1, found.qty));
+          if (found.mappedPackageId) {
+            setMapped(true);
+            setMappedPackageId(found.mappedPackageId);
+            setMappedPackageNo(found.mappedPackageNo || found.mappedPackageId);
+          }
+          if (found.itemStatus) setItemStatus(found.itemStatus);
         }
       })
       .catch(() => {});
   }, [params.id]);
+
+  async function handleSearchPackage(e: FormEvent) {
+    e.preventDefault();
+    const q = trackingQuery.trim();
+    if (!q) return;
+    setSearchError(null);
+    setFoundPkg(null);
+
+    if (hasAuthToken()) {
+      setSearchingPkg(true);
+      try {
+        const res = await apiFetch<{
+          package: { id: string; packageNo: string; trackingNo: string };
+        }>(`/admin/packages/by-tracking/${encodeURIComponent(q)}`);
+        setFoundPkg(res.package);
+      } catch (err) {
+        setSearchError(err instanceof Error ? err.message : "Package not found");
+      } finally {
+        setSearchingPkg(false);
+      }
+      return;
+    }
+
+    const mockFound = ADMIN_PACKAGES.find(
+      (p) =>
+        p.trackingNo.toLowerCase() === q.toLowerCase() ||
+        p.packageNo.toLowerCase() === q.toLowerCase()
+    );
+    if (!mockFound) {
+      setSearchError("Package not found");
+      return;
+    }
+    setFoundPkg({
+      id: mockFound.id,
+      packageNo: mockFound.packageNo,
+      trackingNo: mockFound.trackingNo,
+    });
+  }
+
+  async function handleMapConfirm() {
+    if (!foundPkg || !itemChecked) return;
+    if (hasAuthToken()) {
+      setMappingBusy(true);
+      try {
+        const res = await apiFetch<{
+          mappedPackageId: string;
+          mappedPackageNo: string;
+          itemStatus: string;
+        }>(`/admin/shopping/${req.id}/map-items`, {
+          method: "POST",
+          body: JSON.stringify({ packageId: foundPkg.id }),
+        });
+        setMappedPackageId(res.mappedPackageId);
+        setMappedPackageNo(res.mappedPackageNo);
+        setItemStatus(res.itemStatus || "RECEIVED");
+      } catch (err) {
+        setSearchError(err instanceof Error ? err.message : "Failed mapping item");
+        setMappingBusy(false);
+        return;
+      } finally {
+        setMappingBusy(false);
+      }
+    } else {
+      setMappedPackageId(foundPkg.id);
+      setMappedPackageNo(foundPkg.packageNo);
+      setItemStatus("RECEIVED");
+    }
+    setMapped(true);
+    setMapDrawerOpen(false);
+    setToastMsg("Items mapped successfully");
+    setTimeout(() => setToastMsg(null), 3000);
+  }
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [logs, setLogs] = useState([
     { id: "al-1", text: "Customer submitted shopping link", at: req.requestedAt },
@@ -126,14 +231,17 @@ export default function AdminShoppingDetailPage() {
           <h2 className="text-sm font-bold text-[#05051e]">Links / Items</h2>
           <button
             type="button"
-            onClick={() => setMapped(true)}
+            onClick={() => {
+              setSearchError(null);
+              setMapDrawerOpen(true);
+            }}
             className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               mapped
                 ? "bg-[#2cac66]/15 text-[#1c7c48]"
                 : "bg-[#05051e] text-white hover:bg-[#2cac66]"
             }`}
           >
-            {mapped ? "Items Mapped" : "Map Items"}
+            Map Items
           </button>
         </div>
 
@@ -155,10 +263,28 @@ export default function AdminShoppingDetailPage() {
               <tr className="hover:bg-[#f9f9ff]">
                 <td className="px-4 py-3.5">1</td>
                 <td className="px-4 py-3.5">
-                  <p className="font-semibold text-[#05051e]">{req.productName}</p>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[#2cac66]">
-                    View link <ExternalLink className="h-3 w-3" />
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold text-[#05051e]">{req.productName}</p>
+                    {mapped && (
+                      <span className="rounded-full bg-[#2cac66]/15 px-2 py-0.5 text-[10px] font-bold uppercase text-[#1c7c48]">
+                        {itemStatus}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px]">
+                    <span className="inline-flex items-center gap-1 text-[#2cac66]">
+                      View link <ExternalLink className="h-3 w-3" />
+                    </span>
+                    {mapped && mappedPackageId && (
+                      <Link
+                        href={`/admin/packages/${mappedPackageId}`}
+                        className="inline-flex items-center gap-1 font-semibold text-[#05051e] underline hover:text-[#2cac66]"
+                      >
+                        <PackageCheck className="h-3 w-3 text-[#2cac66]" />
+                        View Mapped Package ({mappedPackageNo || mappedPackageId})
+                      </Link>
+                    )}
+                  </div>
                 </td>
                 <td className="px-4 py-3.5 text-slate-600">Standard</td>
                 <td className="px-4 py-3.5">
@@ -320,6 +446,102 @@ export default function AdminShoppingDetailPage() {
                   Save
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toastMsg && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#05051e] px-4 py-3 text-xs font-semibold text-white shadow-xl">
+          <CheckCircle2 className="h-4 w-4 text-[#2cac66]" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {mapDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/45">
+          <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <h2 className="text-base font-bold text-[#05051e]">Map Items</h2>
+              <button
+                type="button"
+                onClick={() => setMapDrawerOpen(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+              <form onSubmit={handleSearchPackage} className="space-y-2">
+                <label className="block font-medium text-slate-600">
+                  Search package by tracking
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={trackingQuery}
+                    onChange={(e) => setTrackingQuery(e.target.value)}
+                    placeholder="e.g. JP8821049120 or ID20261129"
+                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={searchingPkg}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#05051e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2cac66] cursor-pointer disabled:opacity-60"
+                  >
+                    <Search className="h-3.5 w-3.5" />
+                    {searchingPkg ? "..." : "Search"}
+                  </button>
+                </div>
+                {searchError && <p className="text-red-600">{searchError}</p>}
+              </form>
+
+              {foundPkg && (
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-[#2cac66]/30 bg-[#2cac66]/5 p-3.5">
+                    <p className="font-bold text-[#05051e]">Package #{foundPkg.packageNo}</p>
+                    <p className="mt-0.5 text-slate-600">Tracking: {foundPkg.trackingNo}</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="font-semibold text-[#05051e]">Shopping Items</p>
+                    <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer hover:border-[#2cac66]">
+                      <input
+                        type="checkbox"
+                        checked={itemChecked}
+                        onChange={(e) => setItemChecked(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 accent-[#2cac66]"
+                      />
+                      <div>
+                        <p className="font-semibold text-[#05051e]">{req.productName}</p>
+                        <p className="mt-0.5 text-slate-500">
+                          Qty: {req.qty} · ${subTotal.toFixed(2)} USD
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4 text-xs">
+              <button
+                type="button"
+                onClick={() => setMapDrawerOpen(false)}
+                className="rounded-full border border-slate-200 px-4 py-2 font-semibold text-slate-600 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!foundPkg || !itemChecked || mappingBusy}
+                onClick={handleMapConfirm}
+                className="rounded-full bg-[#2cac66] px-5 py-2 font-semibold text-white hover:bg-[#259658] cursor-pointer disabled:opacity-50"
+              >
+                {mappingBusy ? "Mapping..." : "Map"}
+              </button>
             </div>
           </div>
         </div>
