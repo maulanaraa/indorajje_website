@@ -63,14 +63,14 @@ export default function DashboardOverviewPage() {
           <Link
             key={item.label}
             href={item.href}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-[#2cac66]"
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-[var(--brand-accent)]"
           >
             <p className="text-xs font-medium text-slate-500">{item.label}</p>
             <div className="mt-2 flex items-baseline justify-between">
               <span className="tabular-nums text-2xl font-bold text-[#05051e]">
                 {item.value}
               </span>
-              <ArrowRight className="h-4 w-4 text-[#2cac66]" />
+              <ArrowRight className="h-4 w-4 text-[var(--brand-accent)]" />
             </div>
           </Link>
         ))}

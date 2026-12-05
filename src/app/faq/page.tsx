@@ -33,7 +33,7 @@ export default function FaqPage() {
 
         <div className="relative z-10 mx-auto w-full max-w-4xl px-4 text-center sm:px-6">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium uppercase tracking-wider text-[#f9f9ff] backdrop-blur-md">
-            <HelpCircle className="h-3.5 w-3.5 text-[#2cac66]" />
+            <HelpCircle className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
             Help Center
           </div>
           <h1 className="text-3xl font-medium tracking-tight sm:text-5xl">
@@ -55,7 +55,7 @@ export default function FaqPage() {
                 <div className="group py-8 md:py-10 flex flex-col md:flex-row md:items-start justify-between gap-6 md:gap-12">
                   {/* Left: Circular Number Badge + Question */}
                   <div className="flex items-start gap-5 md:w-[420px] shrink-0">
-                    <span className="w-10 h-10 rounded-full bg-[#c3c3c3] group-hover:bg-[#2cac66] text-[#f9f9ff] text-base font-medium tabular-nums flex items-center justify-center shrink-0 transition-colors duration-300">
+                    <span className="w-10 h-10 rounded-full bg-[#c3c3c3] group-hover:bg-[var(--brand-accent)] text-[#f9f9ff] text-base font-medium tabular-nums flex items-center justify-center shrink-0 transition-colors duration-300">
                       {item.number}
                     </span>
                     <h2 className="text-xl font-semibold leading-[125%] tracking-[-0.015em] text-[#05051e] pt-1.5">
@@ -84,13 +84,13 @@ export default function FaqPage() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/rates"
-                className="rounded-full border border-[#05051e]/20 px-5 py-2.5 text-sm font-medium text-[#05051e] hover:border-[#2cac66]"
+                className="rounded-full border border-[#05051e]/20 px-5 py-2.5 text-sm font-medium text-[#05051e] hover:border-[var(--brand-accent)]"
               >
                 Check Rates
               </Link>
               <Link
                 href="/contact"
-                className="rounded-full bg-[#2cac66] px-5 py-2.5 text-sm font-medium text-white"
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2.5 text-sm font-medium text-white"
               >
                 Contact Us
               </Link>

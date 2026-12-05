@@ -46,7 +46,7 @@ export default function CoreSolutionsSection() {
 
       <div className="max-w-[1440px] mx-auto px-6 md:px-12 pt-16 md:pt-24 pb-20">
         <ScrollReveal>
-          <h2 className="text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-semibold leading-[110%] tracking-[-0.02em] text-center max-w-3xl mx-auto mb-16 md:mb-24">
+          <h2 className="text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-medium leading-[110%] tracking-[-0.02em] text-center max-w-3xl mx-auto mb-16 md:mb-24">
             Core Solutions for Seamless Indonesia-to-World Shipping
           </h2>
         </ScrollReveal>

@@ -161,7 +161,7 @@ export default function AdminShoppingDetailPage() {
     <div className="space-y-5">
       <Link
         href="/admin/shopping"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#2cac66]"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[var(--brand-accent)]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to Shopping Requests
@@ -176,7 +176,7 @@ export default function AdminShoppingDetailPage() {
               className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                 status === "CANCELLED"
                   ? "border-red-200 bg-red-50 text-red-600"
-                  : "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                  : "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
               }`}
             >
               {status}
@@ -208,7 +208,7 @@ export default function AdminShoppingDetailPage() {
                 }
                 setStatus("QUOTATION CONFIRMED");
               }}
-              className="rounded-full bg-[#2cac66] hover:bg-[#259658] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
             >
               Send Quotation
             </button>
@@ -237,8 +237,8 @@ export default function AdminShoppingDetailPage() {
             }}
             className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               mapped
-                ? "bg-[#2cac66]/15 text-[#1c7c48]"
-                : "bg-[#05051e] text-white hover:bg-[#2cac66]"
+                ? "bg-[var(--brand-accent)]/15 text-[var(--brand-accent-dark)]"
+                : "bg-[#05051e] text-white hover:bg-[var(--brand-accent)]"
             }`}
           >
             Map Items
@@ -266,21 +266,21 @@ export default function AdminShoppingDetailPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold text-[#05051e]">{req.productName}</p>
                     {mapped && (
-                      <span className="rounded-full bg-[#2cac66]/15 px-2 py-0.5 text-[10px] font-bold uppercase text-[#1c7c48]">
+                      <span className="rounded-full bg-[var(--brand-accent)]/15 px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--brand-accent-dark)]">
                         {itemStatus}
                       </span>
                     )}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px]">
-                    <span className="inline-flex items-center gap-1 text-[#2cac66]">
+                    <span className="inline-flex items-center gap-1 text-[var(--brand-accent)]">
                       View link <ExternalLink className="h-3 w-3" />
                     </span>
                     {mapped && mappedPackageId && (
                       <Link
                         href={`/admin/packages/${mappedPackageId}`}
-                        className="inline-flex items-center gap-1 font-semibold text-[#05051e] underline hover:text-[#2cac66]"
+                        className="inline-flex items-center gap-1 font-semibold text-[#05051e] underline hover:text-[var(--brand-accent)]"
                       >
-                        <PackageCheck className="h-3 w-3 text-[#2cac66]" />
+                        <PackageCheck className="h-3 w-3 text-[var(--brand-accent)]" />
                         View Mapped Package ({mappedPackageNo || mappedPackageId})
                       </Link>
                     )}
@@ -291,7 +291,7 @@ export default function AdminShoppingDetailPage() {
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                       available
-                        ? "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                        ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
                         : "border-red-200 bg-red-50 text-red-600"
                     }`}
                   >
@@ -306,7 +306,7 @@ export default function AdminShoppingDetailPage() {
                     type="button"
                     onClick={() => setEditModalOpen(true)}
                     title="Update Item/Link"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#05051e] hover:bg-[#2cac66] text-white cursor-pointer"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#05051e] hover:bg-[var(--brand-accent)] text-white cursor-pointer"
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
                   </button>
@@ -334,7 +334,7 @@ export default function AdminShoppingDetailPage() {
                 <button
                   type="button"
                   onClick={() => setCommissionPct((p) => (p === 8 ? 10 : 8))}
-                  className="ml-1 font-semibold text-[#2cac66] underline cursor-pointer"
+                  className="ml-1 font-semibold text-[var(--brand-accent)] underline cursor-pointer"
                 >
                   Edit
                 </button>
@@ -349,7 +349,7 @@ export default function AdminShoppingDetailPage() {
             </div>
             <div className="flex justify-between border-t border-slate-100 pt-2.5 text-sm">
               <span className="font-bold text-[#05051e]">Total (USD)</span>
-              <span className="tabular-nums font-bold text-[#2cac66]">${totalUsd.toFixed(2)}</span>
+              <span className="tabular-nums font-bold text-[var(--brand-accent)]">${totalUsd.toFixed(2)}</span>
             </div>
           </div>
         </div>
@@ -363,7 +363,7 @@ export default function AdminShoppingDetailPage() {
               return (
                 <li key={step} className="flex items-center gap-2">
                   <CheckCircle2
-                    className={`h-4 w-4 ${done ? "text-[#2cac66]" : "text-slate-300"}`}
+                    className={`h-4 w-4 ${done ? "text-[var(--brand-accent)]" : "text-slate-300"}`}
                   />
                   <span className={done ? "font-semibold text-[#05051e]" : "text-slate-400"}>
                     {step}
@@ -387,7 +387,7 @@ export default function AdminShoppingDetailPage() {
                 ...prev,
               ])
             }
-            className="rounded-full bg-[#2cac66] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+            className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
           >
             Add
           </button>
@@ -424,7 +424,7 @@ export default function AdminShoppingDetailPage() {
                   step="0.5"
                   value={unitPrice}
                   onChange={(e) => setUnitPrice(Number(e.target.value) || 0)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-slate-400">Unit price in dollar ($)</p>
               </div>
@@ -433,7 +433,7 @@ export default function AdminShoppingDetailPage() {
                   type="checkbox"
                   checked={available}
                   onChange={(e) => setAvailable(e.target.checked)}
-                  className="h-4 w-4 accent-[#2cac66]"
+                  className="h-4 w-4 accent-[var(--brand-accent)]"
                 />
                 Available?
               </label>
@@ -441,7 +441,7 @@ export default function AdminShoppingDetailPage() {
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
-                  className="rounded-full bg-[#2cac66] px-5 py-2 font-semibold text-white cursor-pointer"
+                  className="rounded-full bg-[var(--brand-accent)] px-5 py-2 font-semibold text-white cursor-pointer"
                 >
                   Save
                 </button>
@@ -453,7 +453,7 @@ export default function AdminShoppingDetailPage() {
 
       {toastMsg && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#05051e] px-4 py-3 text-xs font-semibold text-white shadow-xl">
-          <CheckCircle2 className="h-4 w-4 text-[#2cac66]" />
+          <CheckCircle2 className="h-4 w-4 text-[var(--brand-accent)]" />
           <span>{toastMsg}</span>
         </div>
       )}
@@ -484,12 +484,12 @@ export default function AdminShoppingDetailPage() {
                     value={trackingQuery}
                     onChange={(e) => setTrackingQuery(e.target.value)}
                     placeholder="e.g. JP8821049120 or ID20261129"
-                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={searchingPkg}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#05051e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2cac66] cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#05051e] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-accent)] cursor-pointer disabled:opacity-60"
                   >
                     <Search className="h-3.5 w-3.5" />
                     {searchingPkg ? "..." : "Search"}
@@ -500,19 +500,19 @@ export default function AdminShoppingDetailPage() {
 
               {foundPkg && (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-[#2cac66]/30 bg-[#2cac66]/5 p-3.5">
+                  <div className="rounded-xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/5 p-3.5">
                     <p className="font-bold text-[#05051e]">Package #{foundPkg.packageNo}</p>
                     <p className="mt-0.5 text-slate-600">Tracking: {foundPkg.trackingNo}</p>
                   </div>
 
                   <div className="space-y-2">
                     <p className="font-semibold text-[#05051e]">Shopping Items</p>
-                    <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer hover:border-[#2cac66]">
+                    <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer hover:border-[var(--brand-accent)]">
                       <input
                         type="checkbox"
                         checked={itemChecked}
                         onChange={(e) => setItemChecked(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 accent-[#2cac66]"
+                        className="mt-0.5 h-4 w-4 accent-[var(--brand-accent)]"
                       />
                       <div>
                         <p className="font-semibold text-[#05051e]">{req.productName}</p>
@@ -538,7 +538,7 @@ export default function AdminShoppingDetailPage() {
                 type="button"
                 disabled={!foundPkg || !itemChecked || mappingBusy}
                 onClick={handleMapConfirm}
-                className="rounded-full bg-[#2cac66] px-5 py-2 font-semibold text-white hover:bg-[#259658] cursor-pointer disabled:opacity-50"
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 font-semibold text-white hover:bg-[var(--brand-accent-hover)] cursor-pointer disabled:opacity-50"
               >
                 {mappingBusy ? "Mapping..." : "Map"}
               </button>

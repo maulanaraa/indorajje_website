@@ -88,11 +88,11 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={handleResendVerification}
-                  className="font-semibold text-[#05051e] underline hover:text-[#2cac66] cursor-pointer"
+                  className="font-semibold text-[#05051e] underline hover:text-[var(--brand-accent)] cursor-pointer"
                 >
                   Kirim Ulang Email Verifikasi
                 </button>
-                <Link href="/verify-email" className="font-semibold text-[#2cac66] underline">
+                <Link href="/verify-email" className="font-semibold text-[var(--brand-accent)] underline">
                   Masukkan Token
                 </Link>
               </div>
@@ -100,7 +100,7 @@ export default function LoginPage() {
           </div>
         )}
         {resendMsg && (
-          <div className="rounded-2xl border border-[#2cac66]/30 bg-[#2cac66]/10 px-4 py-3 text-xs text-[#1b7a46]">
+          <div className="rounded-2xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-4 py-3 text-xs text-[var(--brand-accent-dark)]">
             {resendMsg}
           </div>
         )}
@@ -116,7 +116,7 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+            className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
           />
         </div>
 
@@ -132,7 +132,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+              className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
             />
             <button
               type="button"
@@ -151,13 +151,13 @@ export default function LoginPage() {
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="h-4 w-4 rounded border-[#ededed] accent-[#2cac66]"
+              className="h-4 w-4 rounded border-[#ededed] accent-[var(--brand-accent)]"
             />
             <span>Remember me</span>
           </label>
           <Link
             href="/forgot-password"
-            className="font-semibold text-[#111] underline underline-offset-2 hover:text-[#2cac66]"
+            className="font-semibold text-[#111] underline underline-offset-2 hover:text-[var(--brand-accent)]"
           >
             Forgot Password?
           </Link>
@@ -166,7 +166,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full min-h-[50px] rounded-full bg-[#2cac66] text-white text-sm sm:text-[15px] font-semibold hover:bg-[#1e9053] transition-colors cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[50px] rounded-full bg-[var(--brand-accent)] text-white text-sm sm:text-[15px] font-semibold hover:bg-[var(--brand-accent-dark)] transition-colors cursor-pointer disabled:opacity-60"
         >
           {loading ? "Signing In..." : "Sign In"}
         </button>

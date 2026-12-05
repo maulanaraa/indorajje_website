@@ -61,13 +61,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <IndoRaajjeLogo />
             </Link>
             <nav className="hidden items-center gap-4 text-xs font-medium text-[#f9f9ff]/70 sm:flex">
-              <Link href="/track" className="hover:text-[#2cac66] transition-colors">
+              <Link href="/track" className="hover:text-[var(--brand-accent)] transition-colors">
                 Track Shipment
               </Link>
-              <Link href="/rates" className="hover:text-[#2cac66] transition-colors">
+              <Link href="/rates" className="hover:text-[var(--brand-accent)] transition-colors">
                 Shipping Rates
               </Link>
-              <Link href="/faq" className="hover:text-[#2cac66] transition-colors">
+              <Link href="/faq" className="hover:text-[var(--brand-accent)] transition-colors">
                 FAQ
               </Link>
             </nav>
@@ -80,9 +80,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               </p>
               <p className="text-sm font-semibold text-[#f9f9ff]">{displayName}</p>
             </div>
-            <div className="rounded-full border border-[#2cac66]/40 bg-[#2cac66]/15 px-4 py-1.5 text-right">
+            <div className="rounded-full border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/15 px-4 py-1.5 text-right">
               <span className="text-[11px] font-medium text-[#f9f9ff]/75">Suite ID: </span>
-              <span className="tabular-nums text-xs font-bold text-[#2cac66]">
+              <span className="tabular-nums text-xs font-bold text-[var(--brand-accent)]">
                 {displaySuite}
               </span>
             </div>
@@ -127,7 +127,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                         : "text-slate-600 hover:bg-slate-100 hover:text-[#05051e]"
                     }`}
                   >
-                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#2cac66]" : ""}`} />
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[var(--brand-accent)]" : ""}`} />
                     <span>{item.label}</span>
                   </Link>
                 );

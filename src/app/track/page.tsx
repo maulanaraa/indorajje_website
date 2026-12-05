@@ -15,7 +15,7 @@ export default function TrackIndexPage() {
         <h2 className="text-lg font-semibold text-[#05051e]">Enter Tracking Number / AWB</h2>
         <p className="mt-1 text-sm text-slate-600">
           Use your internal Tracking ID (e.g.{" "}
-          <code className="tabular-nums font-semibold text-[#2cac66]">RB-98210</code>) or carrier
+          <code className="tabular-nums font-semibold text-[var(--brand-accent)]">RB-98210</code>) or carrier
           AWB number — no login required.
         </p>
 
@@ -29,7 +29,7 @@ export default function TrackIndexPage() {
           const Icon = item.icon;
           return (
             <span key={item.label} className="inline-flex items-center gap-2">
-              <Icon className="h-4 w-4 text-[#2cac66]" />
+              <Icon className="h-4 w-4 text-[var(--brand-accent)]" />
               {item.label}
             </span>
           );

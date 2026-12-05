@@ -120,7 +120,7 @@ export default function WarehouseCheckoutPage() {
                   !ready
                     ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-75"
                     : checked
-                    ? "border-[#2cac66] bg-[#2cac66]/5"
+                    ? "border-[var(--brand-accent)] bg-[var(--brand-accent)]/5"
                     : "border-slate-200 hover:border-slate-300"
                 }`}
               >
@@ -130,7 +130,7 @@ export default function WarehouseCheckoutPage() {
                     disabled={!ready}
                     checked={checked}
                     onChange={() => togglePackage(pkg.id, ready)}
-                    className="mt-1 h-4 w-4 accent-[#2cac66]"
+                    className="mt-1 h-4 w-4 accent-[var(--brand-accent)]"
                   />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +183,7 @@ export default function WarehouseCheckoutPage() {
               id="chk-country"
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             >
               {DESTINATION_RATES.map((d) => (
                 <option key={d.countryCode} value={d.countryCode}>
@@ -202,7 +202,7 @@ export default function WarehouseCheckoutPage() {
               type="text"
               value={recipientAddress}
               onChange={(e) => setRecipientAddress(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
         </div>
@@ -222,13 +222,13 @@ export default function WarehouseCheckoutPage() {
                   onClick={() => setCourier(opt.code)}
                   className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                     active
-                      ? "border-[#2cac66] bg-[#2cac66]/5"
+                      ? "border-[var(--brand-accent)] bg-[var(--brand-accent)]/5"
                       : "border-slate-200 hover:border-slate-300"
                   }`}
                 >
                   <p className="text-sm font-semibold text-[#05051e]">{opt.label}</p>
                   <p className="text-xs text-slate-500">ETA {destination.etaDays[opt.code]}</p>
-                  <p className="mt-1.5 inline-flex items-center gap-1.5 tabular-nums text-sm font-bold text-[#2cac66]">
+                  <p className="mt-1.5 inline-flex items-center gap-1.5 tabular-nums text-sm font-bold text-[var(--brand-accent)]">
                     <CurrencyFlag currency="USD" />
                     <span>${estUsd.toFixed(2)} USD</span>
                   </p>
@@ -290,7 +290,7 @@ export default function WarehouseCheckoutPage() {
             type="button"
             disabled={selectedPackages.length === 0}
             onClick={handleCheckout}
-            className="rounded-full bg-[#2cac66] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="rounded-full bg-[var(--brand-accent)] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-300"
           >
             Create Shipment &amp; Pay
           </button>
@@ -299,7 +299,7 @@ export default function WarehouseCheckoutPage() {
         {checkedOutCode && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-[#2cac66]" />
+              <CheckCircle2 className="h-5 w-5 text-[var(--brand-accent)]" />
               <span>
                 Shipment <strong className="tabular-nums">{checkedOutCode}</strong> created with{" "}
                 {SERVICE_TIER_LABELS[courier]}.

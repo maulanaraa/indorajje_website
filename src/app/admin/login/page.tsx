@@ -78,7 +78,7 @@ export default function AdminLoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="superadmin@indoraajje.id"
-            className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+            className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
           />
         </div>
 
@@ -94,7 +94,7 @@ export default function AdminLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter staff password"
-              className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+              className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
             />
             <button
               type="button"

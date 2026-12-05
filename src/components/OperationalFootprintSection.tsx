@@ -50,17 +50,13 @@ function CountUpStat({
   useEffect(() => {
     if (!started) return;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     let rafId = 0;
-    const duration = prefersReduced ? 0 : 5000;
+    const duration = 2000;
     const startTime = performance.now();
 
     const tick = (now: number) => {
       const elapsed = now - startTime;
-      const progress = duration === 0 ? 1 : Math.min(1, elapsed / duration);
+      const progress = Math.min(1, elapsed / duration);
       setCount(Math.round(progress * target));
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
@@ -122,7 +118,7 @@ export default function OperationalFootprintSection() {
           {/* Left: Heading + 4 Operational Stats */}
           <div className="lg:col-span-5">
             <ScrollReveal>
-              <h2 className="text-[2rem] sm:text-[2.75rem] md:text-[3.25rem] font-semibold leading-[108%] tracking-[-0.02em] mb-2.5">
+              <h2 className="text-[2rem] sm:text-[2.75rem] md:text-[3.25rem] font-medium leading-[108%] tracking-[-0.02em] mb-2.5">
                 Global Reach &amp; Scale
               </h2>
               <p className="text-sm md:text-base text-[#f9f9ff]/75 tracking-[-0.02em] mb-7">
@@ -137,7 +133,7 @@ export default function OperationalFootprintSection() {
                   >
                     <Icon className="h-5 w-5 text-[#f9f9ff]/60 mb-3" />
                     <div>
-                      <p className="text-3xl font-bold tracking-tight tabular-nums text-[#2cac66]">
+                      <p className="text-3xl font-bold tracking-tight tabular-nums text-[var(--brand-accent)]">
                         <CountUpStat target={target} suffix={suffix} started={hasStarted} />
                       </p>
                       <h3 className="mt-1 text-sm font-semibold text-[#f9f9ff]">
@@ -170,9 +166,9 @@ export default function OperationalFootprintSection() {
                   style={{ top: hub.top, left: hub.left }}
                   className="absolute -translate-x-1/2 -translate-y-1/2 group z-10 cursor-pointer"
                 >
-                  <span className="absolute -inset-1.5 rounded-full bg-[#2cac66]/45 map-pin-pulse" />
-                  <span className="absolute -inset-1 rounded-full bg-[#2cac66]/40" />
-                  <span className="relative block w-2.5 h-2.5 rounded-full bg-[#f9f9ff] shadow-[0_0_10px_#2cac66] transition-transform duration-200 group-hover:scale-125" />
+                  <span className="absolute -inset-1.5 rounded-full bg-[var(--brand-accent)]/45 map-pin-pulse" />
+                  <span className="absolute -inset-1 rounded-full bg-[var(--brand-accent)]/40" />
+                  <span className="relative block w-2.5 h-2.5 rounded-full bg-[#f9f9ff] shadow-[0_0_10px_var(--brand-accent)] transition-transform duration-200 group-hover:scale-125" />
                   <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-hover:-translate-y-1 transition-all duration-200 absolute left-1/2 -translate-x-1/2 bottom-5 whitespace-nowrap px-2.5 py-1 rounded-md bg-[#05051e] border border-white/20 text-xs font-medium text-white shadow-lg">
                     {hub.name}
                   </span>

@@ -6,6 +6,12 @@
   --white: #f9f9ff;
   --white-bg: #f0f0f0;
   --main-green: #2cac66;
+  /* Brand accent (original green: #2cac66, hover: #259658, dark: #1c7c48, glow: #00ff51, rgb: 44, 172, 102) */
+  --brand-accent: #2cac66;
+  --brand-accent-hover: #259658;
+  --brand-accent-dark: #1c7c48;
+  --brand-accent-glow: #00ff51;
+  --brand-accent-rgb: 44, 172, 102;
   --map: #2d2d42;
   --glass-bg: rgba(255, 255, 255, 0.06);
   --glass-border: rgba(255, 255, 255, 0.24);
@@ -53,7 +59,7 @@ body {
   .button-primary {
     position: relative;
     overflow: hidden;
-    background-color: #2cac66;
+    background-color: var(--brand-accent);
     color: #f9f9ff;
     border-radius: 6.25rem;
     transition: all 0.3s ease;
@@ -79,19 +85,19 @@ body {
       rgba(255, 255, 255, 0.3) 70%,
       transparent 100%
     );
-    transition: left 0.6s ease;
     z-index: 1;
   }
 
   .button-primary:hover::before {
     left: 100%;
+    transition: left 0.6s ease;
   }
 
   .button-primary::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, #2cac66 63.64%, #ffffff 94.12%);
+    background: linear-gradient(90deg, var(--brand-accent) 63.64%, #ffffff 94.12%);
     opacity: 0;
     transition: opacity 1s ease;
     z-index: 0;
@@ -126,24 +132,24 @@ body {
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(44, 172, 102, 0.3) 30%,
-      rgba(44, 172, 102, 0.8) 50%,
-      rgba(44, 172, 102, 0.3) 70%,
+      rgba(var(--brand-accent-rgb), 0.3) 30%,
+      rgba(var(--brand-accent-rgb), 0.8) 50%,
+      rgba(var(--brand-accent-rgb), 0.3) 70%,
       transparent 100%
     );
-    transition: left 0.6s ease;
     z-index: 1;
   }
 
   .button-primary-white:hover::before {
     left: 100%;
+    transition: left 0.6s ease;
   }
 
   .button-primary-white::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, #ffffff 63.64%, #2cac66 94.12%);
+    background: linear-gradient(90deg, #ffffff 63.64%, var(--brand-accent) 94.12%);
     opacity: 0;
     transition: opacity 1s ease;
     z-index: 0;
@@ -163,7 +169,7 @@ body {
   }
 
   .button-additional:hover {
-    color: #2cac66;
+    color: var(--brand-accent);
   }
 }
 
@@ -172,7 +178,8 @@ body {
   0% {
     color: #f9f9ff;
   }
-  30% {
+  25%,
+  45% {
     color: #00ff51;
   }
   100% {
@@ -184,8 +191,9 @@ body {
   0% {
     color: #05051e;
   }
-  30% {
-    color: #00ff74;
+  25%,
+  45% {
+    color: #2cac66;
   }
   100% {
     color: #05051e;
@@ -193,11 +201,11 @@ body {
 }
 
 .animate-color-white {
-  animation: color-transition-white 0.6s forwards;
+  animation: color-transition-white 0.8s forwards;
 }
 
 .animate-color-black {
-  animation: color-transition-black 0.6s forwards;
+  animation: color-transition-black 0.8s forwards;
 }
 
 /* Infinite Logo Marquee */
@@ -379,17 +387,16 @@ body {
 
 /* Global accessible focus ring for keyboard navigation */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #2cac66;
+  outline: 2px solid var(--brand-accent);
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html {
     scroll-behavior: auto !important;
+  }
+  .animate-marquee,
+  .animate-divider-glow {
+    animation: none !important;
   }
 }

@@ -237,9 +237,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {/* Primary Dark #05051e Icon + Label Rail */}
       <aside className="flex w-[88px] shrink-0 flex-col items-center bg-[#05051e] py-5 text-[#f9f9ff]">
         <Link href="/" title="Back to Home" className="mb-6 flex flex-col items-center">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 border border-white/10 transition-colors hover:border-[#2cac66]/60">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 border border-white/10 transition-colors hover:border-[var(--brand-accent)]/60">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="#2cac66" />
+              <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="var(--brand-accent)" />
               <path d="M12 6.5L17.5 12L12 17.5L6.5 12L12 6.5Z" fill="#05051e" />
             </svg>
           </span>
@@ -255,13 +255,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-[11px] transition-colors ${
                   isActive
-                    ? "bg-[#2cac66]/20 font-semibold text-[#2cac66]"
+                    ? "bg-[var(--brand-accent)]/20 font-semibold text-[var(--brand-accent)]"
                     : "font-normal text-[#f9f9ff]/65 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <Icon
                   className={`h-[19px] w-[19px] ${
-                    isActive ? "text-[#2cac66]" : "text-[#f9f9ff]/65"
+                    isActive ? "text-[var(--brand-accent)]" : "text-[#f9f9ff]/65"
                   }`}
                   strokeWidth={1.75}
                 />
@@ -283,7 +283,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   href={sub.href}
                   className={`block rounded-xl px-3 py-2.5 text-[13px] transition-colors ${
                     idx === 0
-                      ? "bg-[#2cac66]/10 font-semibold text-[#1c7c48]"
+                      ? "bg-[var(--brand-accent)]/10 font-semibold text-[var(--brand-accent-dark)]"
                       : "text-slate-600 hover:bg-slate-50 hover:text-[#05051e]"
                   }`}
                 >
@@ -326,7 +326,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <input
                 type="search"
                 placeholder="Search package, shipment, suite no..."
-                className="w-full rounded-full border border-slate-200 bg-[#f9f9ff] py-2 pl-10 pr-4 text-sm text-[#05051e] placeholder:text-slate-400 focus:border-[#2cac66] focus:outline-none"
+                className="w-full rounded-full border border-slate-200 bg-[#f9f9ff] py-2 pl-10 pr-4 text-sm text-[#05051e] placeholder:text-slate-400 focus:border-[var(--brand-accent)] focus:outline-none"
               />
             </div>
           </div>
@@ -334,7 +334,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <div className="relative z-50 flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="hidden rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-[#05051e] hover:border-[#2cac66] transition-colors sm:inline-block"
+              className="hidden rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-[#05051e] hover:border-[var(--brand-accent)] transition-colors sm:inline-block"
             >
               Customer Portal
             </Link>
@@ -351,7 +351,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               >
                 <Bell className="h-[18px] w-[18px]" />
                 {unreadCount > 0 && (
-                  <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#2cac66] text-[10px] font-bold text-white">
+                  <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--brand-accent)] text-[10px] font-bold text-white">
                     {unreadCount}
                   </span>
                 )}
@@ -367,7 +367,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                       <button
                         type="button"
                         onClick={handleMarkAllRead}
-                        className="text-[11px] font-medium text-[#2cac66] hover:underline cursor-pointer"
+                        className="text-[11px] font-medium text-[var(--brand-accent)] hover:underline cursor-pointer"
                       >
                         Mark all read
                       </button>
@@ -385,12 +385,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                             setOpenMenu(null);
                           }}
                           className={`flex items-start gap-2.5 rounded-xl px-2.5 py-2 transition-colors ${
-                            isUnread ? "bg-[#2cac66]/5 hover:bg-[#2cac66]/10" : "hover:bg-[#f9f9ff]"
+                            isUnread ? "bg-[var(--brand-accent)]/5 hover:bg-[var(--brand-accent)]/10" : "hover:bg-[#f9f9ff]"
                           }`}
                         >
                           <span
                             className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                              isUnread ? "bg-[#2cac66]" : "bg-slate-200"
+                              isUnread ? "bg-[var(--brand-accent)]" : "bg-slate-200"
                             }`}
                           />
                           <div>
@@ -411,7 +411,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 aria-label="Admin profile menu"
                 onClick={() => setOpenMenu((prev) => (prev === "profile" ? null : "profile"))}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#05051e] border border-white/20 text-xs font-semibold text-white hover:ring-2 hover:ring-[#2cac66]/50 transition-all cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#05051e] border border-white/20 text-xs font-semibold text-white hover:ring-2 hover:ring-[var(--brand-accent)]/50 transition-all cursor-pointer"
               >
                 AD
               </button>
@@ -423,7 +423,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                       <p className="text-xs font-semibold text-[#05051e]">
                         {user?.name || "Admin IndoRaajje"}
                       </p>
-                      <span className="rounded-full bg-[#2cac66]/15 px-2 py-0.5 text-[10px] font-bold text-[#1b7a46]">
+                      <span className="rounded-full bg-[var(--brand-accent)]/15 px-2 py-0.5 text-[10px] font-bold text-[var(--brand-accent-dark)]">
                         {user?.role || "STAFF"}
                       </span>
                     </div>
@@ -498,7 +498,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             {pwSaved ? (
-              <p className="rounded-xl bg-[#2cac66]/10 px-4 py-3 text-xs font-semibold text-[#1c7c48]">
+              <p className="rounded-xl bg-[var(--brand-accent)]/10 px-4 py-3 text-xs font-semibold text-[var(--brand-accent-dark)]">
                 Password updated successfully.
               </p>
             ) : (
@@ -513,7 +513,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     required
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -524,7 +524,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     minLength={8}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -537,7 +537,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     minLength={8}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
@@ -551,7 +551,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   <button
                     type="submit"
                     disabled={pwLoading}
-                    className="rounded-full bg-[#2cac66] px-5 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                    className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
                   >
                     {pwLoading ? "Updating..." : "Update Password"}
                   </button>

@@ -129,7 +129,7 @@ export default function AssistedShoppingPage() {
               value={productName}
               onChange={(e) => setProductName(e.target.value)}
               placeholder="e.g. Batik Shirt Size L"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -144,7 +144,7 @@ export default function AssistedShoppingPage() {
               value={productUrl}
               onChange={(e) => setProductUrl(e.target.value)}
               placeholder="https://..."
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -159,7 +159,7 @@ export default function AssistedShoppingPage() {
               required
               value={qty}
               onChange={(e) => setQty(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -173,14 +173,14 @@ export default function AssistedShoppingPage() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Color, size, or special instructions"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="rounded-full bg-[#2cac66] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
+              className="rounded-full bg-[var(--brand-accent)] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
             >
               Submit Purchase Request
             </button>
@@ -227,7 +227,7 @@ export default function AssistedShoppingPage() {
                     <button
                       type="button"
                       onClick={() => handleApproveAndPay(req.id)}
-                      className="rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                      className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                     >
                       Approve &amp; Pay
                     </button>

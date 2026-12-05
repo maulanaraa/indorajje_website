@@ -9,7 +9,7 @@ export default function QuickAccessSection() {
         <p className="text-base md:text-lg font-normal tracking-[-0.02em] text-[#f9f9ff]/75 mb-4">
           Quick access to essential tools
         </p>
-        <h2 className="text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-semibold leading-[110%] tracking-[-0.02em] mb-10">
+        <h2 className="text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-medium leading-[110%] tracking-[-0.02em] mb-10">
           Already Shipping with IndoRaajje?
         </h2>
 

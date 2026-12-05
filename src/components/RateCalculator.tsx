@@ -365,7 +365,7 @@ export function RateCalculator({
               {/* Ambient Emerald Glow */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#2cac66]/20 blur-3xl"
+                className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[var(--brand-accent)]/20 blur-3xl"
               />
 
               {/* Top Summary */}
@@ -408,7 +408,7 @@ export function RateCalculator({
 
                 <p className="mt-3 text-xs sm:text-sm text-[#f9f9ff]/65 tabular-nums">
                   Billed Weight:{" "}
-                  <span className="font-semibold text-[#2cac66]">
+                  <span className="font-semibold text-[var(--brand-accent)]">
                     {activeQuote.billedKg.toFixed(1)} kg
                   </span>{" "}
                   (Actual {parsedActual.toFixed(2)} kg · Volumetric {volumetricKg.toFixed(2)} kg)
@@ -417,7 +417,7 @@ export function RateCalculator({
 
               {/* Animated Divider */}
               <div className="relative my-7 h-px w-full overflow-hidden bg-white/15">
-                <div className="animate-divider-glow h-full w-28 bg-gradient-to-r from-transparent via-[#2cac66] to-transparent" />
+                <div className="animate-divider-glow h-full w-28 bg-gradient-to-r from-transparent via-[var(--brand-accent)] to-transparent" />
               </div>
 
               {/* Tier Breakdown */}
@@ -445,7 +445,7 @@ export function RateCalculator({
                         onClick={() => setSelectedCourier(code)}
                         className={`w-full flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
                           isSelected
-                            ? "bg-white/10 ring-1 ring-[#2cac66]/60"
+                            ? "bg-white/10 ring-1 ring-[var(--brand-accent)]/60"
                             : "hover:bg-white/5"
                         }`}
                       >
@@ -492,7 +492,7 @@ export function RateCalculator({
                 </p>
 
                 {quoteSent ? (
-                  <p className="mt-4 rounded-lg bg-[#2cac66]/20 border border-[#2cac66]/40 px-4 py-3 text-xs sm:text-sm text-emerald-200">
+                  <p className="mt-4 rounded-lg bg-[var(--brand-accent)]/20 border border-[var(--brand-accent)]/40 px-4 py-3 text-xs sm:text-sm text-emerald-200">
                     Thank you! Our team will send a tailored shipping quote to{" "}
                     <strong className="text-white">{quoteEmail}</strong>.
                   </p>
@@ -515,13 +515,13 @@ export function RateCalculator({
                         value={quoteEmail}
                         onChange={(e) => setQuoteEmail(e.target.value)}
                         placeholder="name@email.com"
-                        className="w-full border-b border-white/25 focus:border-[#2cac66] bg-transparent pb-2.5 pt-1 text-sm text-white placeholder:text-white/40 focus:outline-none"
+                        className="w-full border-b border-white/25 focus:border-[var(--brand-accent)] bg-transparent pb-2.5 pt-1 text-sm text-white placeholder:text-white/40 focus:outline-none"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={!quoteEmail.trim()}
-                      className="h-[48px] px-7 rounded-lg bg-[#f0f0f0] text-[#05051e] hover:bg-[#2cac66] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 cursor-pointer shrink-0"
+                      className="h-[48px] px-7 rounded-lg bg-[#f0f0f0] text-[#05051e] hover:bg-[var(--brand-accent)] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 cursor-pointer shrink-0"
                     >
                       SUBMIT
                     </button>

@@ -152,7 +152,7 @@ export default function AdminPackageDetailPage() {
     <div className="space-y-5">
       <Link
         href="/admin/packages"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#2cac66]"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[var(--brand-accent)]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to Packages
@@ -163,7 +163,7 @@ export default function AdminPackageDetailPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-lg font-bold text-[#05051e]">Package #: {pkg.packageNo}</h1>
-            <span className="rounded-full border border-[#2cac66]/40 bg-[#2cac66]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#1c7c48]">
+            <span className="rounded-full border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[var(--brand-accent-dark)]">
               {status}
             </span>
           </div>
@@ -176,14 +176,14 @@ export default function AdminPackageDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/admin/shipments"
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#05051e] hover:border-[#2cac66]"
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#05051e] hover:border-[var(--brand-accent)]"
           >
             View Shipment
           </Link>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#2cac66] hover:bg-[#259658] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
             Print Label
@@ -205,7 +205,7 @@ export default function AdminPackageDetailPage() {
           <button
             type="button"
             onClick={() => setEditModalOpen(true)}
-            className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-[#05051e] hover:border-[#2cac66] cursor-pointer"
+            className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
           >
             Update Information
           </button>
@@ -234,14 +234,14 @@ export default function AdminPackageDetailPage() {
           </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between rounded-xl border border-[#2cac66]/40 bg-[#2cac66]/10 px-4 py-3 text-xs">
+        <div className="mt-4 flex items-center justify-between rounded-xl border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 px-4 py-3 text-xs">
           <div>
-            <p className="font-bold text-[#1c7c48]">Rack Slot: {rack}</p>
+            <p className="font-bold text-[var(--brand-accent-dark)]">Rack Slot: {rack}</p>
             <p className="text-[11px] text-emerald-700">Slot has 14 pkgs</p>
           </div>
           <Link
             href="/admin/my-suite"
-            className="inline-flex items-center gap-1 font-semibold text-[#1c7c48]"
+            className="inline-flex items-center gap-1 font-semibold text-[var(--brand-accent-dark)]"
           >
             Move Rack <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -281,14 +281,14 @@ export default function AdminPackageDetailPage() {
             <button
               type="button"
               onClick={handleDownloadFormat}
-              className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#2cac66] cursor-pointer"
+              className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[var(--brand-accent)] cursor-pointer"
             >
               Download format (.csv)
             </button>
             <button
               type="button"
               onClick={() => setAddingItem((p) => !p)}
-              className="inline-flex items-center gap-1 rounded-full bg-[#2cac66] hover:bg-[#259658] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" /> Add Item
             </button>
@@ -321,7 +321,7 @@ export default function AdminPackageDetailPage() {
             <button
               type="button"
               onClick={handleAddItem}
-              className="rounded-full bg-[#2cac66] px-4 py-1.5 font-semibold text-white cursor-pointer"
+              className="rounded-full bg-[var(--brand-accent)] px-4 py-1.5 font-semibold text-white cursor-pointer"
             >
               Save
             </button>
@@ -382,7 +382,7 @@ export default function AdminPackageDetailPage() {
                   ...logs,
                 ])
               }
-              className="rounded-full bg-[#2cac66] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+              className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
             >
               Add
             </button>
@@ -399,7 +399,7 @@ export default function AdminPackageDetailPage() {
                         prev.map((l) => (l.id === log.id ? { ...l, resolved: !l.resolved } : l))
                       )
                     }
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2cac66] cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--brand-accent)] cursor-pointer"
                   >
                     {log.resolved ? (
                       <>
@@ -443,7 +443,7 @@ export default function AdminPackageDetailPage() {
                   key={doc}
                   className="flex items-center gap-2 rounded-xl border border-slate-200 p-2.5"
                 >
-                  <FileText className="h-4 w-4 text-[#2cac66]" />
+                  <FileText className="h-4 w-4 text-[var(--brand-accent)]" />
                   <span className="tabular-nums text-slate-700">{doc}</span>
                 </div>
               ))
@@ -457,7 +457,7 @@ export default function AdminPackageDetailPage() {
             <button
               type="button"
               onClick={() => setChargeModalOpen(true)}
-              className="rounded-full bg-[#2cac66] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+              className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
             >
               Add New Charge
             </button>
@@ -472,7 +472,7 @@ export default function AdminPackageDetailPage() {
                   className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#f9f9ff] px-3 py-2"
                 >
                   <span className="font-medium text-[#05051e]">{c.label}</span>
-                  <span className="tabular-nums font-bold text-[#2cac66]">
+                  <span className="tabular-nums font-bold text-[var(--brand-accent)]">
                     ${c.amountUsd.toFixed(2)}
                   </span>
                 </li>
@@ -531,7 +531,7 @@ export default function AdminPackageDetailPage() {
                   type="checkbox"
                   checked={dangerousGood}
                   onChange={(e) => setDangerousGood(e.target.checked)}
-                  className="h-4 w-4 accent-[#2cac66]"
+                  className="h-4 w-4 accent-[var(--brand-accent)]"
                 />
                 <span>Contains Dangerous Goods?</span>
               </label>
@@ -546,7 +546,7 @@ export default function AdminPackageDetailPage() {
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-[#2cac66] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
               >
                 Save
               </button>
@@ -605,7 +605,7 @@ export default function AdminPackageDetailPage() {
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-[#2cac66] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
               >
                 Add Charge
               </button>

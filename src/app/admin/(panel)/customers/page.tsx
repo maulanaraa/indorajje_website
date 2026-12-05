@@ -137,8 +137,8 @@ export default function AdminCustomersPage() {
   return (
     <div className="space-y-5">
       {toastMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#2cac66]/30 bg-[#2cac66]/10 px-4 py-2.5 text-xs font-semibold text-[#1c7c48]">
-          <CheckCircle2 className="h-4 w-4 text-[#2cac66]" />
+        <div className="flex items-center gap-2 rounded-xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-4 py-2.5 text-xs font-semibold text-[var(--brand-accent-dark)]">
+          <CheckCircle2 className="h-4 w-4 text-[var(--brand-accent)]" />
           <span>{toastMsg}</span>
         </div>
       )}
@@ -150,7 +150,7 @@ export default function AdminCustomersPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#2cac66] focus:outline-none"
+            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
           >
             <option value="ALL">Status: All</option>
             <option value="ACTIVE">Status: Active</option>
@@ -159,7 +159,7 @@ export default function AdminCustomersPage() {
           <select
             value={verifyFilter}
             onChange={(e) => setVerifyFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#2cac66] focus:outline-none"
+            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
           >
             <option value="ALL">Verify: All</option>
             <option value="YES">Verify: Yes</option>
@@ -168,7 +168,7 @@ export default function AdminCustomersPage() {
           <select
             value={emailVerifiedFilter}
             onChange={(e) => setEmailVerifiedFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#2cac66] focus:outline-none"
+            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
           >
             <option value="ALL">Email Verified: All</option>
             <option value="YES">Email Verified: Yes</option>
@@ -188,7 +188,7 @@ export default function AdminCustomersPage() {
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#2cac66] hover:bg-[#259658] px-4 text-xs font-semibold text-white transition-colors cursor-pointer"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 text-xs font-semibold text-white transition-colors cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           Create Customer
@@ -230,7 +230,7 @@ export default function AdminCustomersPage() {
                     <span
                       className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                         c.verified
-                          ? "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                          ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
                           : "border-amber-200 bg-amber-50 text-amber-700"
                       }`}
                     >
@@ -241,7 +241,7 @@ export default function AdminCustomersPage() {
                     <span
                       className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                         c.active
-                          ? "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                          ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
                           : "border-slate-200 bg-slate-100 text-slate-500"
                       }`}
                     >
@@ -254,7 +254,7 @@ export default function AdminCustomersPage() {
                         type="button"
                         title="View customer"
                         onClick={() => setViewCustomer(c)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2cac66] hover:bg-[#259658] text-white cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white cursor-pointer"
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </button>
@@ -290,7 +290,7 @@ export default function AdminCustomersPage() {
                             setMenuOpenId(null);
                             showToast(`Verification link resent to ${c.email}.`);
                           }}
-                          className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-[#2cac66] hover:bg-[#f9f9ff] cursor-pointer"
+                          className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-[var(--brand-accent)] hover:bg-[#f9f9ff] cursor-pointer"
                         >
                           <Send className="h-3.5 w-3.5" />
                           Resend Verify Link
@@ -332,7 +332,7 @@ export default function AdminCustomersPage() {
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -343,7 +343,7 @@ export default function AdminCustomersPage() {
                   type="text"
                   value={newIdCard}
                   onChange={(e) => setNewIdCard(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -353,7 +353,7 @@ export default function AdminCustomersPage() {
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -362,7 +362,7 @@ export default function AdminCustomersPage() {
                   type="text"
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -370,7 +370,7 @@ export default function AdminCustomersPage() {
                 <select
                   value={newGender}
                   onChange={(e) => setNewGender(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                 >
                   <option value="Female">Female</option>
                   <option value="Male">Male</option>
@@ -382,7 +382,7 @@ export default function AdminCustomersPage() {
                   type="date"
                   value={newDob}
                   onChange={(e) => setNewDob(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -390,7 +390,7 @@ export default function AdminCustomersPage() {
                 <select
                   value={newCountry}
                   onChange={(e) => setNewCountry(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                 >
                   {DESTINATION_RATES.map((d) => (
                     <option key={d.countryCode} value={d.countryName}>
@@ -407,7 +407,7 @@ export default function AdminCustomersPage() {
                   type="checkbox"
                   checked={newVerified}
                   onChange={(e) => setNewVerified(e.target.checked)}
-                  className="h-4 w-4 accent-[#2cac66]"
+                  className="h-4 w-4 accent-[var(--brand-accent)]"
                 />
                 <span>Verified</span>
               </label>
@@ -416,7 +416,7 @@ export default function AdminCustomersPage() {
                   type="checkbox"
                   checked={newActive}
                   onChange={(e) => setNewActive(e.target.checked)}
-                  className="h-4 w-4 accent-[#2cac66]"
+                  className="h-4 w-4 accent-[var(--brand-accent)]"
                 />
                 <span>Active</span>
               </label>
@@ -432,7 +432,7 @@ export default function AdminCustomersPage() {
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-[#2cac66] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
               >
                 Create Customer
               </button>
@@ -447,7 +447,7 @@ export default function AdminCustomersPage() {
           <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
               <div>
-                <span className="rounded-full bg-[#2cac66]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#1c7c48] tabular-nums">
+                <span className="rounded-full bg-[var(--brand-accent)]/10 px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-accent-dark)] tabular-nums">
                   {viewCustomer.suiteNo}
                 </span>
                 <h2 className="mt-2 text-lg font-bold text-[#05051e]">{viewCustomer.name}</h2>
@@ -472,13 +472,13 @@ export default function AdminCustomersPage() {
             <div className="grid grid-cols-3 gap-3 text-xs">
               <div className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-3.5">
                 <p className="text-slate-500 inline-flex items-center gap-1">
-                  <Package className="h-3.5 w-3.5 text-[#2cac66]" /> Package Total
+                  <Package className="h-3.5 w-3.5 text-[var(--brand-accent)]" /> Package Total
                 </p>
                 <p className="mt-1 text-xl font-bold text-[#05051e] tabular-nums">4</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-3.5">
                 <p className="text-slate-500 inline-flex items-center gap-1">
-                  <Ship className="h-3.5 w-3.5 text-[#2cac66]" /> Shipment Total
+                  <Ship className="h-3.5 w-3.5 text-[var(--brand-accent)]" /> Shipment Total
                 </p>
                 <p className="mt-1 text-xl font-bold text-[#05051e] tabular-nums">2</p>
               </div>
@@ -515,7 +515,7 @@ export default function AdminCustomersPage() {
                     key={`${addr}-${i}`}
                     className="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#f9f9ff] px-3 py-2 text-slate-700"
                   >
-                    <MapPin className="h-3.5 w-3.5 text-[#2cac66] shrink-0" />
+                    <MapPin className="h-3.5 w-3.5 text-[var(--brand-accent)] shrink-0" />
                     <span>{addr}</span>
                   </li>
                 ))}
@@ -526,7 +526,7 @@ export default function AdminCustomersPage() {
                   value={newAddressInput}
                   onChange={(e) => setNewAddressInput(e.target.value)}
                   placeholder="Add new shipping address..."
-                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
                 <button
                   type="submit"

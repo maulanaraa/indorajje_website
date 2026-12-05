@@ -74,7 +74,7 @@ export default function RegisterPage() {
       imageAlt="IndoRaajje customer registration"
     >
       {registered ? (
-        <div className="rounded-2xl border border-[#2cac66]/30 bg-[#2cac66]/10 p-5 space-y-3">
+        <div className="rounded-2xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 p-5 space-y-3">
           <p className="text-sm font-semibold text-[#05051e]">
             Akun berhasil dibuat · Suite ID: {registered.user.suiteNo || "Pending"}
           </p>
@@ -82,7 +82,7 @@ export default function RegisterPage() {
           <div className="flex flex-wrap gap-3 pt-1">
             <Link
               href="/verify-email"
-              className="rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e9053]"
+              className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-accent-dark)]"
             >
               Verifikasi Email
             </Link>
@@ -94,7 +94,7 @@ export default function RegisterPage() {
               Kirim Ulang Email
             </button>
           </div>
-          {resendStatus && <p className="text-xs text-[#1b7a46]">{resendStatus}</p>}
+          {resendStatus && <p className="text-xs text-[var(--brand-accent-dark)]">{resendStatus}</p>}
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -115,7 +115,7 @@ export default function RegisterPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Aishath Nihad"
-              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -130,7 +130,7 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -144,7 +144,7 @@ export default function RegisterPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+960 777-1234"
-              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -161,7 +161,7 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Create a strong password"
-                className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+                className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
               />
               <button
                 type="button"
@@ -177,7 +177,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full min-h-[50px] rounded-full bg-[#2cac66] text-white text-sm sm:text-[15px] font-semibold hover:bg-[#1e9053] transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full min-h-[50px] rounded-full bg-[var(--brand-accent)] text-white text-sm sm:text-[15px] font-semibold hover:bg-[var(--brand-accent-dark)] transition-colors cursor-pointer disabled:opacity-60"
           >
             {loading ? "Creating Account..." : "Sign Up"}
           </button>

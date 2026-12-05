@@ -29,7 +29,7 @@ export function WarehouseAddressCard() {
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#2cac66]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--brand-accent)]">
             <MapPin className="h-3.5 w-3.5" />
             Indonesia Warehouse Hub
           </span>
@@ -53,11 +53,11 @@ export function WarehouseAddressCard() {
               <button
                 type="button"
                 onClick={() => handleCopy(field.label, field.value)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#2cac66] hover:text-[#05051e] cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-[var(--brand-accent)] hover:text-[#05051e] cursor-pointer"
               >
                 {isCopied ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#2cac66]" />
+                    <Check className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
                     Copied
                   </>
                 ) : (

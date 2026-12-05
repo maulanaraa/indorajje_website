@@ -24,7 +24,7 @@ export default function TrackLayout({ children }: { children: React.ReactNode })
         <div className="absolute inset-0 bg-gradient-to-b from-[#05051e]/80 via-[#05051e]/60 to-[#05051e]" />
 
         <div className="relative z-10 mx-auto w-full max-w-4xl px-6 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#2cac66]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--brand-accent)]">
             Public Shipment Tracking
           </p>
           <h1 className="mt-3 text-3xl font-medium tracking-[-0.025em] text-[#f9f9ff] sm:text-5xl">

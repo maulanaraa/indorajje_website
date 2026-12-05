@@ -80,7 +80,7 @@ export default function HeroSection() {
           <div className="animate-hero-3 flex flex-wrap items-center gap-4 shrink-0 lg:pb-2">
             <Link
               href="/contact"
-              className="button-primary rounded-full bg-[#2cac66] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"
+              className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"
             >
               <span>Request a Quote</span>
             </Link>
@@ -147,7 +147,7 @@ export default function HeroSection() {
                       <Link
                         href={service.slug}
                         onClick={(e) => e.stopPropagation()}
-                        className="text-[11px] uppercase tracking-wider text-[#2cac66] hover:underline font-semibold w-fit"
+                        className="text-[11px] uppercase tracking-wider text-[var(--brand-accent)] hover:underline font-semibold w-fit"
                       >
                         Explore &rarr;
                       </Link>

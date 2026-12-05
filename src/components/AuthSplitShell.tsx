@@ -65,7 +65,7 @@ export function AuthSplitShell({
           <span>{bottomPrompt} </span>
           <Link
             href={bottomLinkHref}
-            className="underline underline-offset-[3px] text-[#111] hover:text-[#2cac66] transition-colors duration-300"
+            className="underline underline-offset-[3px] text-[#111] hover:text-[var(--brand-accent)] transition-colors duration-300"
           >
             {bottomLinkLabel}
           </Link>

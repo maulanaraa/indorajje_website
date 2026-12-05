@@ -11,7 +11,7 @@ export default function CtaSection() {
           variant="white"
           as="h2"
           text="Ready to Ship from Indonesia?"
-          className="text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-semibold leading-[110%] tracking-[-0.02em] max-w-2xl mx-auto mb-5"
+          className="text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-medium leading-[110%] tracking-[-0.02em] max-w-2xl mx-auto mb-5"
         />
 
         <ScrollReveal delayMs={100}>

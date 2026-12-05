@@ -25,7 +25,7 @@ export default function AboutMarqueeSection({
             </p>
           </ScrollReveal>
 
-          {/* Right Column: Char-by-char #00FF51 flash reveal */}
+          {/* Right Column: Char-by-char var(--brand-accent-glow) flash reveal */}
           <div className="lg:col-span-7 flex flex-col items-start gap-8">
             <ScrollRevealText
               variant="white"

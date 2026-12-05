@@ -191,7 +191,7 @@ export default function SelfShoppingPage() {
               value={localTrackingNo}
               onChange={(e) => setLocalTrackingNo(e.target.value)}
               placeholder="e.g. JP8821049120"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -206,7 +206,7 @@ export default function SelfShoppingPage() {
               value={vendorName}
               onChange={(e) => setVendorName(e.target.value)}
               placeholder="e.g. Shopee - Erigo Official"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -221,7 +221,7 @@ export default function SelfShoppingPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Jacket & T-Shirts (3 pcs)"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -238,7 +238,7 @@ export default function SelfShoppingPage() {
               value={declaredValueUsd}
               onChange={(e) => setDeclaredValueUsd(e.target.value)}
               placeholder="48.00"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -255,7 +255,7 @@ export default function SelfShoppingPage() {
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[#05051e] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-white"
             />
             {invoiceFileName && (
-              <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[#2cac66]">
+              <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-accent)]">
                 <FileCheck2 className="h-3.5 w-3.5" />
                 Ready to upload: {invoiceFileName}
               </p>
@@ -266,7 +266,7 @@ export default function SelfShoppingPage() {
           <div className="sm:col-span-2">
             <button
               type="submit"
-              className="rounded-full bg-[#2cac66] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
+              className="rounded-full bg-[var(--brand-accent)] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
             >
               Save Pre-Alert &amp; Invoice
             </button>

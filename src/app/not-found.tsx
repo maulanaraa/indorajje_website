@@ -22,7 +22,7 @@ export default function NotFound() {
         />
 
         <div className="relative z-10 mx-auto w-full max-w-2xl text-center">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-[#2cac66]">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-[var(--brand-accent)]">
             Error 404
           </p>
 
@@ -38,7 +38,7 @@ export default function NotFound() {
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
             <Link
               href="/"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#2cac66] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#239456]"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[var(--brand-accent)] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#239456]"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to Home
@@ -46,9 +46,9 @@ export default function NotFound() {
 
             <Link
               href="/track"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-semibold text-[#f9f9ff] transition-colors hover:border-[#2cac66]/60 hover:bg-white/10"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-semibold text-[#f9f9ff] transition-colors hover:border-[var(--brand-accent)]/60 hover:bg-white/10"
             >
-              <Search className="h-4 w-4 text-[#2cac66]" />
+              <Search className="h-4 w-4 text-[var(--brand-accent)]" />
               Track Shipment
             </Link>
           </div>

@@ -60,7 +60,7 @@ export default function AdminShipmentDetailPage() {
     <div className="space-y-5">
       <Link
         href="/admin/shipments"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#2cac66]"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[var(--brand-accent)]"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to Shipments
@@ -71,7 +71,7 @@ export default function AdminShipmentDetailPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-lg font-bold text-[#05051e]">Shipment #: {sh.shipmentNo}</h1>
-            <span className="rounded-full border border-[#2cac66]/40 bg-[#2cac66]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#1c7c48]">
+            <span className="rounded-full border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[var(--brand-accent-dark)]">
               {sh.status}
             </span>
             <button
@@ -79,7 +79,7 @@ export default function AdminShipmentDetailPage() {
               onClick={() => setLocked((p) => !p)}
               className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] text-slate-600 hover:bg-slate-200 cursor-pointer"
             >
-              {locked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3 text-[#2cac66]" />}
+              {locked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3 text-[var(--brand-accent)]" />}
               {locked ? "Shipment is locked" : "Unlocked"}
             </button>
           </div>
@@ -105,7 +105,7 @@ export default function AdminShipmentDetailPage() {
                 }
                 setApproved(true);
               }}
-              className="rounded-full bg-[#2cac66] hover:bg-[#259658] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
             >
               Approve Payment
             </button>
@@ -120,7 +120,7 @@ export default function AdminShipmentDetailPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#05051e] hover:border-[#2cac66] cursor-pointer"
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
           >
             Commercial Invoice
           </button>
@@ -213,7 +213,7 @@ export default function AdminShipmentDetailPage() {
                   <td className="px-3 py-2.5 text-right">
                     <Link
                       href={`/admin/packages/${p.id}`}
-                      className="font-semibold text-[#2cac66] hover:underline"
+                      className="font-semibold text-[var(--brand-accent)] hover:underline"
                     >
                       View Package
                     </Link>
@@ -253,7 +253,7 @@ export default function AdminShipmentDetailPage() {
                       className="rounded p-1 hover:bg-slate-100 cursor-pointer"
                     >
                       {invExpanded ? (
-                        <ChevronDown className="h-3.5 w-3.5 text-[#2cac66]" />
+                        <ChevronDown className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
                       ) : (
                         <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
                       )}
@@ -267,7 +267,7 @@ export default function AdminShipmentDetailPage() {
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                         approved
-                          ? "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                          ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
                           : "border-red-200 bg-red-50 text-red-600"
                       }`}
                     >
@@ -278,7 +278,7 @@ export default function AdminShipmentDetailPage() {
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-semibold text-[#05051e] hover:border-[#2cac66] cursor-pointer"
+                      className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
                     >
                       Print Invoice
                     </button>
@@ -319,7 +319,7 @@ export default function AdminShipmentDetailPage() {
                 <li key={step} className="flex items-center gap-2.5">
                   <CheckCircle2
                     className={`h-4 w-4 shrink-0 ${
-                      done ? "text-[#2cac66]" : "text-slate-300"
+                      done ? "text-[var(--brand-accent)]" : "text-slate-300"
                     }`}
                   />
                   <span className={done ? "font-semibold text-[#05051e]" : "text-slate-400"}>
@@ -351,7 +351,7 @@ export default function AdminShipmentDetailPage() {
                 key={ph}
                 className="flex items-center gap-2 rounded-xl border border-slate-200 p-2.5"
               >
-                <FileText className="h-4 w-4 text-[#2cac66]" />
+                <FileText className="h-4 w-4 text-[var(--brand-accent)]" />
                 <span className="text-slate-700">{ph}</span>
               </div>
             ))}
@@ -369,7 +369,7 @@ export default function AdminShipmentDetailPage() {
                   ...prev,
                 ])
               }
-              className="rounded-full bg-[#2cac66] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+              className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
             >
               Add
             </button>

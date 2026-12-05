@@ -113,8 +113,8 @@ export default function AdminReportsPage() {
             onClick={() => setType(t.key)}
             className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
               activeType === t.key
-                ? "bg-[#2cac66] text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:border-[#2cac66]"
+                ? "bg-[var(--brand-accent)] text-white"
+                : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
             }`}
           >
             {t.label}
@@ -133,7 +133,7 @@ export default function AdminReportsPage() {
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">Select Suite *</label>
-              <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none">
+              <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none">
                 <option>INDORAAJJE HUB, Indonesia</option>
               </select>
             </div>
@@ -146,7 +146,7 @@ export default function AdminReportsPage() {
                 <select
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                 >
                   <option value="All">All</option>
                   {DESTINATION_RATES.map((d) => (
@@ -164,7 +164,7 @@ export default function AdminReportsPage() {
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
               />
             </div>
 
@@ -174,7 +174,7 @@ export default function AdminReportsPage() {
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
               />
             </div>
           </div>
@@ -187,7 +187,7 @@ export default function AdminReportsPage() {
             onClick={handleDownloadCsv}
             className={`inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition-colors ${
               ready
-                ? "bg-[#2cac66] text-white hover:bg-[#259658] cursor-pointer"
+                ? "bg-[var(--brand-accent)] text-white hover:bg-[var(--brand-accent-hover)] cursor-pointer"
                 : "cursor-not-allowed bg-slate-200 text-slate-500"
             }`}
           >

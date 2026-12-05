@@ -76,11 +76,11 @@ export default function CustomerShipmentsPage() {
               <button
                 type="button"
                 onClick={() => copyTrackingUrl(sh.id, sh.trackingCode)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 hover:border-[#2cac66] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700 hover:border-[var(--brand-accent)] cursor-pointer"
               >
                 {copiedId === sh.id ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#2cac66]" />
+                    <Check className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
                     Link Copied
                   </>
                 ) : (
@@ -92,7 +92,7 @@ export default function CustomerShipmentsPage() {
               </button>
               <Link
                 href={`/track/${sh.trackingCode}`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white"
               >
                 Track ({sh.trackingCode})
                 <ExternalLink className="h-3.5 w-3.5" />

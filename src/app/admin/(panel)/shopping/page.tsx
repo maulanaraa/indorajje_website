@@ -129,8 +129,8 @@ export default function AdminShoppingPage() {
           onClick={() => setTab("shopping")}
           className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
             tab === "shopping"
-              ? "bg-[#2cac66] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[#2cac66]"
+              ? "bg-[var(--brand-accent)] text-white"
+              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
           }`}
         >
           Shopping Request / All
@@ -140,8 +140,8 @@ export default function AdminShoppingPage() {
           onClick={() => setTab("pickup")}
           className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
             tab === "pickup"
-              ? "bg-[#2cac66] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[#2cac66]"
+              ? "bg-[var(--brand-accent)] text-white"
+              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
           }`}
         >
           Pickup Request / All
@@ -176,7 +176,7 @@ export default function AdminShoppingPage() {
                 ? rows.filter((r) => r.status === "QUOTATION CONFIRMED").length
                 : pickups.filter((p) => p.status === "CONFIRMED").length}
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2cac66]/10 text-[#2cac66]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]">
               <PackageCheck className="h-4 w-4" />
             </span>
           </div>
@@ -207,7 +207,7 @@ export default function AdminShoppingPage() {
             <select
               value={shoppingFilter}
               onChange={(e) => setShoppingFilter(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#2cac66] focus:outline-none"
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
             >
               <option value="ALL">Status: All</option>
               <option value="SHOPPING REQUESTED">Status: Requested</option>
@@ -230,7 +230,7 @@ export default function AdminShoppingPage() {
             <select
               value={pickupFilter}
               onChange={(e) => setPickupFilter(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#2cac66] focus:outline-none"
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
             >
               <option value="ALL">Status: All</option>
               <option value="REQUESTED">Status: Requested</option>
@@ -278,7 +278,7 @@ export default function AdminShoppingPage() {
                       <span
                         className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                           row.status === "QUOTATION CONFIRMED"
-                            ? "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                            ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
                             : "border-amber-200 bg-amber-50 text-amber-700"
                         }`}
                       >
@@ -306,7 +306,7 @@ export default function AdminShoppingPage() {
                           <button
                             type="button"
                             onClick={() => sendQuotation(row.id)}
-                            className="rounded-full bg-[#2cac66] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                            className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
                           >
                             Send
                           </button>
@@ -317,7 +317,7 @@ export default function AdminShoppingPage() {
                             <button
                               type="button"
                               onClick={() => setEditingId(row.id)}
-                              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-[#05051e] hover:border-[#2cac66] cursor-pointer"
+                              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
                             >
                               Quote
                             </button>
@@ -325,7 +325,7 @@ export default function AdminShoppingPage() {
                           <Link
                             href={`/admin/shopping/${row.id}`}
                             title="View Shopping Request"
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2cac66] hover:bg-[#259658] text-white"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white"
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </Link>
@@ -371,7 +371,7 @@ export default function AdminShoppingPage() {
                     <span
                       className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                         pr.status === "PICKED" || pr.status === "CONFIRMED"
-                          ? "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                          ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
                           : pr.status === "CANCELLED"
                           ? "border-red-200 bg-red-50 text-red-600"
                           : "border-amber-200 bg-amber-50 text-amber-700"
@@ -385,7 +385,7 @@ export default function AdminShoppingPage() {
                       type="button"
                       title="View Pickup Request"
                       onClick={() => setViewPickup(pr)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#2cac66] hover:bg-[#259658] text-white cursor-pointer"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white cursor-pointer"
                     >
                       <Eye className="h-3.5 w-3.5" />
                     </button>
@@ -455,7 +455,7 @@ export default function AdminShoppingPage() {
                   <button
                     type="button"
                     onClick={() => updatePickupStatus(viewPickup.id, "CONFIRMED")}
-                    className="rounded-full bg-[#2cac66] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                    className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                   >
                     Send Quotation / Confirm
                   </button>
@@ -465,7 +465,7 @@ export default function AdminShoppingPage() {
                 <button
                   type="button"
                   onClick={() => updatePickupStatus(viewPickup.id, "PICKED")}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#2cac66] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> Mark Picked
                 </button>

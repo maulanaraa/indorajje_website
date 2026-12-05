@@ -117,7 +117,7 @@ export default function CustomerInvoicesPage() {
                 <td className="py-3.5 text-right">
                   {inv.status === "UNPAID" && (
                     <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                      <label className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-medium text-slate-600 hover:border-[#2cac66] cursor-pointer">
+                      <label className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-medium text-slate-600 hover:border-[var(--brand-accent)] cursor-pointer">
                         {proofFiles[inv.id] ? proofFiles[inv.id].name : "Attach Proof (PDF)"}
                         <input
                           type="file"
@@ -130,7 +130,7 @@ export default function CustomerInvoicesPage() {
                         type="button"
                         disabled={payingId === inv.id}
                         onClick={() => markPaid(inv.id)}
-                        className="rounded-full bg-[#2cac66] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                        className="rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
                       >
                         {payingId === inv.id ? "Sending..." : "Confirm Payment"}
                       </button>

@@ -149,7 +149,7 @@ export default function AccountInformationPage() {
                   <button
                     type="button"
                     onClick={() => setEmailOtpSent(true)}
-                    className="rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                    className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                   >
                     Send Verification Code
                   </button>
@@ -161,11 +161,11 @@ export default function AccountInformationPage() {
                       value={emailOtp}
                       onChange={(e) => setEmailOtp(e.target.value)}
                       placeholder="Enter 6-digit code (e.g. 123456)"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                     />
                     <button
                       type="submit"
-                      className="shrink-0 rounded-full bg-[#2cac66] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                      className="shrink-0 rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
                     >
                       Verify
                     </button>
@@ -204,7 +204,7 @@ export default function AccountInformationPage() {
                   <button
                     type="button"
                     onClick={() => setPhoneOtpSent(true)}
-                    className="rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                    className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                   >
                     Send OTP via WhatsApp
                   </button>
@@ -216,11 +216,11 @@ export default function AccountInformationPage() {
                       value={phoneOtp}
                       onChange={(e) => setPhoneOtp(e.target.value)}
                       placeholder="Enter OTP (e.g. 123456)"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
                     />
                     <button
                       type="submit"
-                      className="shrink-0 rounded-full bg-[#2cac66] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                      className="shrink-0 rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
                     >
                       Verify
                     </button>
@@ -257,7 +257,7 @@ export default function AccountInformationPage() {
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -274,7 +274,7 @@ export default function AccountInformationPage() {
                 setEmail(e.target.value);
                 setEmailVerified(false);
               }}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -291,7 +291,7 @@ export default function AccountInformationPage() {
                 setPhone(e.target.value);
                 setPhoneVerified(false);
               }}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -303,7 +303,7 @@ export default function AccountInformationPage() {
               id="acc-country"
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             >
               {DESTINATION_RATES.map((d) => (
                 <option key={d.countryCode} value={d.countryCode}>
@@ -323,19 +323,19 @@ export default function AccountInformationPage() {
               required
               value={defaultAddress}
               onChange={(e) => setDefaultAddress(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[#2cac66] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <button
               type="submit"
-              className="rounded-full bg-[#2cac66] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
+              className="rounded-full bg-[var(--brand-accent)] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
             >
               Save Changes
             </button>
             {profileSaved && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2cac66]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-accent)]">
                 <CheckCircle2 className="h-4 w-4" />
                 Account information saved.
               </span>

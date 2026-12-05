@@ -29,7 +29,7 @@ export default function RatesPage() {
 
         <div className="relative z-10 mx-auto w-full max-w-4xl px-4 text-center sm:px-6">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium uppercase tracking-wider text-[#f9f9ff] backdrop-blur-md">
-            <PlaneTakeoff className="h-3.5 w-3.5 text-[#2cac66]" />
+            <PlaneTakeoff className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
             Shipping Rate Estimator
           </div>
           <h1 className="text-3xl font-medium tracking-tight sm:text-5xl">

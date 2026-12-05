@@ -12,7 +12,7 @@ interface ScrollRevealTextProps {
 /**
  * Exact 1:1 replica of Webflow's .reveal-text-white / .reveal-text-black:
  * Splits text character-by-character; as scroll progresses, characters reveal
- * from opacity 0.1 -> 1 with a brief #00FF51 / #00FF74 neon green color flash.
+ * from opacity 0.1 -> 1 with a brief var(--brand-accent-glow) / var(--brand-accent-glow) neon green color flash.
  */
 export default function ScrollRevealText({
   text,
@@ -72,7 +72,7 @@ export default function ScrollRevealText({
             return (
               <span
                 key={`${char}-${cIdx}`}
-                className={`inline-block transition-opacity duration-300 ${
+                className={`inline-block ${
                   isRevealed ? `opacity-100 ${animClass}` : "opacity-10"
                 }`}
               >

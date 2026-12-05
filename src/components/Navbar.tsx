@@ -137,7 +137,7 @@ export default function Navbar() {
                     onClick={() => setIsOpen(false)}
                     className="group relative inline-flex items-center text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-[#f9f9ff] w-fit transition-all duration-300"
                   >
-                    <span className="w-0 h-2.5 rounded-full bg-[#2cac66] opacity-0 transition-all duration-300 group-hover:w-2.5 group-hover:opacity-100 group-hover:mr-3" />
+                    <span className="w-0 h-2.5 rounded-full bg-[var(--brand-accent)] opacity-0 transition-all duration-300 group-hover:w-2.5 group-hover:opacity-100 group-hover:mr-3" />
                     <span className="transition-opacity duration-300 group-hover:opacity-40">
                       {item.label}
                     </span>
@@ -159,7 +159,7 @@ export default function Navbar() {
                     onClick={() => setIsOpen(false)}
                     className="group inline-flex items-center text-xl sm:text-2xl font-medium tracking-tight text-[#f9f9ff]/90 w-fit"
                   >
-                    <span className="w-0 h-2 rounded-full bg-[#2cac66] opacity-0 transition-all duration-300 group-hover:w-2 group-hover:opacity-100 group-hover:mr-2.5" />
+                    <span className="w-0 h-2 rounded-full bg-[var(--brand-accent)] opacity-0 transition-all duration-300 group-hover:w-2 group-hover:opacity-100 group-hover:mr-2.5" />
                     <span className="transition-opacity duration-300 group-hover:opacity-50">
                       {service.title}
                     </span>
@@ -177,28 +177,28 @@ export default function Navbar() {
                 <Link
                   href="/track"
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[#2cac66] transition-colors w-fit"
+                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[var(--brand-accent)] transition-colors w-fit"
                 >
                   Track Shipment <ArrowUpRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/rates"
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[#2cac66] transition-colors w-fit"
+                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[var(--brand-accent)] transition-colors w-fit"
                 >
                   Shipping Rates <ArrowUpRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/dashboard"
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[#2cac66] transition-colors w-fit"
+                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[var(--brand-accent)] transition-colors w-fit"
                 >
                   Customer Portal <ArrowUpRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/admin"
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[#2cac66] transition-colors w-fit"
+                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[var(--brand-accent)] transition-colors w-fit"
                 >
                   Admin Dashboard <ArrowUpRight className="w-4 h-4" />
                 </Link>
@@ -208,7 +208,7 @@ export default function Navbar() {
                 <Link
                   href="/contact"
                   onClick={() => setIsOpen(false)}
-                  className="button-primary rounded-full bg-[#2cac66] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base font-medium"
+                  className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base font-medium"
                 >
                   <span>Request a Quote</span>
                 </Link>

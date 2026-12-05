@@ -76,7 +76,7 @@ function ForgotPasswordInner() {
           </div>
         )}
         {success && (
-          <div className="rounded-2xl border border-[#2cac66]/30 bg-[#2cac66]/10 px-4 py-3 text-sm text-[#1b7a46]">
+          <div className="rounded-2xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-4 py-3 text-sm text-[var(--brand-accent-dark)]">
             {success}
           </div>
         )}
@@ -94,20 +94,20 @@ function ForgotPasswordInner() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+                className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[50px] rounded-full bg-[#2cac66] text-white text-sm font-semibold hover:bg-[#1e9053] transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[50px] rounded-full bg-[var(--brand-accent)] text-white text-sm font-semibold hover:bg-[var(--brand-accent-dark)] transition-colors cursor-pointer disabled:opacity-60"
             >
               {loading ? "Mengirim..." : "Kirim Link Reset"}
             </button>
             <button
               type="button"
               onClick={() => setMode("reset")}
-              className="w-full text-center text-xs font-medium text-slate-600 underline hover:text-[#2cac66] cursor-pointer"
+              className="w-full text-center text-xs font-medium text-slate-600 underline hover:text-[var(--brand-accent)] cursor-pointer"
             >
               Sudah punya token reset? Masukkan di sini
             </button>
@@ -125,7 +125,7 @@ function ForgotPasswordInner() {
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 placeholder="Token reset password"
-                className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+                className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
               />
             </div>
             <div className="space-y-2">
@@ -140,13 +140,13 @@ function ForgotPasswordInner() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+                className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[50px] rounded-full bg-[#2cac66] text-white text-sm font-semibold hover:bg-[#1e9053] transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[50px] rounded-full bg-[var(--brand-accent)] text-white text-sm font-semibold hover:bg-[var(--brand-accent-dark)] transition-colors cursor-pointer disabled:opacity-60"
             >
               {loading ? "Menyimpan..." : "Simpan Password Baru"}
             </button>

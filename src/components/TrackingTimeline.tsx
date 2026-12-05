@@ -97,7 +97,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
 
           <div className="text-left sm:text-right">
             <p className="text-xs uppercase tracking-wider text-slate-400">Est. Arrival</p>
-            <p className="mt-0.5 text-base font-semibold text-[#2cac66]">
+            <p className="mt-0.5 text-base font-semibold text-[var(--brand-accent)]">
               {data.estimatedDelivery}
             </p>
           </div>
@@ -114,7 +114,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${isHoldHere
                     ? "border-red-600 bg-red-50 text-red-600"
                     : done
-                      ? "border-[#2cac66] bg-[#2cac66] text-white"
+                      ? "border-[var(--brand-accent)] bg-[var(--brand-accent)] text-white"
                       : "border-slate-300 bg-white text-slate-400"
                     }`}
                 >
@@ -201,7 +201,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
               <li key={cp.id} className="relative">
                 <span
                   className={`absolute -left-[37px] flex h-7 w-7 items-center justify-center rounded-full border ${isLatest
-                    ? "border-[#2cac66] bg-[#2cac66] text-white"
+                    ? "border-[var(--brand-accent)] bg-[var(--brand-accent)] text-white"
                     : "border-slate-300 bg-white text-slate-500"
                     }`}
                 >
@@ -214,7 +214,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
                   </span>
                 </div>
                 <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-600">
-                  <MapPin className="h-3.5 w-3.5 text-[#2cac66]" />
+                  <MapPin className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
                   {cp.location}
                 </p>
               </li>

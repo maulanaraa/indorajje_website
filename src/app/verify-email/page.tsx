@@ -98,7 +98,7 @@ function VerifyEmailInner() {
           </div>
         )}
         {status === "success" && (
-          <div className="rounded-2xl border border-[#2cac66]/30 bg-[#2cac66]/10 px-4 py-3 text-sm font-medium text-[#1b7a46]">
+          <div className="rounded-2xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-4 py-3 text-sm font-medium text-[var(--brand-accent-dark)]">
             {message} Mengalihkan ke portal...
           </div>
         )}
@@ -120,13 +120,13 @@ function VerifyEmailInner() {
               value={token}
               onChange={(e) => setToken(e.target.value)}
               placeholder="Tempel token dari email verifikasi"
-              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={status === "verifying"}
-            className="w-full min-h-[50px] rounded-full bg-[#2cac66] text-white text-sm font-semibold hover:bg-[#1e9053] transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full min-h-[50px] rounded-full bg-[var(--brand-accent)] text-white text-sm font-semibold hover:bg-[var(--brand-accent-dark)] transition-colors cursor-pointer disabled:opacity-60"
           >
             Verifikasi Email
           </button>
@@ -141,7 +141,7 @@ function VerifyEmailInner() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="flex-1 h-[44px] px-3.5 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[#2cac66] focus:outline-none"
+              className="flex-1 h-[44px] px-3.5 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
             />
             <button
               type="submit"
@@ -150,11 +150,11 @@ function VerifyEmailInner() {
               Kirim Ulang
             </button>
           </div>
-          {resendMsg && <p className="text-xs text-[#1b7a46]">{resendMsg}</p>}
+          {resendMsg && <p className="text-xs text-[var(--brand-accent-dark)]">{resendMsg}</p>}
         </form>
 
         <p className="text-center text-xs text-slate-500">
-          <Link href="/login" className="underline hover:text-[#2cac66]">
+          <Link href="/login" className="underline hover:text-[var(--brand-accent)]">
             Kembali ke halaman login
           </Link>
         </p>

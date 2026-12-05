@@ -20,7 +20,7 @@ export default async function PolicyPage({
       <Navbar />
       <main className="flex-1 pt-32 pb-24">
         <div className="max-w-3xl mx-auto px-6 md:px-12">
-          <span className="block text-sm uppercase tracking-widest text-[#2cac66] font-semibold mb-3">
+          <span className="block text-sm uppercase tracking-widest text-[var(--brand-accent)] font-semibold mb-3">
             Legal
           </span>
           <h1 className="text-3xl sm:text-5xl font-medium tracking-tight mb-8">
@@ -39,7 +39,7 @@ export default async function PolicyPage({
               team at{" "}
               <a
                 href="mailto:info@indoraajje.id"
-                className="text-[#2cac66] hover:underline"
+                className="text-[var(--brand-accent)] hover:underline"
               >
                 info@indoraajje.id
               </a>

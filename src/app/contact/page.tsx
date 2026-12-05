@@ -14,7 +14,7 @@ export default function ContactPage() {
       <main className="flex-1 pt-32 pb-24">
         <div className="max-w-[1440px] mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12">
           <div className="lg:col-span-5">
-            <span className="block text-sm uppercase tracking-widest text-[#2cac66] font-semibold mb-4">
+            <span className="block text-sm uppercase tracking-widest text-[var(--brand-accent)] font-semibold mb-4">
               Contact &amp; Quotes
             </span>
             <h1 className="text-[2.5rem] sm:text-[3.5rem] font-medium leading-[108%] tracking-[-0.02em] mb-6">
@@ -32,7 +32,7 @@ export default function ContactPage() {
                 </span>
                 <a
                   href="tel:+6281110003339"
-                  className="hover:text-[#2cac66] transition-colors"
+                  className="hover:text-[var(--brand-accent)] transition-colors"
                 >
                   +62 811 1000 3339
                 </a>
@@ -43,7 +43,7 @@ export default function ContactPage() {
                 </span>
                 <a
                   href="mailto:info@indoraajje.id"
-                  className="hover:text-[#2cac66] transition-colors"
+                  className="hover:text-[var(--brand-accent)] transition-colors"
                 >
                   info@indoraajje.id
                 </a>
@@ -55,7 +55,7 @@ export default function ContactPage() {
             <div className="rounded-2xl glass-surface p-8 md:p-10">
               {submitted ? (
                 <div className="py-12 text-center">
-                  <div className="w-14 h-14 rounded-full bg-[#2cac66]/20 text-[#2cac66] flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+                  <div className="w-14 h-14 rounded-full bg-[var(--brand-accent)]/20 text-[var(--brand-accent)] flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
                     ✓
                   </div>
                   <h2 className="text-2xl font-medium mb-2">
@@ -68,7 +68,7 @@ export default function ContactPage() {
                   <button
                     type="button"
                     onClick={() => setSubmitted(false)}
-                    className="rounded-full bg-[#2cac66] hover:bg-[#259658] text-white px-6 py-2.5 text-sm font-medium cursor-pointer"
+                    className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white px-6 py-2.5 text-sm font-medium cursor-pointer"
                   >
                     Submit Another Request
                   </button>
@@ -89,7 +89,7 @@ export default function ContactPage() {
                       type="text"
                       required
                       placeholder="Jane Doe"
-                      className="w-full rounded-xl bg-white/5 border border-white/20 px-4 py-3 text-white placeholder:text-white/35 focus:outline-none focus:border-[#2cac66]"
+                      className="w-full rounded-xl bg-white/5 border border-white/20 px-4 py-3 text-white placeholder:text-white/35 focus:outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
                   <div>
@@ -100,7 +100,7 @@ export default function ContactPage() {
                       type="tel"
                       required
                       placeholder="+62 812 3456 7890"
-                      className="w-full rounded-xl bg-white/5 border border-white/20 px-4 py-3 text-white placeholder:text-white/35 focus:outline-none focus:border-[#2cac66]"
+                      className="w-full rounded-xl bg-white/5 border border-white/20 px-4 py-3 text-white placeholder:text-white/35 focus:outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
                   <div>
@@ -111,14 +111,14 @@ export default function ContactPage() {
                       type="email"
                       required
                       placeholder="jane@company.com"
-                      className="w-full rounded-xl bg-white/5 border border-white/20 px-4 py-3 text-white placeholder:text-white/35 focus:outline-none focus:border-[#2cac66]"
+                      className="w-full rounded-xl bg-white/5 border border-white/20 px-4 py-3 text-white placeholder:text-white/35 focus:outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
                   <div>
                     <label className="block text-xs uppercase tracking-wider text-white/60 mb-2">
                       Service Needed
                     </label>
-                    <select className="w-full rounded-xl bg-[#070730] border border-white/20 px-4 py-3 text-white focus:outline-none focus:border-[#2cac66]">
+                    <select className="w-full rounded-xl bg-[#070730] border border-white/20 px-4 py-3 text-white focus:outline-none focus:border-[var(--brand-accent)]">
                       {SERVICES.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.title}
@@ -134,13 +134,13 @@ export default function ContactPage() {
                       rows={4}
                       required
                       placeholder="Item links, origin, destination, estimated weight..."
-                      className="w-full rounded-xl bg-white/5 border border-white/20 px-4 py-3 text-white placeholder:text-white/35 focus:outline-none focus:border-[#2cac66]"
+                      className="w-full rounded-xl bg-white/5 border border-white/20 px-4 py-3 text-white placeholder:text-white/35 focus:outline-none focus:border-[var(--brand-accent)]"
                     />
                   </div>
                   <div className="sm:col-span-2 pt-2">
                     <button
                       type="submit"
-                      className="w-full sm:w-auto rounded-full bg-[#2cac66] hover:bg-[#259658] text-[#f9f9ff] px-8 py-3.5 text-base font-medium transition-colors cursor-pointer"
+                      className="w-full sm:w-auto rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-[#f9f9ff] px-8 py-3.5 text-base font-medium transition-colors cursor-pointer"
                     >
                       Submit Quote Request
                     </button>

@@ -234,8 +234,8 @@ export default function AdminShipmentsPage() {
           onClick={() => setTab("shipments")}
           className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
             tab === "shipments"
-              ? "bg-[#2cac66] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[#2cac66]"
+              ? "bg-[var(--brand-accent)] text-white"
+              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
           }`}
         >
           Shipments / All
@@ -245,8 +245,8 @@ export default function AdminShipmentsPage() {
           onClick={() => setTab("export")}
           className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
             tab === "export"
-              ? "bg-[#2cac66] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[#2cac66]"
+              ? "bg-[var(--brand-accent)] text-white"
+              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
           }`}
         >
           Shipment / Export
@@ -275,7 +275,7 @@ export default function AdminShipmentsPage() {
                 <span className="tabular-nums text-2xl font-bold text-[#05051e]">
                   {shipments.filter((s) => s.status === "READY TO SHIP").length}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2cac66]/10 text-[#2cac66]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]">
                   <PackageCheck className="h-4 w-4" />
                 </span>
               </div>
@@ -296,7 +296,7 @@ export default function AdminShipmentsPage() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#05051e] p-4 text-white shadow-sm transition-colors hover:bg-[#2cac66] cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#05051e] p-4 text-white shadow-sm transition-colors hover:bg-[var(--brand-accent)] cursor-pointer"
             >
               <Plus className="h-5 w-5" />
               <span className="text-sm font-bold">Create Shipment</span>
@@ -310,7 +310,7 @@ export default function AdminShipmentsPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#2cac66] focus:outline-none"
+                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
               >
                 <option value="ALL">Status: All</option>
                 <option value="SHIP REQUEST">Status: Ship Request</option>
@@ -336,9 +336,9 @@ export default function AdminShipmentsPage() {
             <button
               type="button"
               onClick={handleDownloadUnshippedReport}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-[#05051e] hover:border-[#2cac66] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
             >
-              <Download className="h-3.5 w-3.5 text-[#2cac66]" />
+              <Download className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
               Ship Requested Report
             </button>
           </div>
@@ -374,7 +374,7 @@ export default function AdminShipmentsPage() {
                               className="rounded p-1 hover:bg-slate-200 cursor-pointer"
                             >
                               {isExpanded ? (
-                                <ChevronDown className="h-4 w-4 text-[#2cac66]" />
+                                <ChevronDown className="h-4 w-4 text-[var(--brand-accent)]" />
                               ) : (
                                 <ChevronRight className="h-4 w-4" />
                               )}
@@ -396,7 +396,7 @@ export default function AdminShipmentsPage() {
                             <span
                               className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                                 sh.status === "SHIPPED"
-                                  ? "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                                  ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
                                   : "border-sky-200 bg-sky-50 text-sky-700"
                               }`}
                             >
@@ -408,7 +408,7 @@ export default function AdminShipmentsPage() {
                             <span
                               className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                                 sh.payment === "PAID"
-                                  ? "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                                  ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
                                   : "border-red-200 bg-red-50 text-red-600"
                               }`}
                             >
@@ -421,7 +421,7 @@ export default function AdminShipmentsPage() {
                                 <button
                                   type="button"
                                   onClick={() => setGooritaModal(sh)}
-                                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#05051e] hover:border-[#2cac66] cursor-pointer"
+                                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
                                 >
                                   Update
                                 </button>
@@ -430,7 +430,7 @@ export default function AdminShipmentsPage() {
                                 <button
                                   type="button"
                                   onClick={() => dispatchShipment(sh.id)}
-                                  className="rounded-full bg-[#2cac66] hover:bg-[#259658] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                                  className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
                                 >
                                   Dispatch
                                 </button>
@@ -447,7 +447,7 @@ export default function AdminShipmentsPage() {
                               <Link
                                 href={`/admin/shipments/${sh.id}`}
                                 title="View Shipment"
-                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2cac66] hover:bg-[#259658] text-white"
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white"
                               >
                                 <Eye className="h-3.5 w-3.5" />
                               </Link>
@@ -481,7 +481,7 @@ export default function AdminShipmentsPage() {
                                     </span>
                                     <Link
                                       href={`/admin/packages/${p.id}`}
-                                      className="font-semibold text-[#2cac66] hover:underline"
+                                      className="font-semibold text-[var(--brand-accent)] hover:underline"
                                     >
                                       View Package
                                     </Link>
@@ -510,7 +510,7 @@ export default function AdminShipmentsPage() {
                 type="date"
                 value={exportDateFilter}
                 onChange={(e) => setExportDateFilter(e.target.value)}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 focus:border-[#2cac66] focus:outline-none"
+                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
               />
               {exportDateFilter && (
                 <button
@@ -525,7 +525,7 @@ export default function AdminShipmentsPage() {
             <button
               type="button"
               onClick={() => setCreateExportOpen(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#2cac66] hover:bg-[#259658] px-4 text-xs font-semibold text-white cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               Create Export
@@ -563,7 +563,7 @@ export default function AdminShipmentsPage() {
                         type="button"
                         title="View Export Boxes"
                         onClick={() => setViewExport(ex)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#2cac66] hover:bg-[#259658] text-white cursor-pointer"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white cursor-pointer"
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </button>
@@ -600,7 +600,7 @@ export default function AdminShipmentsPage() {
                   type="text"
                   value={checkpointNote}
                   onChange={(e) => setCheckpointNote(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
@@ -614,7 +614,7 @@ export default function AdminShipmentsPage() {
                 <button
                   type="button"
                   onClick={() => setGooritaModal(null)}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#2cac66] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Save Checkpoint
@@ -697,7 +697,7 @@ export default function AdminShipmentsPage() {
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-[#2cac66] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
               >
                 Create Shipment
               </button>
@@ -743,7 +743,7 @@ export default function AdminShipmentsPage() {
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-[#2cac66] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
               >
                 Generate Export
               </button>
@@ -778,7 +778,7 @@ export default function AdminShipmentsPage() {
               <button
                 type="button"
                 onClick={handleDownloadUnshippedReport}
-                className="inline-flex items-center gap-1 rounded-full bg-[#2cac66] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" /> Export Manifest
               </button>
@@ -806,9 +806,9 @@ export default function AdminShipmentsPage() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 font-bold text-[#05051e]">
-                      <Box className="h-4 w-4 text-[#2cac66]" /> {bx.label}
+                      <Box className="h-4 w-4 text-[var(--brand-accent)]" /> {bx.label}
                     </span>
-                    <span className="rounded-full bg-[#2cac66]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1c7c48]">
+                    <span className="rounded-full bg-[var(--brand-accent)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-accent-dark)]">
                       {bx.shipmentCount} shipments
                     </span>
                   </div>

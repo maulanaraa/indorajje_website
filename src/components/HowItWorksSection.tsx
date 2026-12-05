@@ -87,7 +87,7 @@ export default function HowItWorksSection() {
           <span className="block text-sm md:text-base font-normal tracking-[-0.02em] text-[#05051e]/70 mb-2">
             How It Works
           </span>
-          <h2 className="text-[1.75rem] sm:text-[2.25rem] md:text-[2.625rem] font-semibold leading-[112%] tracking-[-0.02em]">
+          <h2 className="text-[1.75rem] sm:text-[2.25rem] md:text-[2.625rem] font-medium leading-[112%] tracking-[-0.02em]">
             Shop in Indonesia,
             <br />
             Delivered Worldwide
@@ -102,7 +102,7 @@ export default function HowItWorksSection() {
               item.variant === "dark"
                 ? "bg-[#05051e] text-[#f9f9ff]"
                 : item.variant === "green"
-                ? "bg-[#2cac66] text-[#f9f9ff]"
+                ? "bg-[var(--brand-accent)] text-[#f9f9ff]"
                 : "bg-[#f9f9ff] text-[#05051e] border border-[#05051e]/10";
 
             return (
@@ -145,10 +145,10 @@ export default function HowItWorksSection() {
                     <div className="absolute inset-0 bg-gradient-to-br from-[#071a2b] via-[#05051e] to-[#0b2a1c]" />
 
                     <div className="relative z-10 flex items-center justify-between pr-3">
-                      <span className="text-xs text-[#2cac66] font-semibold uppercase tracking-wider">
+                      <span className="text-xs text-[var(--brand-accent)] font-semibold uppercase tracking-wider">
                         {item.step}
                       </span>
-                      <Icon className="w-5 h-5 text-[#2cac66]" />
+                      <Icon className="w-5 h-5 text-[var(--brand-accent)]" />
                     </div>
 
                     <div className="relative z-10 flex flex-col gap-3 pr-3">

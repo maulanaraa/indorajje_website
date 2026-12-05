@@ -25,13 +25,13 @@ export default function Footer() {
                 href="https://wa.me/6281110003339"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#f9f9ff]/60 underline underline-offset-4 hover:text-[#2cac66] hover:opacity-100 transition-all duration-300 w-fit"
+                className="text-[#f9f9ff]/60 underline underline-offset-4 hover:text-[var(--brand-accent)] hover:opacity-100 transition-all duration-300 w-fit"
               >
                 +62 811 1000 3339
               </a>
               <a
                 href="mailto:info@indoraajje.id"
-                className="text-[#f9f9ff]/60 underline underline-offset-4 hover:text-[#2cac66] hover:opacity-100 transition-all duration-300 w-fit"
+                className="text-[#f9f9ff]/60 underline underline-offset-4 hover:text-[var(--brand-accent)] hover:opacity-100 transition-all duration-300 w-fit"
               >
                 info@indoraajje.id
               </a>
@@ -53,7 +53,7 @@ export default function Footer() {
                   <li key={service.id}>
                     <Link
                       href={service.slug}
-                      className="hover:text-[#2cac66] transition-all duration-300"
+                      className="hover:text-[var(--brand-accent)] transition-all duration-300"
                     >
                       {service.title}
                     </Link>
@@ -72,7 +72,7 @@ export default function Footer() {
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="hover:text-[#2cac66] transition-all duration-300"
+                      className="hover:text-[var(--brand-accent)] transition-all duration-300"
                     >
                       {item.label}
                     </Link>
@@ -92,7 +92,7 @@ export default function Footer() {
                     href="https://wa.me/6281110003339"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[#2cac66] transition-all duration-300"
+                    className="hover:text-[var(--brand-accent)] transition-all duration-300"
                   >
                     WhatsApp
                   </a>
@@ -100,7 +100,7 @@ export default function Footer() {
                 <li>
                   <Link
                     href="/dashboard"
-                    className="hover:text-[#2cac66] transition-all duration-300"
+                    className="hover:text-[var(--brand-accent)] transition-all duration-300"
                   >
                     Customer Portal
                   </Link>
@@ -108,7 +108,7 @@ export default function Footer() {
                 <li>
                   <Link
                     href="/login"
-                    className="hover:text-[#2cac66] transition-all duration-300"
+                    className="hover:text-[var(--brand-accent)] transition-all duration-300"
                   >
                     Login / Sign Up
                   </Link>
@@ -124,19 +124,19 @@ export default function Footer() {
           <div className="flex items-center gap-6">
             <Link
               href="/policy/terms-conditions-of-service"
-              className="text-[#f9f9ff]/60 hover:text-[#2cac66] transition-all duration-300"
+              className="text-[#f9f9ff]/60 hover:text-[var(--brand-accent)] transition-all duration-300"
             >
               TERMS
             </Link>
             <Link
               href="/policy/privacy-policy"
-              className="text-[#f9f9ff]/60 hover:text-[#2cac66] transition-all duration-300"
+              className="text-[#f9f9ff]/60 hover:text-[var(--brand-accent)] transition-all duration-300"
             >
               PRIVACY
             </Link>
             <Link
               href="/policy/cookies-policy"
-              className="text-[#f9f9ff]/60 hover:text-[#2cac66] transition-all duration-300"
+              className="text-[#f9f9ff]/60 hover:text-[var(--brand-accent)] transition-all duration-300"
             >
               COOKIES
             </Link>

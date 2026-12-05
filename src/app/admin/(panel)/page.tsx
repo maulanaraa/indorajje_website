@@ -25,8 +25,8 @@ const METRIC_CARDS = [
     label: "Customers",
     group: "Total",
     value: 428,
-    colorHex: "#2cac66",
-    softBg: "bg-[#2cac66]/10",
+    colorHex: "var(--brand-accent)",
+    softBg: "bg-[var(--brand-accent)]/10",
     href: "/admin/customers",
     icon: Users,
   },
@@ -79,8 +79,8 @@ const METRIC_CARDS = [
     label: "Ready to Ship",
     group: "Shipment",
     value: 11,
-    colorHex: "#2cac66",
-    softBg: "bg-[#2cac66]/10",
+    colorHex: "var(--brand-accent)",
+    softBg: "bg-[var(--brand-accent)]/10",
     href: "/admin/shipments",
     icon: PackageCheck,
   },
@@ -115,8 +115,8 @@ const METRIC_CARDS = [
     label: "Quotation Confirm",
     group: "Assist Purchase",
     value: 3,
-    colorHex: "#2cac66",
-    softBg: "bg-[#2cac66]/10",
+    colorHex: "var(--brand-accent)",
+    softBg: "bg-[var(--brand-accent)]/10",
     href: "/admin/shopping",
     icon: PackageCheck,
   },
@@ -191,7 +191,7 @@ export default function AdminDashboardPage() {
             <Link
               key={`${card.group}-${card.label}`}
               href={card.href}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-[#2cac66]"
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-[var(--brand-accent)]"
             >
               <div className="flex items-start justify-between">
                 <span
@@ -211,7 +211,7 @@ export default function AdminDashboardPage() {
                   <p className="text-[11px] text-slate-500">{card.group}</p>
                 </div>
 
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors group-hover:text-[#2cac66]">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors group-hover:text-[var(--brand-accent)]">
                   View <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -231,7 +231,7 @@ export default function AdminDashboardPage() {
           series={[
             {
               name: "Shipped",
-              color: "#2cac66",
+              color: "var(--brand-accent)",
               data: [42, 55, 68, 61, 74, 83, 91, 102, 95, 114, 128, 136],
             },
             {
@@ -251,7 +251,7 @@ export default function AdminDashboardPage() {
           series={[
             {
               name: "Shipped",
-              color: "#2cac66",
+              color: "var(--brand-accent)",
               data: [12, 16, 19, 15, 22, 24, 26, 29, 27, 31, 33, 35],
             },
             {

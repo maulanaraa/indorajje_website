@@ -52,7 +52,7 @@ interface PieceInput {
 }
 
 const STATUS_PILL: Record<ExtendedPackageStatus, string> = {
-  "READY TO SEND": "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]",
+  "READY TO SEND": "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]",
   "SHIP REQUESTED": "border-sky-200 bg-sky-50 text-sky-700",
   SHIPPED: "border-slate-200 bg-slate-100 text-slate-700",
   "ACTION REQUIRED": "border-red-200 bg-red-50 text-red-700",
@@ -260,8 +260,8 @@ export default function AdminPackagesPage() {
   return (
     <div className="space-y-5">
       {toastMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#2cac66]/30 bg-[#2cac66]/10 px-4 py-2.5 text-xs font-semibold text-[#1c7c48]">
-          <CheckCircle2 className="h-4 w-4 text-[#2cac66]" />
+        <div className="flex items-center gap-2 rounded-xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-4 py-2.5 text-xs font-semibold text-[var(--brand-accent-dark)]">
+          <CheckCircle2 className="h-4 w-4 text-[var(--brand-accent)]" />
           <span>{toastMsg}</span>
         </div>
       )}
@@ -273,8 +273,8 @@ export default function AdminPackagesPage() {
           onClick={() => setTab("packages")}
           className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
             tab === "packages"
-              ? "bg-[#2cac66] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[#2cac66]"
+              ? "bg-[var(--brand-accent)] text-white"
+              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
           }`}
         >
           Packages / All
@@ -284,8 +284,8 @@ export default function AdminPackagesPage() {
           onClick={() => setTab("pre_arrivals")}
           className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
             tab === "pre_arrivals"
-              ? "bg-[#2cac66] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[#2cac66]"
+              ? "bg-[var(--brand-accent)] text-white"
+              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
           }`}
         >
           Pre Arrivals / All
@@ -299,7 +299,7 @@ export default function AdminPackagesPage() {
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#05051e] p-5 text-white shadow-sm transition-colors hover:bg-[#2cac66] cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#05051e] p-5 text-white shadow-sm transition-colors hover:bg-[var(--brand-accent)] cursor-pointer"
             >
               <Plus className="h-6 w-6" />
               <span className="text-sm font-bold">Register Package</span>
@@ -332,14 +332,14 @@ export default function AdminPackagesPage() {
             <button
               type="button"
               onClick={() => setTab("pre_arrivals")}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-[#2cac66] transition-colors cursor-pointer"
+              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-[var(--brand-accent)] transition-colors cursor-pointer"
             >
               <p className="text-xs font-medium text-slate-500">Pre Arrivals</p>
               <div className="mt-3 flex w-full items-end justify-between">
                 <span className="tabular-nums text-2xl font-bold text-[#05051e]">
                   {preArrivals.filter((p) => p.status === "PENDING").length}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2cac66]/10 text-[#2cac66]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]">
                   <Truck className="h-4 w-4" />
                 </span>
               </div>
@@ -352,7 +352,7 @@ export default function AdminPackagesPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#2cac66] focus:outline-none"
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
             >
               <option value="ALL">Status: All</option>
               <option value="DRAFT">Status: Draft</option>
@@ -412,7 +412,7 @@ export default function AdminPackagesPage() {
                               }
                               showToast("Tracking number copied");
                             }}
-                            className="text-slate-400 hover:text-[#2cac66] cursor-pointer"
+                            className="text-slate-400 hover:text-[var(--brand-accent)] cursor-pointer"
                           >
                             <Copy className="h-3.5 w-3.5" />
                           </button>
@@ -436,7 +436,7 @@ export default function AdminPackagesPage() {
                           <Link
                             href={`/admin/packages/${pkg.id}`}
                             title="View Package"
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2cac66] hover:bg-[#259658] text-white"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white"
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </Link>
@@ -454,7 +454,7 @@ export default function AdminPackagesPage() {
                             onClick={() =>
                               setMenuOpenId((prev) => (prev === pkg.id ? null : pkg.id))
                             }
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-[#2cac66] cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)] cursor-pointer"
                           >
                             <MoreVertical className="h-3.5 w-3.5" />
                           </button>
@@ -486,7 +486,7 @@ export default function AdminPackagesPage() {
                                   setMenuOpenId(null);
                                   showToast(`Invoice verified for ${pkg.packageNo}.`);
                                 }}
-                                className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-[#1c7c48] hover:bg-emerald-50 cursor-pointer"
+                                className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-[var(--brand-accent-dark)] hover:bg-emerald-50 cursor-pointer"
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                                 Verify Invoice
@@ -536,7 +536,7 @@ export default function AdminPackagesPage() {
             <select
               value={paStatusFilter}
               onChange={(e) => setPaStatusFilter(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[#2cac66] focus:outline-none"
+              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
             >
               <option value="ALL">Status: All</option>
               <option value="PENDING">Status: Pending</option>
@@ -589,7 +589,7 @@ export default function AdminPackagesPage() {
                         <span
                           className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                             pa.status === "RECEIVED"
-                              ? "border-[#2cac66]/40 bg-[#2cac66]/10 text-[#1c7c48]"
+                              ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
                               : "border-amber-200 bg-amber-50 text-amber-700"
                           }`}
                         >
@@ -601,7 +601,7 @@ export default function AdminPackagesPage() {
                           type="button"
                           title="View & Receive"
                           onClick={() => setReceiveTarget(pa)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#2cac66] hover:bg-[#259658] text-white cursor-pointer"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white cursor-pointer"
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </button>
@@ -640,7 +640,7 @@ export default function AdminPackagesPage() {
                   <select
                     value={customerId}
                     onChange={(e) => setCustomerId(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   >
                     {ADMIN_CUSTOMERS.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -654,7 +654,7 @@ export default function AdminPackagesPage() {
                   <select
                     value={rack}
                     onChange={(e) => setRack(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   >
                     {ADMIN_RACKS.map((r) => (
                       <option key={r.id} value={r.label}>
@@ -676,7 +676,7 @@ export default function AdminPackagesPage() {
                     value={refTracking}
                     onChange={(e) => setRefTracking(e.target.value)}
                     placeholder="Vendor tracking no. e.g. Shopee / JNE"
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -687,7 +687,7 @@ export default function AdminPackagesPage() {
                     <button
                       type="button"
                       onClick={() => setAddingVendor((prev) => !prev)}
-                      className="text-[11px] font-semibold text-[#2cac66] hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-[var(--brand-accent)] hover:underline cursor-pointer"
                     >
                       + Add new supplier
                     </button>
@@ -699,12 +699,12 @@ export default function AdminPackagesPage() {
                         value={newVendorName}
                         onChange={(e) => setNewVendorName(e.target.value)}
                         placeholder="Supplier name..."
-                        className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-[#2cac66] focus:outline-none"
+                        className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={handleAddVendor}
-                        className="rounded-xl bg-[#2cac66] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                        className="rounded-xl bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                       >
                         Add
                       </button>
@@ -713,7 +713,7 @@ export default function AdminPackagesPage() {
                     <select
                       value={vendor}
                       onChange={(e) => setVendor(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                     >
                       {vendors.map((v) => (
                         <option key={v} value={v}>
@@ -734,7 +734,7 @@ export default function AdminPackagesPage() {
                   <button
                     type="button"
                     onClick={addPieceRow}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2cac66] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-accent)] hover:underline cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add New Piece
                   </button>
@@ -811,7 +811,7 @@ export default function AdminPackagesPage() {
                     type="checkbox"
                     checked={allowCustomerItems}
                     onChange={(e) => setAllowCustomerItems(e.target.checked)}
-                    className="h-4 w-4 accent-[#2cac66]"
+                    className="h-4 w-4 accent-[var(--brand-accent)]"
                   />
                   Allow customer to add items?
                 </label>
@@ -820,7 +820,7 @@ export default function AdminPackagesPage() {
                     type="checkbox"
                     checked={invoiceReceived}
                     onChange={(e) => setInvoiceReceived(e.target.checked)}
-                    className="h-4 w-4 accent-[#2cac66]"
+                    className="h-4 w-4 accent-[var(--brand-accent)]"
                   />
                   Shop Invoice Received?
                 </label>
@@ -833,7 +833,7 @@ export default function AdminPackagesPage() {
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
                   placeholder="Optional warehouse notes..."
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#2cac66] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
 
@@ -847,7 +847,7 @@ export default function AdminPackagesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-full bg-[#2cac66] hover:bg-[#259658] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   Register
                 </button>
@@ -907,7 +907,7 @@ export default function AdminPackagesPage() {
                 <button
                   type="button"
                   onClick={() => handleReceivePreArrival(receiveTarget)}
-                  className="rounded-full bg-[#2cac66] hover:bg-[#259658] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   Receive Package
                 </button>
