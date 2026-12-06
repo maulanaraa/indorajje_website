@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Fragment, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
-import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { apiFetch, hasAuthToken, getStoredAuth, API_BASE_URL } from "@/lib/api-client";
 import {
   ADMIN_CUSTOMERS,
   ADMIN_PACKAGES,
@@ -265,19 +265,64 @@ export default function AdminShipmentsPage() {
     setCreateExportOpen(false);
   }
 
-  function handleDownloadBatchManifest(batch: ExportBatchRow) {
-    const header = "Serial,MAWB,Date,Box,Dimensions,VolWeightKg,MassWeightKg,Shipments\n";
-    const body = batch.boxes
-      .map(
-        (b) =>
-          `"${batch.serial}","${batch.mawb}","${batch.date}","${b.label}","${b.dimensions}",${b.volWeightKg},${b.massWeightKg},${b.shipmentCount}`
+  async function handleDownloadBatchManifest(batch: ExportBatchRow) {
+    const filename = `redbox-manifest-${batch.serial.replace(/[^a-zA-Z0-9_-]+/g, "-")}.csv`;
+    if (hasAuthToken()) {
+      try {
+        const { accessToken } = getStoredAuth();
+        const res = await fetch(`${API_BASE_URL}/admin/exports/manifest`, {
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+        });
+        if (res.ok) {
+          const text = await res.text();
+          const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = filename;
+          link.click();
+          URL.revokeObjectURL(url);
+          return;
+        }
+      } catch {
+        // Fallback to local Redbox-formatted CSV below
+      }
+    }
+
+    const header =
+      "reference_no,medium,content,quantity,amount,currency_id,length,width,height,weight,partner,receiver_identifier,receiver_type,receiver_full_name,receiver_contact_country_code,receiver_contact_number,receiver_location,receiver_address_name,receiver_postal_code\n";
+    const body = shipments
+      .map((s) =>
+        [
+          s.trackingNo || s.shipmentNo,
+          "Air",
+          "GENERAL GOODS",
+          s.packagesCount || 1,
+          "0.00",
+          "Usd",
+          "0",
+          "0",
+          "0",
+          "1",
+          s.courier === "REDBOX" ? "Redbox Indonesia" : s.courier,
+          s.suiteNo,
+          "Individual",
+          s.customerName,
+          "mv",
+          "",
+          s.toCountry,
+          s.toCountry,
+          "",
+        ]
+          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+          .join(",")
       )
       .join("\n");
     const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `manifest-${batch.serial.replace(/[^a-zA-Z0-9_-]+/g, "-")}.csv`;
+    link.download = filename;
     link.click();
     URL.revokeObjectURL(url);
   }
