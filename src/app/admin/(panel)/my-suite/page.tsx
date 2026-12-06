@@ -189,7 +189,10 @@ export default function AdminMySuitePage() {
   const [newUserName, setNewUserName] = useState("");
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserPhone, setNewUserPhone] = useState("");
+  const [newUserPassword, setNewUserPassword] = useState("");
   const [newUserRole, setNewUserRole] = useState<SuiteUser["role"]>("ADMIN");
+  const [userError, setUserError] = useState<string | null>(null);
+  const [userSubmitting, setUserSubmitting] = useState(false);
   const [tariffQuery, setTariffQuery] = useState("");
   const [tariffCourier, setTariffCourier] = useState("REDBOX");
   const [expandedTariffs, setExpandedTariffs] = useState<Record<string, boolean>>({});
@@ -614,63 +617,60 @@ export default function AdminMySuitePage() {
 
   async function handleAddUser(e: FormEvent) {
     e.preventDefault();
-    if (!newUserName.trim() || !newUserEmail.trim()) return;
-    if (hasAuthToken()) {
-      const { user } = getStoredAuth();
-      if (user?.role === "SUPER_ADMIN") {
-        try {
-          const res = await apiFetch<{
-            user: { id: string; name: string; email: string; phone?: string; role: string };
-          }>("/admin/users", {
-            method: "POST",
-            body: JSON.stringify({
-              name: newUserName.trim(),
-              email: newUserEmail.trim(),
-              phone: newUserPhone.trim(),
-              password: "ChangeMeAdmin123!",
-              role: newUserRole,
-            }),
-          });
-          if (res.user) {
-            setUsers((prev) => [
-              ...prev,
-              {
-                id: res.user.id,
-                name: res.user.name,
-                doc: res.user.role,
-                email: res.user.email,
-                phone: res.user.phone || "-",
-                role: res.user.role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN",
-                active: true,
-              },
-            ]);
-            setNewUserName("");
-            setNewUserEmail("");
-            setNewUserPhone("");
-            setUserModalOpen(false);
-            return;
-          }
-        } catch {
-          // Keep fallback if error
-        }
-      }
+    setUserError(null);
+    if (!newUserName.trim() || !newUserEmail.trim() || newUserPassword.length < 8) {
+      setUserError("Name, email, and password (min 8 chars) are required.");
+      return;
     }
-    setUsers((prev) => [
-      ...prev,
-      {
-        id: `u-${Date.now()}`,
-        name: newUserName.trim(),
-        doc: `ID: ${Math.floor(31740000000000 + Math.random() * 9999999999)}`,
-        email: newUserEmail.trim(),
-        phone: newUserPhone.trim() || "+62 811-0000-0000",
-        role: newUserRole,
-        active: true,
-      },
-    ]);
-    setNewUserName("");
-    setNewUserEmail("");
-    setNewUserPhone("");
-    setUserModalOpen(false);
+    if (!hasAuthToken()) {
+      setUserError("Please sign in as SUPER_ADMIN first.");
+      return;
+    }
+    const { user } = getStoredAuth();
+    if (user?.role !== "SUPER_ADMIN") {
+      setUserError("Only SUPER_ADMIN can create new staff accounts.");
+      return;
+    }
+
+    setUserSubmitting(true);
+    try {
+      const res = await apiFetch<{
+        id: string;
+        staffNo: string;
+        email: string;
+        role: string;
+      }>("/admin/users", {
+        method: "POST",
+        body: JSON.stringify({
+          name: newUserName.trim(),
+          email: newUserEmail.trim(),
+          phone: newUserPhone.trim(),
+          password: newUserPassword,
+          role: newUserRole,
+        }),
+      });
+      setUsers((prev) => [
+        {
+          id: res.id,
+          name: newUserName.trim(),
+          doc: res.staffNo || res.role,
+          email: res.email,
+          phone: newUserPhone.trim() || "-",
+          role: res.role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "ADMIN",
+          active: true,
+        },
+        ...prev,
+      ]);
+      setNewUserName("");
+      setNewUserEmail("");
+      setNewUserPhone("");
+      setNewUserPassword("");
+      setUserModalOpen(false);
+    } catch (err) {
+      setUserError(err instanceof Error ? err.message : "Failed to create staff user.");
+    } finally {
+      setUserSubmitting(false);
+    }
   }
 
   return (
@@ -1509,6 +1509,11 @@ export default function AdminMySuitePage() {
               </button>
             </div>
             <div className="space-y-3 text-xs">
+              {userError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                  {userError}
+                </div>
+              )}
               <div>
                 <label className="mb-1 block font-medium text-slate-600">Full Name *</label>
                 <input
@@ -1540,31 +1545,50 @@ export default function AdminMySuitePage() {
                   />
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block font-medium text-slate-600">Role</label>
-                <select
-                  value={newUserRole}
-                  onChange={(e) => setNewUserRole(e.target.value as SuiteUser["role"])}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
-                >
-                  <option value="ADMIN">ADMIN</option>
-                  <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">Password (min 8 chars) *</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    maxLength={72}
+                    value={newUserPassword}
+                    onChange={(e) => setNewUserPassword(e.target.value)}
+                    placeholder="Min. 8 characters"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-medium text-slate-600">Role</label>
+                  <select
+                    value={newUserRole}
+                    onChange={(e) => setNewUserRole(e.target.value as SuiteUser["role"])}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+                  >
+                    <option value="ADMIN">ADMIN</option>
+                    <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                  </select>
+                </div>
               </div>
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setUserModalOpen(false)}
+                onClick={() => {
+                  setUserError(null);
+                  setUserModalOpen(false);
+                }}
                 className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                disabled={userSubmitting}
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
               >
-                Create User
+                {userSubmitting ? "Creating..." : "Create User"}
               </button>
             </div>
           </form>

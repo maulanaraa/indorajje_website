@@ -31,6 +31,7 @@ export default function Navbar() {
 
   const lastScrollY = useRef(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   const hideNavbar =
     pathname.startsWith("/admin") ||
@@ -94,6 +95,17 @@ export default function Navbar() {
     };
   }, [mobileOpen]);
 
+  useEffect(() => {
+    if (!servicesOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setServicesOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [servicesOpen]);
+
   const openServices = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     setServicesOpen(true);
@@ -114,6 +126,16 @@ export default function Navbar() {
   return (
     <>
       <header
+        ref={headerRef}
+        onBlur={(e) => {
+          if (
+            servicesOpen &&
+            headerRef.current &&
+            !headerRef.current.contains(e.relatedTarget as Node)
+          ) {
+            setServicesOpen(false);
+          }
+        }}
         data-scroll-hidden={headerHidden ? "true" : "false"}
         className={`fixed inset-x-0 top-0 z-[70] h-[88px] transition-transform duration-500 ease-in-out ${
           headerHidden ? "-translate-y-[110%] pointer-events-none" : "translate-y-0"
@@ -158,6 +180,7 @@ export default function Navbar() {
               <button
                 type="button"
                 aria-expanded={servicesOpen}
+                aria-controls="services-mega-menu"
                 onClick={() => setServicesOpen((prev) => !prev)}
                 className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium tracking-[-0.02em] transition-colors duration-200 cursor-pointer ${
                   lightMode
@@ -246,6 +269,7 @@ export default function Navbar() {
 
         {/* Desktop Centered 2-Column Mega-Menu (Services) */}
         <div
+          id="services-mega-menu"
           onMouseEnter={openServices}
           onMouseLeave={scheduleCloseServices}
           className={`hidden lg:block fixed inset-x-0 top-[82px] px-6 transition-all duration-250 ${
@@ -297,7 +321,7 @@ export default function Navbar() {
                         {service.shortDesc}
                       </p>
                     </div>
-                    <ArrowUpRight className="w-3.5 h-3.5 mt-1 shrink-0 text-[var(--dark-main)]/35 group-hover:text-[var(--brand-accent)] transition-colors" />
+                    <ArrowUpRight className="w-3.5 h-3.5 mt-1 shrink-0 text-[var(--dark-main)]/35 group-hover:text-[var(--brand-accent-dark)] transition-colors" />
                   </Link>
                 ))}
               </div>

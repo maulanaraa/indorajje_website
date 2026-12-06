@@ -16,7 +16,6 @@ import {
   FileSpreadsheet,
   Gauge,
   KeyRound,
-  ListTodo,
   LogOut,
   Menu,
   Package,
@@ -102,13 +101,6 @@ const ADMIN_NAV: NavGroup[] = [
       { label: "Packages Report", href: "/admin/reports?type=packages" },
       { label: "Customers Report", href: "/admin/reports?type=customers" },
     ],
-  },
-  {
-    key: "master",
-    label: "Master",
-    href: "/admin/my-suite",
-    icon: ListTodo,
-    subItems: [{ label: "Racks", href: "/admin/my-suite" }],
   },
 ];
 

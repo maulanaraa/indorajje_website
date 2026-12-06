@@ -61,13 +61,15 @@ export default function AdminCustomersPage() {
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: ExtendedCustomer[] }>("/admin/customers")
+    apiFetch<{ customers?: ExtendedCustomer[]; items?: ExtendedCustomer[] }>("/admin/customers")
       .then((res) => {
-        if (Array.isArray(res.items)) {
+        const list = res.customers ?? res.items;
+        if (Array.isArray(list)) {
           setCustomers(
-            res.items.map((c) => ({
+            list.map((c) => ({
               ...c,
-              addresses: c.addresses || [`${c.country}`],
+              country: c.country || "Maldives",
+              addresses: c.addresses && c.addresses.length > 0 ? c.addresses : [`${c.country || "Maldives"}`],
             }))
           );
         }
@@ -97,41 +99,71 @@ export default function AdminCustomersPage() {
     setEmailVerifiedFilter("ALL");
   }
 
-  function handleCreateCustomer(e: FormEvent) {
+  async function handleCreateCustomer(e: FormEvent) {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
-    const created: ExtendedCustomer = {
-      id: `c-${Date.now()}`,
-      suiteNo: `SUITE RB-${1050 + customers.length}`,
-      name: newName.trim(),
-      email: newEmail.trim(),
-      phone: newPhone.trim() || "+960 770-0000",
-      country: newCountry,
-      verified: newVerified,
-      active: newActive,
-      idCardNo: newIdCard.trim() || "-",
-      gender: newGender,
-      dob: newDob || "-",
-      addresses: [`Main Address, ${newCountry}`],
-    };
-    setCustomers((prev) => [created, ...prev]);
-    setCreateOpen(false);
-    setNewName("");
-    setNewIdCard("");
-    setNewEmail("");
-    setNewPhone("");
-    showToast(`Customer ${created.name} (${created.suiteNo}) created.`);
+    if (!hasAuthToken()) {
+      showToast("Please sign in as admin first.");
+      return;
+    }
+    try {
+      const res = await apiFetch<{ customer: ExtendedCustomer }>("/admin/customers", {
+        method: "POST",
+        body: JSON.stringify({
+          name: newName.trim(),
+          email: newEmail.trim(),
+          phone: newPhone.trim(),
+          country: newCountry,
+          verified: newVerified,
+          active: newActive,
+        }),
+      });
+      const created: ExtendedCustomer = {
+        ...res.customer,
+        idCardNo: newIdCard.trim() || "-",
+        gender: newGender,
+        dob: newDob || "-",
+      };
+      setCustomers((prev) => [created, ...prev]);
+      setCreateOpen(false);
+      setNewName("");
+      setNewIdCard("");
+      setNewEmail("");
+      setNewPhone("");
+      showToast(`Customer ${created.name} (${created.suiteNo}) saved to database.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to create customer.");
+    }
   }
 
-  function handleAddAddress(e: FormEvent) {
+  async function handleAddAddress(e: FormEvent) {
     e.preventDefault();
     if (!viewCustomer || !newAddressInput.trim()) return;
-    const updatedList = [...(viewCustomer.addresses ?? []), newAddressInput.trim()];
-    setCustomers((prev) =>
-      prev.map((c) => (c.id === viewCustomer.id ? { ...c, addresses: updatedList } : c))
-    );
-    setViewCustomer({ ...viewCustomer, addresses: updatedList });
-    setNewAddressInput("");
+    if (!hasAuthToken()) {
+      showToast("Please sign in as admin first.");
+      return;
+    }
+    try {
+      const res = await apiFetch<{ address: string }>(
+        `/admin/customers/${viewCustomer.id}/addresses`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            addressLine: newAddressInput.trim(),
+            country: viewCustomer.country || "Maldives",
+          }),
+        }
+      );
+      const updatedList = [...(viewCustomer.addresses ?? []), res.address];
+      setCustomers((prev) =>
+        prev.map((c) => (c.id === viewCustomer.id ? { ...c, addresses: updatedList } : c))
+      );
+      setViewCustomer({ ...viewCustomer, addresses: updatedList });
+      setNewAddressInput("");
+      showToast("Address saved to database.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to save address.");
+    }
   }
 
   return (
