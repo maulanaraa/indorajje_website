@@ -5,7 +5,7 @@ import SpotlightGridOverlay from "@/components/SpotlightGridOverlay";
 
 export default function CtaSection() {
   return (
-    <SpotlightGridOverlay className="relative z-20 -mt-[2px] w-full bg-[#05051e] text-[#f9f9ff] py-24 md:py-32 overflow-hidden">
+    <SpotlightGridOverlay className="relative z-20 -mt-[2px] w-full bg-dark-step-4 text-[#f9f9ff] py-24 md:py-32 overflow-hidden">
       <div className="relative z-10 max-w-[1440px] mx-auto px-6 md:px-12 text-center">
         <ScrollRevealText
           variant="white"
@@ -23,7 +23,7 @@ export default function CtaSection() {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/rates"
-              className="button-primary-white rounded-full bg-[#f9f9ff] text-[#05051e] inline-flex items-center justify-center px-7 py-3.5 text-base md:text-lg font-medium tracking-[-0.02em]"
+              className="button-primary-white rounded-full bg-[#f9f9ff] text-[var(--dark-main)] inline-flex items-center justify-center px-7 py-3.5 text-base md:text-lg font-medium tracking-[-0.02em]"
             >
               <span>Check Shipping Rates</span>
             </Link>

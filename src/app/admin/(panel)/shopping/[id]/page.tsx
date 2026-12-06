@@ -171,7 +171,7 @@ export default function AdminShoppingDetailPage() {
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-lg font-bold text-[#05051e]">Shopping Request #: {req.orderNo}</h1>
+            <h1 className="text-lg font-bold text-[var(--dark-main)]">Shopping Request #: {req.orderNo}</h1>
             <span
               className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                 status === "CANCELLED"
@@ -183,7 +183,7 @@ export default function AdminShoppingDetailPage() {
             </span>
           </div>
           <p className="mt-1.5 text-xs text-slate-600">
-            <strong className="text-[#05051e]">{req.customerName}</strong> ({req.suiteNo}) ·
+            <strong className="text-[var(--dark-main)]">{req.customerName}</strong> ({req.suiteNo}) ·
             Requested at {req.requestedAt}
           </p>
         </div>
@@ -228,7 +228,7 @@ export default function AdminShoppingDetailPage() {
       {/* Links / Items Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-          <h2 className="text-sm font-bold text-[#05051e]">Links / Items</h2>
+          <h2 className="text-sm font-bold text-[var(--dark-main)]">Links / Items</h2>
           <button
             type="button"
             onClick={() => {
@@ -238,7 +238,7 @@ export default function AdminShoppingDetailPage() {
             className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               mapped
                 ? "bg-[var(--brand-accent)]/15 text-[var(--brand-accent-dark)]"
-                : "bg-[#05051e] text-white hover:bg-[var(--brand-accent)]"
+                : "bg-[var(--dark-main)] text-white hover:bg-[var(--brand-accent)]"
             }`}
           >
             Map Items
@@ -264,7 +264,7 @@ export default function AdminShoppingDetailPage() {
                 <td className="px-4 py-3.5">1</td>
                 <td className="px-4 py-3.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold text-[#05051e]">{req.productName}</p>
+                    <p className="font-semibold text-[var(--dark-main)]">{req.productName}</p>
                     {mapped && (
                       <span className="rounded-full bg-[var(--brand-accent)]/15 px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--brand-accent-dark)]">
                         {itemStatus}
@@ -278,7 +278,7 @@ export default function AdminShoppingDetailPage() {
                     {mapped && mappedPackageId && (
                       <Link
                         href={`/admin/packages/${mappedPackageId}`}
-                        className="inline-flex items-center gap-1 font-semibold text-[#05051e] underline hover:text-[var(--brand-accent)]"
+                        className="inline-flex items-center gap-1 font-semibold text-[var(--dark-main)] underline hover:text-[var(--brand-accent)]"
                       >
                         <PackageCheck className="h-3 w-3 text-[var(--brand-accent)]" />
                         View Mapped Package ({mappedPackageNo || mappedPackageId})
@@ -306,7 +306,7 @@ export default function AdminShoppingDetailPage() {
                     type="button"
                     onClick={() => setEditModalOpen(true)}
                     title="Update Item/Link"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#05051e] hover:bg-[var(--brand-accent)] text-white cursor-pointer"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--dark-main)] hover:bg-[var(--brand-accent)] text-white cursor-pointer"
                   >
                     <MoreVertical className="h-3.5 w-3.5" />
                   </button>
@@ -320,11 +320,11 @@ export default function AdminShoppingDetailPage() {
       {/* Pricing Summary + Tracking Timeline */}
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-[#05051e]">Pricing Summary</h2>
+          <h2 className="text-sm font-bold text-[var(--dark-main)]">Pricing Summary</h2>
           <div className="mt-4 space-y-2.5 text-xs">
             <div className="flex justify-between">
               <span className="text-slate-500">Sub Total</span>
-              <span className="tabular-nums font-semibold text-[#05051e]">
+              <span className="tabular-nums font-semibold text-[var(--dark-main)]">
                 ${subTotal.toFixed(2)}
               </span>
             </div>
@@ -339,23 +339,23 @@ export default function AdminShoppingDetailPage() {
                   Edit
                 </button>
               </span>
-              <span className="tabular-nums font-semibold text-[#05051e]">
+              <span className="tabular-nums font-semibold text-[var(--dark-main)]">
                 ${commission.toFixed(2)}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">GST (8%)</span>
-              <span className="tabular-nums font-semibold text-[#05051e]">${gst.toFixed(2)}</span>
+              <span className="tabular-nums font-semibold text-[var(--dark-main)]">${gst.toFixed(2)}</span>
             </div>
             <div className="flex justify-between border-t border-slate-100 pt-2.5 text-sm">
-              <span className="font-bold text-[#05051e]">Total (USD)</span>
+              <span className="font-bold text-[var(--dark-main)]">Total (USD)</span>
               <span className="tabular-nums font-bold text-[var(--brand-accent)]">${totalUsd.toFixed(2)}</span>
             </div>
           </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-[#05051e]">Tracking Timeline</h2>
+          <h2 className="text-sm font-bold text-[var(--dark-main)]">Tracking Timeline</h2>
           <ol className="mt-4 space-y-2.5 text-xs">
             {QUOTE_STEPS.map((step, idx) => {
               const activeLimit = status === "QUOTATION CONFIRMED" ? 2 : 0;
@@ -365,7 +365,7 @@ export default function AdminShoppingDetailPage() {
                   <CheckCircle2
                     className={`h-4 w-4 ${done ? "text-[var(--brand-accent)]" : "text-slate-300"}`}
                   />
-                  <span className={done ? "font-semibold text-[#05051e]" : "text-slate-400"}>
+                  <span className={done ? "font-semibold text-[var(--dark-main)]" : "text-slate-400"}>
                     {step}
                   </span>
                 </li>
@@ -378,7 +378,7 @@ export default function AdminShoppingDetailPage() {
       {/* Action Logs Card */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[#05051e]">Action Logs</h3>
+          <h3 className="text-sm font-bold text-[var(--dark-main)]">Action Logs</h3>
           <button
             type="button"
             onClick={() =>
@@ -395,7 +395,7 @@ export default function AdminShoppingDetailPage() {
         <div className="mt-3 space-y-2 text-xs">
           {logs.map((l) => (
             <div key={l.id} className="rounded-xl border border-slate-100 bg-[#f9f9ff] p-2.5">
-              <p className="font-medium text-[#05051e]">{l.text}</p>
+              <p className="font-medium text-[var(--dark-main)]">{l.text}</p>
               <p className="mt-0.5 text-[10px] text-slate-400">{l.at}</p>
             </div>
           ))}
@@ -407,7 +407,7 @@ export default function AdminShoppingDetailPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-[#05051e]">Update Item/Link</h3>
+              <h3 className="text-sm font-bold text-[var(--dark-main)]">Update Item/Link</h3>
               <button
                 type="button"
                 onClick={() => setEditModalOpen(false)}
@@ -452,7 +452,7 @@ export default function AdminShoppingDetailPage() {
       )}
 
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#05051e] px-4 py-3 text-xs font-semibold text-white shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[var(--dark-main)] px-4 py-3 text-xs font-semibold text-white shadow-xl">
           <CheckCircle2 className="h-4 w-4 text-[var(--brand-accent)]" />
           <span>{toastMsg}</span>
         </div>
@@ -462,7 +462,7 @@ export default function AdminShoppingDetailPage() {
         <div className="fixed inset-0 z-50 flex justify-end bg-black/45">
           <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-base font-bold text-[#05051e]">Map Items</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Map Items</h2>
               <button
                 type="button"
                 onClick={() => setMapDrawerOpen(false)}
@@ -484,12 +484,12 @@ export default function AdminShoppingDetailPage() {
                     value={trackingQuery}
                     onChange={(e) => setTrackingQuery(e.target.value)}
                     placeholder="e.g. JP8821049120 or ID20261129"
-                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={searchingPkg}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#05051e] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-accent)] cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--dark-main)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-accent)] cursor-pointer disabled:opacity-60"
                   >
                     <Search className="h-3.5 w-3.5" />
                     {searchingPkg ? "..." : "Search"}
@@ -501,12 +501,12 @@ export default function AdminShoppingDetailPage() {
               {foundPkg && (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/5 p-3.5">
-                    <p className="font-bold text-[#05051e]">Package #{foundPkg.packageNo}</p>
+                    <p className="font-bold text-[var(--dark-main)]">Package #{foundPkg.packageNo}</p>
                     <p className="mt-0.5 text-slate-600">Tracking: {foundPkg.trackingNo}</p>
                   </div>
 
                   <div className="space-y-2">
-                    <p className="font-semibold text-[#05051e]">Shopping Items</p>
+                    <p className="font-semibold text-[var(--dark-main)]">Shopping Items</p>
                     <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer hover:border-[var(--brand-accent)]">
                       <input
                         type="checkbox"
@@ -515,7 +515,7 @@ export default function AdminShoppingDetailPage() {
                         className="mt-0.5 h-4 w-4 accent-[var(--brand-accent)]"
                       />
                       <div>
-                        <p className="font-semibold text-[#05051e]">{req.productName}</p>
+                        <p className="font-semibold text-[var(--dark-main)]">{req.productName}</p>
                         <p className="mt-0.5 text-slate-500">
                           Qty: {req.qty} · ${subTotal.toFixed(2)} USD
                         </p>

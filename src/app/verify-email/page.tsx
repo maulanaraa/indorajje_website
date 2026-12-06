@@ -145,7 +145,7 @@ function VerifyEmailInner() {
             />
             <button
               type="submit"
-              className="rounded-full border border-[#05051e] px-4 text-xs font-semibold text-[#05051e] hover:bg-[#05051e] hover:text-white transition-colors cursor-pointer"
+              className="rounded-full border border-[var(--dark-main)] px-4 text-xs font-semibold text-[var(--dark-main)] hover:bg-[var(--dark-main)] hover:text-white transition-colors cursor-pointer"
             >
               Kirim Ulang
             </button>

@@ -12,7 +12,7 @@ export function IndoRaajjeLogo({ dark = false }: { dark?: boolean }) {
       />
       <span
         className={`text-xl md:text-[22px] font-bold tracking-[0.14em] uppercase transition-colors duration-300 ${
-          dark ? "text-[#05051e]" : "text-[#f9f9ff]"
+          dark ? "text-[var(--dark-main)]" : "text-[#f9f9ff]"
         }`}
       >
         INDORAAJJE

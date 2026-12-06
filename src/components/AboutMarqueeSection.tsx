@@ -1,7 +1,17 @@
 import Link from "next/link";
-import { PARTNER_LOGOS } from "@/data/indoraajjeData";
 import ScrollReveal from "@/components/ScrollReveal";
 import ScrollRevealText from "@/components/ScrollRevealText";
+
+const INDONESIAN_MARKETPLACES = [
+  { name: "Tokopedia", mark: "tokopedia", weight: "font-bold", tracking: "tracking-[-0.03em]" },
+  { name: "Shopee", mark: "Shopee", weight: "font-bold", tracking: "tracking-[-0.02em]" },
+  { name: "Lazada", mark: "Lazada", weight: "font-semibold", tracking: "tracking-[-0.02em]" },
+  { name: "Blibli", mark: "blibli", weight: "font-bold", tracking: "tracking-[-0.03em]" },
+  { name: "Bukalapak", mark: "Bukalapak", weight: "font-semibold", tracking: "tracking-[-0.02em]" },
+  { name: "TikTok Shop", mark: "TikTok Shop", weight: "font-bold", tracking: "tracking-[-0.02em]" },
+];
+
+const MARQUEE_HALF = [...INDONESIAN_MARKETPLACES, ...INDONESIAN_MARKETPLACES];
 
 export default function AboutMarqueeSection({
   showMoreLink = true,
@@ -9,7 +19,7 @@ export default function AboutMarqueeSection({
   showMoreLink?: boolean;
 }) {
   return (
-    <section className="w-full bg-[#05051e] text-[#f9f9ff] pt-20 md:pt-28 pb-16">
+    <section className="w-full bg-dark-step-1 text-[#f9f9ff] pt-20 md:pt-28 pb-16">
       <div className="max-w-[1440px] mx-auto px-6 md:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Left Column */}
@@ -48,23 +58,24 @@ export default function AboutMarqueeSection({
         </div>
       </div>
 
-      {/* Infinite Regulatory & Partner Logo Marquee */}
+      {/* Infinite Indonesian Marketplace Marquee */}
       <div className="mt-20 md:mt-24 py-10 overflow-hidden">
         <div className="animate-marquee items-center">
-          {[...PARTNER_LOGOS, ...PARTNER_LOGOS, ...PARTNER_LOGOS].map(
-            (logo, idx) => (
-              <div
-                key={`${logo.name}-${idx}`}
-                className="mx-10 md:mx-16 shrink-0 flex items-center justify-center opacity-75 hover:opacity-100 transition-opacity duration-300"
+          {[...MARQUEE_HALF, ...MARQUEE_HALF].map((brand, idx) => (
+            <div
+              key={`${brand.name}-${idx}`}
+              title={brand.name}
+              className="mx-8 md:mx-14 shrink-0 flex items-center justify-center opacity-70 hover:opacity-100 transition-opacity duration-300 select-none"
+            >
+              <span
+                className={`text-xl md:text-2xl text-[#f9f9ff] whitespace-nowrap ${
+                  brand.weight ?? "font-semibold"
+                } ${brand.tracking ?? "tracking-normal"}`}
               >
-                <img
-                  src={logo.src}
-                  alt={logo.name}
-                  className="h-10 md:h-12 w-auto object-contain brightness-0 invert"
-                />
-              </div>
-            )
-          )}
+                {brand.mark}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </section>

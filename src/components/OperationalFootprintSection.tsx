@@ -112,7 +112,7 @@ export default function OperationalFootprintSection() {
   }, []);
 
   return (
-    <section className="relative w-full bg-[#05051e] text-[#f9f9ff] py-20 md:py-28">
+    <section className="relative w-full bg-dark-step-2 text-[#f9f9ff] py-20 md:py-28">
       <div className="max-w-[1440px] w-full mx-auto px-6 md:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left: Heading + 4 Operational Stats */}
@@ -169,7 +169,7 @@ export default function OperationalFootprintSection() {
                   <span className="absolute -inset-1.5 rounded-full bg-[var(--brand-accent)]/45 map-pin-pulse" />
                   <span className="absolute -inset-1 rounded-full bg-[var(--brand-accent)]/40" />
                   <span className="relative block w-2.5 h-2.5 rounded-full bg-[#f9f9ff] shadow-[0_0_10px_var(--brand-accent)] transition-transform duration-200 group-hover:scale-125" />
-                  <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-hover:-translate-y-1 transition-all duration-200 absolute left-1/2 -translate-x-1/2 bottom-5 whitespace-nowrap px-2.5 py-1 rounded-md bg-[#05051e] border border-white/20 text-xs font-medium text-white shadow-lg">
+                  <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-hover:-translate-y-1 transition-all duration-200 absolute left-1/2 -translate-x-1/2 bottom-5 whitespace-nowrap px-2.5 py-1 rounded-md bg-[var(--dark-main)] border border-white/20 text-xs font-medium text-white shadow-lg">
                     {hub.name}
                   </span>
                 </div>

@@ -34,7 +34,7 @@ export function QuickTrackForm({ initialCode = "" }: { initialCode?: string }) {
             onChange={(e) => setCode(e.target.value)}
             placeholder="Enter Tracking No. / AWB (e.g. RB-98210)"
             aria-label="Tracking Number"
-            className="w-full rounded-full border border-slate-300 bg-white py-3.5 pl-11 pr-5 text-sm text-[#05051e] placeholder:text-slate-400 focus:border-[var(--brand-accent)] focus:outline-none"
+            className="w-full rounded-full border border-slate-300 bg-white py-3.5 pl-11 pr-5 text-sm text-[var(--dark-main)] placeholder:text-slate-400 focus:border-[var(--brand-accent)] focus:outline-none"
           />
         </div>
         <button

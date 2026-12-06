@@ -177,7 +177,7 @@ export default function AdminCustomersPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="text-slate-500 hover:text-[#05051e] cursor-pointer"
+              className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
               aria-label="Clear filter"
             >
               <XCircle className="h-5 w-5" />
@@ -213,11 +213,11 @@ export default function AdminCustomersPage() {
             <tbody className="divide-y divide-slate-100 text-xs">
               {filtered.map((c) => (
                 <tr key={c.id} className="hover:bg-[#f9f9ff]">
-                  <td className="px-4 py-3.5 tabular-nums font-semibold text-[#05051e]">
+                  <td className="px-4 py-3.5 tabular-nums font-semibold text-[var(--dark-main)]">
                     {c.suiteNo}
                   </td>
                   <td className="px-4 py-3.5">
-                    <p className="font-semibold text-[#05051e]">{c.name}</p>
+                    <p className="font-semibold text-[var(--dark-main)]">{c.name}</p>
                     <p className="text-[11px] text-slate-400">{c.country}</p>
                   </td>
                   <td className="px-4 py-3.5">
@@ -314,7 +314,7 @@ export default function AdminCustomersPage() {
             className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Add Customer</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Add Customer</h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
@@ -332,7 +332,7 @@ export default function AdminCustomersPage() {
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -343,7 +343,7 @@ export default function AdminCustomersPage() {
                   type="text"
                   value={newIdCard}
                   onChange={(e) => setNewIdCard(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -353,7 +353,7 @@ export default function AdminCustomersPage() {
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -362,7 +362,7 @@ export default function AdminCustomersPage() {
                   type="text"
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -370,7 +370,7 @@ export default function AdminCustomersPage() {
                 <select
                   value={newGender}
                   onChange={(e) => setNewGender(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 >
                   <option value="Female">Female</option>
                   <option value="Male">Male</option>
@@ -382,7 +382,7 @@ export default function AdminCustomersPage() {
                   type="date"
                   value={newDob}
                   onChange={(e) => setNewDob(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -390,7 +390,7 @@ export default function AdminCustomersPage() {
                 <select
                   value={newCountry}
                   onChange={(e) => setNewCountry(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 >
                   {DESTINATION_RATES.map((d) => (
                     <option key={d.countryCode} value={d.countryName}>
@@ -450,7 +450,7 @@ export default function AdminCustomersPage() {
                 <span className="rounded-full bg-[var(--brand-accent)]/10 px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-accent-dark)] tabular-nums">
                   {viewCustomer.suiteNo}
                 </span>
-                <h2 className="mt-2 text-lg font-bold text-[#05051e]">{viewCustomer.name}</h2>
+                <h2 className="mt-2 text-lg font-bold text-[var(--dark-main)]">{viewCustomer.name}</h2>
                 <div className="mt-1 flex flex-wrap gap-4 text-xs text-slate-500">
                   <span className="inline-flex items-center gap-1">
                     <Mail className="h-3.5 w-3.5" /> {viewCustomer.email}
@@ -474,41 +474,41 @@ export default function AdminCustomersPage() {
                 <p className="text-slate-500 inline-flex items-center gap-1">
                   <Package className="h-3.5 w-3.5 text-[var(--brand-accent)]" /> Package Total
                 </p>
-                <p className="mt-1 text-xl font-bold text-[#05051e] tabular-nums">4</p>
+                <p className="mt-1 text-xl font-bold text-[var(--dark-main)] tabular-nums">4</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-3.5">
                 <p className="text-slate-500 inline-flex items-center gap-1">
                   <Ship className="h-3.5 w-3.5 text-[var(--brand-accent)]" /> Shipment Total
                 </p>
-                <p className="mt-1 text-xl font-bold text-[#05051e] tabular-nums">2</p>
+                <p className="mt-1 text-xl font-bold text-[var(--dark-main)] tabular-nums">2</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-3.5">
                 <p className="text-slate-500">Total Weight</p>
-                <p className="mt-1 text-xl font-bold text-[#05051e] tabular-nums">6.40 kg</p>
+                <p className="mt-1 text-xl font-bold text-[var(--dark-main)] tabular-nums">6.40 kg</p>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs border-t border-slate-100 pt-4">
               <div>
                 <p className="text-slate-400">ID / Passport</p>
-                <p className="font-semibold text-[#05051e]">{viewCustomer.idCardNo ?? "-"}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{viewCustomer.idCardNo ?? "-"}</p>
               </div>
               <div>
                 <p className="text-slate-400">Country</p>
-                <p className="font-semibold text-[#05051e]">{viewCustomer.country}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{viewCustomer.country}</p>
               </div>
               <div>
                 <p className="text-slate-400">Gender</p>
-                <p className="font-semibold text-[#05051e]">{viewCustomer.gender ?? "-"}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{viewCustomer.gender ?? "-"}</p>
               </div>
               <div>
                 <p className="text-slate-400">Date of Birth</p>
-                <p className="font-semibold text-[#05051e]">{viewCustomer.dob ?? "-"}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{viewCustomer.dob ?? "-"}</p>
               </div>
             </div>
 
             <div className="border-t border-slate-100 pt-4">
-              <p className="text-xs font-semibold text-[#05051e] mb-2">Shipping Addresses</p>
+              <p className="text-xs font-semibold text-[var(--dark-main)] mb-2">Shipping Addresses</p>
               <ul className="space-y-2 text-xs">
                 {(viewCustomer.addresses ?? []).map((addr, i) => (
                   <li
@@ -526,11 +526,11 @@ export default function AdminCustomersPage() {
                   value={newAddressInput}
                   onChange={(e) => setNewAddressInput(e.target.value)}
                   placeholder="Add new shipping address..."
-                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="rounded-full bg-[#05051e] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="rounded-full bg-[var(--dark-main)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   Add Address
                 </button>

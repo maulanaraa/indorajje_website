@@ -36,11 +36,12 @@ export default function CoreSolutionsSection() {
 
   return (
     <section
+      id="services"
       data-theme="light"
-      className="relative w-full bg-[#f0f0f0] text-[#05051e]"
+      className="relative w-full bg-[#f0f0f0] text-[var(--dark-main)]"
     >
-      {/* Top upward-protruding light tab into dark (#05051e) */}
-      <div className="w-full bg-[#05051e] -mb-[3px] relative z-10 overflow-hidden">
+      {/* Top upward-protruding light tab into dark (#02040a) */}
+      <div className="w-full bg-[#02040a] -mb-[3px] relative z-10 overflow-hidden">
         <div className="h-[39px] translate-y-[1px] bg-[#f0f0f0] notch-top-light" />
       </div>
 
@@ -53,23 +54,24 @@ export default function CoreSolutionsSection() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Left: 6 Numbered Service Blocks (Number to the left of content) */}
-          <div className="lg:col-span-6 flex flex-col divide-y divide-[#05051e]/15">
+          <div className="lg:col-span-6 flex flex-col divide-y divide-[var(--dark-main)]/15">
             {SERVICES.map((service, index) => {
               const isActive = index === activeIndex;
               return (
                 <div
                   key={service.id}
+                  id={service.id}
                   ref={(el) => {
                     itemRefs.current[index] = el;
                   }}
                   data-index={index}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => setActiveIndex(index)}
-                  className={`py-20 md:py-28 first:pt-6 flex items-start gap-6 md:gap-10 transition-opacity duration-400 cursor-pointer ${
+                  className={`scroll-mt-24 py-20 md:py-28 first:pt-6 flex items-start gap-6 md:gap-10 transition-opacity duration-400 cursor-pointer ${
                     isActive ? "opacity-100" : "opacity-65 hover:opacity-100"
                   }`}
                 >
-                  <span className="text-sm font-medium tabular-nums text-[#05051e]/45 pt-2 shrink-0">
+                  <span className="text-sm font-medium tabular-nums text-[var(--dark-main)]/45 pt-2 shrink-0">
                     {service.number}
                   </span>
 
@@ -81,7 +83,7 @@ export default function CoreSolutionsSection() {
                       className="text-[1.875rem] sm:text-[2.25rem] md:text-[2.75rem] font-medium leading-[110%] tracking-[-0.02em] mb-4"
                     />
 
-                    <p className="text-base md:text-lg leading-[145%] text-[#05051e]/75 max-w-lg">
+                    <p className="text-base md:text-lg leading-[145%] text-[var(--dark-main)]/75 max-w-lg">
                       {service.fullDesc}
                     </p>
                   </div>
@@ -92,7 +94,7 @@ export default function CoreSolutionsSection() {
 
           {/* Right: Tall Edge-to-Edge Sticky Preview (~75vh) with Seamless Left-Edge Bevel Notch */}
           <div className="lg:col-span-6 lg:sticky lg:top-20 lg:-mr-12">
-            <div className="relative w-full h-[360px] sm:h-[440px] lg:h-[76vh] rounded-2xl lg:rounded-r-none overflow-hidden bg-[#05051e]">
+            <div className="relative w-full h-[360px] sm:h-[440px] lg:h-[76vh] rounded-2xl lg:rounded-r-none overflow-hidden bg-[var(--dark-main)]">
               {/* Left-edge beveled light notch cutout (no box-shadow so it blends seamlessly with #f0f0f0) */}
               <div
                 aria-hidden="true"
@@ -114,7 +116,7 @@ export default function CoreSolutionsSection() {
                   }`}
                 />
               ))}
-              <div className="absolute inset-x-0 bottom-0 p-6 md:p-8 bg-gradient-to-t from-[#05051e]/85 via-[#05051e]/35 to-transparent text-[#f9f9ff] z-10">
+              <div className="absolute inset-x-0 bottom-0 p-6 md:p-8 bg-gradient-to-t from-[var(--dark-main)]/85 via-[var(--dark-main)]/35 to-transparent text-[#f9f9ff] z-10">
                 <span className="text-xs uppercase tracking-widest text-[#f9f9ff] font-semibold">
                   {SERVICES[activeIndex].number} / {String(SERVICES.length).padStart(2, "0")}
                 </span>
@@ -127,9 +129,9 @@ export default function CoreSolutionsSection() {
         </div>
       </div>
 
-      {/* Bottom upward-protruding dark tab (#05051e) */}
+      {/* Bottom upward-protruding dark tab (var(--dark-main)) */}
       <div className="w-full bg-[#f0f0f0] -mb-[3px] relative z-10 overflow-hidden">
-        <div className="h-[39px] translate-y-[1px] bg-[#05051e] notch-top-dark" />
+        <div className="h-[39px] translate-y-[1px] bg-[#02040a] notch-top-dark" />
       </div>
     </section>
   );

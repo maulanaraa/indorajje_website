@@ -66,7 +66,7 @@ export default function RootLayout({
     >
       <body
         suppressHydrationWarning
-        className="min-h-full flex flex-col bg-[#05051e] text-[#f9f9ff]"
+        className="min-h-full flex flex-col bg-[var(--dark-main)] text-[#f9f9ff]"
       >
         <a
           href="#main-content"

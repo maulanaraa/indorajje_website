@@ -88,7 +88,7 @@ async function TrackDetailContent({ params }: PageProps) {
         <div className="flex items-start gap-3.5">
           <SearchX className="mt-0.5 h-6 w-6 shrink-0 text-slate-400" />
           <div>
-            <h2 className="text-xl font-semibold text-[#05051e]">
+            <h2 className="text-xl font-semibold text-[var(--dark-main)]">
               Tracking code <span className="tabular-nums text-[var(--brand-accent)]">{decoded}</span> not found
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
@@ -124,7 +124,7 @@ export default function TrackDetailPage({ params }: PageProps) {
       <div className="mt-6">
         <Link
           href="/track"
-          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#05051e]"
+          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--dark-main)]"
         >
           <ArrowLeft className="h-4 w-4 text-[var(--brand-accent)]" />
           Track Another Shipment

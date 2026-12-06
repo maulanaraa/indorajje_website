@@ -41,7 +41,7 @@ export default function CustomerShipmentsPage() {
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-lg font-semibold text-[#05051e]">Shipment History</h1>
+      <h1 className="text-lg font-semibold text-[var(--dark-main)]">Shipment History</h1>
       <p className="mt-1 text-sm text-slate-600">
         Monitor outgoing shipments and share public tracking links with your recipients.
       </p>
@@ -57,14 +57,14 @@ export default function CustomerShipmentsPage() {
                 <span className="tabular-nums text-xs font-semibold text-slate-500">
                   {sh.shipmentNo}
                 </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-[#05051e]">
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-[var(--dark-main)]">
                   {SERVICE_TIER_LABELS[sh.courier]} · {sh.trackingCode}
                 </span>
                 <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                   {sh.status}
                 </span>
               </div>
-              <p className="mt-1.5 text-sm font-semibold text-[#05051e]">
+              <p className="mt-1.5 text-sm font-semibold text-[var(--dark-main)]">
                 Destination: {sh.destination} ({sh.packageCount} package(s) · {sh.totalWeightKg} kg)
               </p>
               <p className="mt-0.5 text-xs text-slate-500">

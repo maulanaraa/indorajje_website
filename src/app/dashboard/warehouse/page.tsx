@@ -98,12 +98,12 @@ export default function WarehouseCheckoutPage() {
         </div>
       )}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-semibold text-[#05051e]">
+        <h1 className="text-lg font-semibold text-[var(--dark-main)]">
           Warehouse Packages &amp; Shipping Options
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Select 1 package to ship directly, or select multiple packages to{" "}
-          <strong className="font-semibold text-[#05051e]">Consolidate</strong> before choosing a
+          <strong className="font-semibold text-[var(--dark-main)]">Consolidate</strong> before choosing a
           worldwide shipping tier.
         </p>
 
@@ -134,7 +134,7 @@ export default function WarehouseCheckoutPage() {
                   />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="tabular-nums text-xs font-semibold text-[#05051e]">
+                      <span className="tabular-nums text-xs font-semibold text-[var(--dark-main)]">
                         {pkg.packageNo}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
@@ -148,7 +148,7 @@ export default function WarehouseCheckoutPage() {
                         {ready ? "Ready to Ship" : "Pending Invoice Verification"}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm font-medium text-[#05051e]">{pkg.description}</p>
+                    <p className="mt-1 text-sm font-medium text-[var(--dark-main)]">{pkg.description}</p>
                     <p className="mt-0.5 text-xs text-slate-500">
                       Received: {pkg.receivedAt} · Dimensions: {pkg.lengthCm}×{pkg.widthCm}×{pkg.heightCm} cm
                     </p>
@@ -159,7 +159,7 @@ export default function WarehouseCheckoutPage() {
                   <p className="text-slate-500">
                     Actual {pkg.actualWeightKg} kg · Vol {pkg.volumetricWeightKg} kg
                   </p>
-                  <p className="tabular-nums text-sm font-semibold text-[#05051e]">
+                  <p className="tabular-nums text-sm font-semibold text-[var(--dark-main)]">
                     {chargeable.toFixed(2)} kg
                   </p>
                 </div>
@@ -170,7 +170,7 @@ export default function WarehouseCheckoutPage() {
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-[#05051e]">
+        <h2 className="text-base font-semibold text-[var(--dark-main)]">
           Shipping Checkout ({selectedPackages.length > 1 ? "Consolidated" : "Single Package"})
         </h2>
 
@@ -183,7 +183,7 @@ export default function WarehouseCheckoutPage() {
               id="chk-country"
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             >
               {DESTINATION_RATES.map((d) => (
                 <option key={d.countryCode} value={d.countryCode}>
@@ -202,7 +202,7 @@ export default function WarehouseCheckoutPage() {
               type="text"
               value={recipientAddress}
               onChange={(e) => setRecipientAddress(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
         </div>
@@ -226,7 +226,7 @@ export default function WarehouseCheckoutPage() {
                       : "border-slate-200 hover:border-slate-300"
                   }`}
                 >
-                  <p className="text-sm font-semibold text-[#05051e]">{opt.label}</p>
+                  <p className="text-sm font-semibold text-[var(--dark-main)]">{opt.label}</p>
                   <p className="text-xs text-slate-500">ETA {destination.etaDays[opt.code]}</p>
                   <p className="mt-1.5 inline-flex items-center gap-1.5 tabular-nums text-sm font-bold text-[var(--brand-accent)]">
                     <CurrencyFlag currency="USD" />
@@ -264,7 +264,7 @@ export default function WarehouseCheckoutPage() {
                 Total Shipping
               </p>
               <div className="mt-1 space-y-1 tabular-nums">
-                <p className="flex items-center gap-1.5 text-base font-bold text-[#05051e]">
+                <p className="flex items-center gap-1.5 text-base font-bold text-[var(--dark-main)]">
                   <CurrencyFlag currency="USD" />
                   <span>${shippingFeeUsd.toFixed(2)} USD</span>
                 </p>

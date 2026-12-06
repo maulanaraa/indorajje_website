@@ -75,7 +75,7 @@ export default function RegisterPage() {
     >
       {registered ? (
         <div className="rounded-2xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 p-5 space-y-3">
-          <p className="text-sm font-semibold text-[#05051e]">
+          <p className="text-sm font-semibold text-[var(--dark-main)]">
             Akun berhasil dibuat · Suite ID: {registered.user.suiteNo || "Pending"}
           </p>
           <p className="text-xs leading-5 text-slate-700">{registered.message}</p>
@@ -89,7 +89,7 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={handleResend}
-              className="rounded-full border border-[#05051e] px-4 py-2 text-xs font-semibold text-[#05051e] hover:bg-[#05051e] hover:text-white cursor-pointer"
+              className="rounded-full border border-[var(--dark-main)] px-4 py-2 text-xs font-semibold text-[var(--dark-main)] hover:bg-[var(--dark-main)] hover:text-white cursor-pointer"
             >
               Kirim Ulang Email
             </button>

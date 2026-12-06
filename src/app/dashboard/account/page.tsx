@@ -101,7 +101,7 @@ export default function AccountInformationPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
-            <h1 className="text-lg font-semibold text-[#05051e]">Account Verification</h1>
+            <h1 className="text-lg font-semibold text-[var(--dark-main)]">Account Verification</h1>
             <p className="mt-1 text-sm text-slate-600">
               Verify your email and WhatsApp/phone number to receive shipping updates and unlock
               seamless checkout.
@@ -124,11 +124,11 @@ export default function AccountInformationPage() {
           <div className="rounded-xl border border-slate-200 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[#05051e]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[var(--dark-main)]">
                   <Mail className="h-4 w-4" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-[#05051e]">Email Address</p>
+                  <p className="text-sm font-semibold text-[var(--dark-main)]">Email Address</p>
                   <p className="text-xs text-slate-500">{email}</p>
                 </div>
               </div>
@@ -161,7 +161,7 @@ export default function AccountInformationPage() {
                       value={emailOtp}
                       onChange={(e) => setEmailOtp(e.target.value)}
                       placeholder="Enter 6-digit code (e.g. 123456)"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                     />
                     <button
                       type="submit"
@@ -179,11 +179,11 @@ export default function AccountInformationPage() {
           <div className="rounded-xl border border-slate-200 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[#05051e]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-[var(--dark-main)]">
                   <Phone className="h-4 w-4" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-[#05051e]">WhatsApp / Phone</p>
+                  <p className="text-sm font-semibold text-[var(--dark-main)]">WhatsApp / Phone</p>
                   <p className="tabular-nums text-xs text-slate-500">{phone}</p>
                 </div>
               </div>
@@ -216,7 +216,7 @@ export default function AccountInformationPage() {
                       value={phoneOtp}
                       onChange={(e) => setPhoneOtp(e.target.value)}
                       placeholder="Enter OTP (e.g. 123456)"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                     />
                     <button
                       type="submit"
@@ -236,12 +236,12 @@ export default function AccountInformationPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-base font-semibold text-[#05051e]">Account Information</h2>
+            <h2 className="text-base font-semibold text-[var(--dark-main)]">Account Information</h2>
             <p className="mt-0.5 text-xs text-slate-500">
               Keep your profile and default destination address up to date.
             </p>
           </div>
-          <span className="rounded-full bg-slate-100 px-3.5 py-1 tabular-nums text-xs font-semibold text-[#05051e]">
+          <span className="rounded-full bg-slate-100 px-3.5 py-1 tabular-nums text-xs font-semibold text-[var(--dark-main)]">
             {DEMO_CUSTOMER.suiteId}
           </span>
         </div>
@@ -257,7 +257,7 @@ export default function AccountInformationPage() {
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -274,7 +274,7 @@ export default function AccountInformationPage() {
                 setEmail(e.target.value);
                 setEmailVerified(false);
               }}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -291,7 +291,7 @@ export default function AccountInformationPage() {
                 setPhone(e.target.value);
                 setPhoneVerified(false);
               }}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -303,7 +303,7 @@ export default function AccountInformationPage() {
               id="acc-country"
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             >
               {DESTINATION_RATES.map((d) => (
                 <option key={d.countryCode} value={d.countryCode}>
@@ -323,7 +323,7 @@ export default function AccountInformationPage() {
               required
               value={defaultAddress}
               onChange={(e) => setDefaultAddress(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 

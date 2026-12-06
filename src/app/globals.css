@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --dark-main: #05051e;
-  --deep-blue: #070730;
+  /* Dark palette (original navy: #05051e, deep-blue: #070730, map: #2d2d42, rgb: 5, 5, 30) */
+  --dark-main: #030712;
+  --dark-main-rgb: 3, 7, 18;
+  --deep-blue: #0f172a;
   --white: #f9f9ff;
   --white-bg: #f0f0f0;
   --main-green: #2cac66;
@@ -12,7 +14,7 @@
   --brand-accent-dark: #1c7c48;
   --brand-accent-glow: #00ff51;
   --brand-accent-rgb: 44, 172, 102;
-  --map: #2d2d42;
+  --map: #1e293b;
   --glass-bg: rgba(255, 255, 255, 0.06);
   --glass-border: rgba(255, 255, 255, 0.24);
 }
@@ -38,6 +40,27 @@ body {
 }
 
 @layer components {
+  /* Progressive top-to-bottom dark gradient (#030712 -> #000000 across the landing page) */
+  .bg-dark-step-1 {
+    background: linear-gradient(180deg, var(--dark-main) 0%, #02050c 100%);
+  }
+
+  .bg-dark-step-2 {
+    background: linear-gradient(180deg, #02050c 0%, #02040a 100%);
+  }
+
+  .bg-dark-step-3 {
+    background: linear-gradient(180deg, #02040a 0%, #010205 100%);
+  }
+
+  .bg-dark-step-4 {
+    background: linear-gradient(180deg, #010205 0%, #000000 100%);
+  }
+
+  .bg-dark-step-5 {
+    background-color: #000000;
+  }
+
   /* Glassmorphism surfaces */
   .glass-surface {
     background-color: rgba(255, 255, 255, 0.06);
@@ -112,7 +135,7 @@ body {
     position: relative;
     overflow: hidden;
     background-color: #f9f9ff;
-    color: #05051e;
+    color: var(--dark-main);
     border-radius: 6.25rem;
     transition: all 0.3s ease;
   }
@@ -189,14 +212,14 @@ body {
 
 @keyframes color-transition-black {
   0% {
-    color: #05051e;
+    color: var(--dark-main);
   }
   25%,
   45% {
     color: #2cac66;
   }
   100% {
-    color: #05051e;
+    color: var(--dark-main);
   }
 }
 
@@ -222,10 +245,6 @@ body {
   display: flex;
   width: max-content;
   animation: marquee-scroll 28s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
 }
 
 /* Pulsing Map Hub Pin */
@@ -352,9 +371,9 @@ body {
   height: 18px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 2.5px solid #05051e;
+  border: 2.5px solid var(--dark-main);
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(5, 5, 30, 0.25);
+  box-shadow: 0 1px 4px rgba(var(--dark-main-rgb), 0.25);
   transition: transform 0.15s ease;
 }
 
@@ -367,9 +386,9 @@ body {
   height: 18px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 2.5px solid #05051e;
+  border: 2.5px solid var(--dark-main);
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(5, 5, 30, 0.25);
+  box-shadow: 0 1px 4px rgba(var(--dark-main-rgb), 0.25);
 }
 
 @keyframes divider-glow {
@@ -395,7 +414,6 @@ body {
   html {
     scroll-behavior: auto !important;
   }
-  .animate-marquee,
   .animate-divider-glow {
     animation: none !important;
   }

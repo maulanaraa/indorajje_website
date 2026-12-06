@@ -169,13 +169,13 @@ export default function SelfShoppingPage() {
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-semibold text-[#05051e]">
+        <h1 className="text-lg font-semibold text-[var(--dark-main)]">
           Self-Shopping (Pre-Alert &amp; Upload Invoice)
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Already ordered from an Indonesian store to your warehouse suite? Register the local
           tracking number and{" "}
-          <strong className="font-semibold text-[#05051e]">upload your purchase invoice</strong>{" "}
+          <strong className="font-semibold text-[var(--dark-main)]">upload your purchase invoice</strong>{" "}
           before international dispatch.
         </p>
 
@@ -191,7 +191,7 @@ export default function SelfShoppingPage() {
               value={localTrackingNo}
               onChange={(e) => setLocalTrackingNo(e.target.value)}
               placeholder="e.g. JP8821049120"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -206,7 +206,7 @@ export default function SelfShoppingPage() {
               value={vendorName}
               onChange={(e) => setVendorName(e.target.value)}
               placeholder="e.g. Shopee - Erigo Official"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -221,7 +221,7 @@ export default function SelfShoppingPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Jacket & T-Shirts (3 pcs)"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -238,7 +238,7 @@ export default function SelfShoppingPage() {
               value={declaredValueUsd}
               onChange={(e) => setDeclaredValueUsd(e.target.value)}
               placeholder="48.00"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -252,7 +252,7 @@ export default function SelfShoppingPage() {
               accept=".pdf,application/pdf"
               onChange={handleFileChange}
               disabled={submitting}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[#05051e] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+              className="mt-1 block w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[var(--dark-main)] file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-white"
             />
             {invoiceFileName && (
               <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-accent)]">
@@ -275,7 +275,7 @@ export default function SelfShoppingPage() {
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-[#05051e]">Pre-Alert &amp; Invoice History</h2>
+        <h2 className="text-base font-semibold text-[var(--dark-main)]">Pre-Alert &amp; Invoice History</h2>
         <div className="mt-4 space-y-3">
           {alerts.map((item) => {
             const badge = VERIFY_BADGE[item.verifyStatus];
@@ -286,7 +286,7 @@ export default function SelfShoppingPage() {
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="tabular-nums text-xs font-semibold text-[#05051e]">
+                    <span className="tabular-nums text-xs font-semibold text-[var(--dark-main)]">
                       {item.localTrackingNo}
                     </span>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}>

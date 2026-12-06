@@ -12,7 +12,7 @@ export default function TrackIndexPage() {
     <div className="mx-auto max-w-4xl px-6">
       {/* White Box Card */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-lg">
-        <h2 className="text-lg font-semibold text-[#05051e]">Enter Tracking Number / AWB</h2>
+        <h2 className="text-lg font-semibold text-[var(--dark-main)]">Enter Tracking Number / AWB</h2>
         <p className="mt-1 text-sm text-slate-600">
           Use your internal Tracking ID (e.g.{" "}
           <code className="tabular-nums font-semibold text-[var(--brand-accent)]">RB-98210</code>) or carrier

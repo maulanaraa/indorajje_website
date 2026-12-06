@@ -104,7 +104,7 @@ export default function AssistedShoppingPage() {
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-semibold text-[#05051e]">
+        <h1 className="text-lg font-semibold text-[var(--dark-main)]">
           Assisted Shopping (Buy From Indonesia)
         </h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -129,7 +129,7 @@ export default function AssistedShoppingPage() {
               value={productName}
               onChange={(e) => setProductName(e.target.value)}
               placeholder="e.g. Batik Shirt Size L"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -144,7 +144,7 @@ export default function AssistedShoppingPage() {
               value={productUrl}
               onChange={(e) => setProductUrl(e.target.value)}
               placeholder="https://..."
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -159,7 +159,7 @@ export default function AssistedShoppingPage() {
               required
               value={qty}
               onChange={(e) => setQty(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -173,7 +173,7 @@ export default function AssistedShoppingPage() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Color, size, or special instructions"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>
 
@@ -189,7 +189,7 @@ export default function AssistedShoppingPage() {
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-[#05051e]">Requests &amp; Quotations</h2>
+        <h2 className="text-base font-semibold text-[var(--dark-main)]">Requests &amp; Quotations</h2>
         <div className="mt-4 space-y-3">
           {requests.map((req) => {
             const badge = STATUS_LABEL[req.status];
@@ -207,7 +207,7 @@ export default function AssistedShoppingPage() {
                       {badge.text}
                     </span>
                   </div>
-                  <p className="text-sm font-semibold text-[#05051e]">
+                  <p className="text-sm font-semibold text-[var(--dark-main)]">
                     {req.productName} (×{req.qty})
                   </p>
                   {req.notes && <p className="text-xs text-slate-600">Notes: {req.notes}</p>}
@@ -220,7 +220,7 @@ export default function AssistedShoppingPage() {
                         Item: ${req.itemPriceUsd?.toFixed(2)} + Fee/Margin: $
                         {req.marginUsd?.toFixed(2)}
                       </p>
-                      <p className="tabular-nums text-sm font-bold text-[#05051e]">
+                      <p className="tabular-nums text-sm font-bold text-[var(--dark-main)]">
                         Total Quote: ${req.totalQuoteUsd.toFixed(2)} USD
                       </p>
                     </div>

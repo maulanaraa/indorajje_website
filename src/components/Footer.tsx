@@ -5,7 +5,7 @@ import ScrollReveal from "@/components/ScrollReveal";
 
 export default function Footer() {
   return (
-    <footer className="relative w-full bg-[#05051e] text-[#f9f9ff] pt-16 md:pt-20 pb-10 overflow-hidden">
+    <footer className="relative w-full bg-dark-step-5 text-[#f9f9ff] pt-16 md:pt-20 pb-10 overflow-hidden">
       <ScrollReveal className="relative z-10 max-w-[1440px] mx-auto px-6 md:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-16">
           {/* Left Column: Brand & Credentials */}

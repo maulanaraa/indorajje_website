@@ -78,7 +78,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-6">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="tabular-nums text-2xl font-bold tracking-tight text-[#05051e]">
+              <h2 className="tabular-nums text-2xl font-bold tracking-tight text-[var(--dark-main)]">
                 {data.trackingCode}
               </h2>
               <span
@@ -89,7 +89,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
             </div>
             <p className="mt-2 text-sm text-slate-600">
               {data.originCountry} &rarr; {data.destinationCity}, {data.destinationCountry} · Service:{" "}
-              <span className="font-semibold text-[#05051e]">
+              <span className="font-semibold text-[var(--dark-main)]">
                 {SERVICE_TIER_LABELS[data.courier]}
               </span>
             </p>
@@ -121,7 +121,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
                   {isHoldHere ? "!" : done ? "✓" : idx + 1}
                 </div>
                 <span
-                  className={`text-xs font-medium ${isHoldHere ? "text-red-700" : done ? "text-[#05051e]" : "text-slate-400"
+                  className={`text-xs font-medium ${isHoldHere ? "text-red-700" : done ? "text-[var(--dark-main)]" : "text-slate-400"
                     }`}
                 >
                   {step.label}
@@ -135,21 +135,21 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
         <div className="mt-7 grid grid-cols-2 gap-4 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-4">
           <div>
             <p className="text-slate-500">Penerima (Disamarkan)</p>
-            <p className="mt-1 font-semibold text-[#05051e]">{data.recipientMasked}</p>
+            <p className="mt-1 font-semibold text-[var(--dark-main)]">{data.recipientMasked}</p>
           </div>
           <div>
             <p className="text-slate-500">Berat / Koli</p>
-            <p className="mt-1 font-semibold text-[#05051e]">
+            <p className="mt-1 font-semibold text-[var(--dark-main)]">
               {data.weightKg} kg · {data.pieces} koli
             </p>
           </div>
           <div>
             <p className="text-slate-500">Layanan</p>
-            <p className="mt-1 font-semibold text-[#05051e]">Air Freight (On-Demand)</p>
+            <p className="mt-1 font-semibold text-[var(--dark-main)]">Air Freight (On-Demand)</p>
           </div>
           <div>
             <p className="text-slate-500">Last Synced</p>
-            <p className="mt-1 font-semibold text-[#05051e]">{formatUtc(data.lastSyncedAt)}</p>
+            <p className="mt-1 font-semibold text-[var(--dark-main)]">{formatUtc(data.lastSyncedAt)}</p>
           </div>
         </div>
 
@@ -181,7 +181,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
 
       {/* Vertical Checkpoint Timeline White Box */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
-        <h3 className="text-base font-semibold text-[#05051e]">Shipment History</h3>
+        <h3 className="text-base font-semibold text-[var(--dark-main)]">Shipment History</h3>
         <ol className="mt-6 space-y-6 border-l-2 border-slate-200 pl-6">
           {data.checkpoints.map((cp, index) => {
             const Icon =
@@ -208,7 +208,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
                   <Icon className="h-3.5 w-3.5" />
                 </span>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-sm font-semibold text-[#05051e]">{cp.description}</p>
+                  <p className="text-sm font-semibold text-[var(--dark-main)]">{cp.description}</p>
                   <span className="tabular-nums text-xs text-slate-500">
                     {formatUtc(cp.timestampUtc)}
                   </span>

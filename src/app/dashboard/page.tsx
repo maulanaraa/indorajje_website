@@ -67,7 +67,7 @@ export default function DashboardOverviewPage() {
           >
             <p className="text-xs font-medium text-slate-500">{item.label}</p>
             <div className="mt-2 flex items-baseline justify-between">
-              <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+              <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                 {item.value}
               </span>
               <ArrowRight className="h-4 w-4 text-[var(--brand-accent)]" />

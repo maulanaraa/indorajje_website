@@ -75,16 +75,16 @@ export default function HowItWorksSection() {
   return (
     <section
       data-theme="light"
-      className="relative w-full bg-[#f0f0f0] text-[#05051e]"
+      className="relative w-full bg-[#f0f0f0] text-[var(--dark-main)]"
     >
-      {/* Top upward-protruding light tab into dark (#05051e) */}
-      <div className="w-full bg-[#05051e] -mb-[2px] relative z-10">
+      {/* Top upward-protruding light tab into dark (#010205) */}
+      <div className="w-full bg-[#010205] -mb-[2px] relative z-10">
         <div className="h-[38px] bg-[#f0f0f0] notch-top-light" />
       </div>
 
       <div className="max-w-[1440px] mx-auto px-6 md:px-12 pt-16 md:pt-24 pb-16 md:pb-20">
         <ScrollReveal className="mb-10 md:mb-12">
-          <span className="block text-sm md:text-base font-normal tracking-[-0.02em] text-[#05051e]/70 mb-2">
+          <span className="block text-sm md:text-base font-normal tracking-[-0.02em] text-[var(--dark-main)]/70 mb-2">
             How It Works
           </span>
           <h2 className="text-[1.75rem] sm:text-[2.25rem] md:text-[2.625rem] font-medium leading-[112%] tracking-[-0.02em]">
@@ -100,10 +100,10 @@ export default function HowItWorksSection() {
             const Icon = item.icon;
             const frontStyles =
               item.variant === "dark"
-                ? "bg-[#05051e] text-[#f9f9ff]"
+                ? "bg-[var(--dark-main)] text-[#f9f9ff]"
                 : item.variant === "green"
                 ? "bg-[var(--brand-accent)] text-[#f9f9ff]"
-                : "bg-[#f9f9ff] text-[#05051e] border border-[#05051e]/10";
+                : "bg-[#f9f9ff] text-[var(--dark-main)] border border-[var(--dark-main)]/10";
 
             return (
               <div
@@ -135,14 +135,14 @@ export default function HowItWorksSection() {
                   </div>
 
                   {/* Back Face */}
-                  <div className="flip-card-face flip-card-back rounded-2xl overflow-hidden relative bg-[#05051e] text-[#f9f9ff] p-6 flex flex-col justify-between">
+                  <div className="flip-card-face flip-card-back rounded-2xl overflow-hidden relative bg-[var(--dark-main)] text-[#f9f9ff] p-6 flex flex-col justify-between">
                     <div
                       className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-20 bg-[#f0f0f0] z-20"
                       style={{
                         clipPath: "polygon(0 18%, 100% 0, 100% 100%, 0 82%)",
                       }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#071a2b] via-[#05051e] to-[#0b2a1c]" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#071a2b] via-[var(--dark-main)] to-[#0b2a1c]" />
 
                     <div className="relative z-10 flex items-center justify-between pr-3">
                       <span className="text-xs text-[var(--brand-accent)] font-semibold uppercase tracking-wider">

@@ -39,7 +39,7 @@ export default function HeroSection() {
   const progressPercent = ((activeIndex + 1) / SERVICES.length) * 100;
 
   return (
-    <section className="relative min-h-screen w-full bg-[#05051e] text-[#f9f9ff] overflow-hidden flex flex-col justify-between pt-28 pb-10 md:pb-12">
+    <section className="relative min-h-screen w-full bg-[var(--dark-main)] text-[#f9f9ff] overflow-hidden flex flex-col justify-between pt-28 pb-10 md:pb-12">
       {/* Full-bleed Hero Video + dark gradient overlay */}
       <div className="absolute inset-0 z-0">
         <video
@@ -52,8 +52,8 @@ export default function HeroSection() {
         >
           <source src={ASSETS.heroVideo} type="video/mp4" />
         </video>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#05051e]/80 via-[#05051e]/45 to-[#05051e]" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#05051e]/85 via-[#05051e]/45 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[var(--dark-main)]/80 via-[var(--dark-main)]/45 to-[var(--dark-main)]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[var(--dark-main)]/85 via-[var(--dark-main)]/45 to-transparent" />
       </div>
 
       {/* Main Hero Copy (Top-Left) */}

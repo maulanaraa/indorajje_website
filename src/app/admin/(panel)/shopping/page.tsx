@@ -155,7 +155,7 @@ export default function AdminShoppingPage() {
             {tab === "shopping" ? "Pending Accepted" : "Requested"}
           </p>
           <div className="mt-3 flex items-end justify-between">
-            <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+            <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
               {tab === "shopping"
                 ? rows.filter((r) => r.status === "SHOPPING REQUESTED").length
                 : pickups.filter((p) => p.status === "REQUESTED").length}
@@ -171,7 +171,7 @@ export default function AdminShoppingPage() {
             {tab === "shopping" ? "Quotation Confirmed" : "Confirmed"}
           </p>
           <div className="mt-3 flex items-end justify-between">
-            <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+            <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
               {tab === "shopping"
                 ? rows.filter((r) => r.status === "QUOTATION CONFIRMED").length
                 : pickups.filter((p) => p.status === "CONFIRMED").length}
@@ -187,12 +187,12 @@ export default function AdminShoppingPage() {
             {tab === "shopping" ? "Payment Pending" : "Picked"}
           </p>
           <div className="mt-3 flex items-end justify-between">
-            <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+            <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
               {tab === "shopping"
                 ? rows.filter((r) => r.status === "PAYMENT PENDING").length
                 : pickups.filter((p) => p.status === "PICKED").length}
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[#05051e]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[var(--dark-main)]">
               <PlaneTakeoff className="h-4 w-4" />
             </span>
           </div>
@@ -219,7 +219,7 @@ export default function AdminShoppingPage() {
               <button
                 type="button"
                 onClick={() => setShoppingFilter("ALL")}
-                className="text-slate-500 hover:text-[#05051e] cursor-pointer"
+                className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
               >
                 <XCircle className="h-5 w-5" />
               </button>
@@ -242,7 +242,7 @@ export default function AdminShoppingPage() {
               <button
                 type="button"
                 onClick={() => setPickupFilter("ALL")}
-                className="text-slate-500 hover:text-[#05051e] cursor-pointer"
+                className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
               >
                 <XCircle className="h-5 w-5" />
               </button>
@@ -268,10 +268,10 @@ export default function AdminShoppingPage() {
               <tbody className="divide-y divide-slate-100 text-xs">
                 {filteredShopping.map((row) => (
                   <tr key={row.id} className="hover:bg-[#f9f9ff]">
-                    <td className="px-4 py-3.5 font-semibold text-[#05051e]">{row.orderNo}</td>
+                    <td className="px-4 py-3.5 font-semibold text-[var(--dark-main)]">{row.orderNo}</td>
                     <td className="px-4 py-3.5 text-slate-500">{row.requestedAt}</td>
                     <td className="px-4 py-3.5">
-                      <p className="font-medium text-[#05051e]">{row.customerName}</p>
+                      <p className="font-medium text-[var(--dark-main)]">{row.customerName}</p>
                       <p className="text-[11px] text-slate-400">{row.suiteNo}</p>
                     </td>
                     <td className="px-4 py-3.5">
@@ -317,7 +317,7 @@ export default function AdminShoppingPage() {
                             <button
                               type="button"
                               onClick={() => setEditingId(row.id)}
-                              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
+                              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
                             >
                               Quote
                             </button>
@@ -356,13 +356,13 @@ export default function AdminShoppingPage() {
             <tbody className="divide-y divide-slate-100 text-xs">
               {filteredPickups.map((pr) => (
                 <tr key={pr.id} className="hover:bg-[#f9f9ff]">
-                  <td className="px-4 py-3.5 font-semibold text-[#05051e]">{pr.orderNo}</td>
+                  <td className="px-4 py-3.5 font-semibold text-[var(--dark-main)]">{pr.orderNo}</td>
                   <td className="px-4 py-3.5">
                     <p className="text-slate-700">{pr.requestedAt}</p>
                     <p className="text-[11px] text-slate-400">{pr.time}</p>
                   </td>
                   <td className="px-4 py-3.5">
-                    <p className="font-medium text-[#05051e]">{pr.customer}</p>
+                    <p className="font-medium text-[var(--dark-main)]">{pr.customer}</p>
                     <p className="text-[11px] text-slate-400">{pr.suiteNo}</p>
                   </td>
                   <td className="px-4 py-3.5 text-slate-600">{pr.location}</td>
@@ -404,7 +404,7 @@ export default function AdminShoppingPage() {
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-[#05051e]">
+                <h2 className="text-base font-bold text-[var(--dark-main)]">
                   Pickup Request #: {viewPickup.orderNo}
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -423,16 +423,16 @@ export default function AdminShoppingPage() {
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
                 <p className="text-slate-400">Pickup Location</p>
-                <p className="font-semibold text-[#05051e]">{viewPickup.location}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{viewPickup.location}</p>
               </div>
               <div>
                 <p className="text-slate-400">Supplier &amp; Contact</p>
-                <p className="font-semibold text-[#05051e]">{viewPickup.supplier}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{viewPickup.supplier}</p>
                 <p className="text-[11px] text-slate-500">{viewPickup.supplierContact}</p>
               </div>
               <div>
                 <p className="text-slate-400">No. of PCS / Est. Weight</p>
-                <p className="font-semibold text-[#05051e]">
+                <p className="font-semibold text-[var(--dark-main)]">
                   {viewPickup.pcs} pcs · {viewPickup.estWeight}
                 </p>
               </div>

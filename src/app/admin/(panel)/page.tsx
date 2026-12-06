@@ -88,7 +88,7 @@ const METRIC_CARDS = [
     label: "Shipped",
     group: "Shipment",
     value: 184,
-    colorHex: "#05051e",
+    colorHex: "var(--dark-main)",
     softBg: "bg-slate-100",
     href: "/admin/shipments",
     icon: Ship,
@@ -177,7 +177,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-[#05051e]">Dashboard</h1>
+        <h1 className="text-2xl font-semibold text-[var(--dark-main)]">Dashboard</h1>
         <p className="mt-0.5 text-sm text-slate-500">
           Operations &amp; Tangerang warehouse overview
         </p>
@@ -200,14 +200,14 @@ export default function AdminDashboardPage() {
                 >
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
-                <span className="tabular-nums text-3xl font-bold tracking-tight text-[#05051e]">
+                <span className="tabular-nums text-3xl font-bold tracking-tight text-[var(--dark-main)]">
                   {card.value}
                 </span>
               </div>
 
               <div className="mt-4 flex items-end justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-[#05051e]">{card.label}</p>
+                  <p className="text-sm font-semibold text-[var(--dark-main)]">{card.label}</p>
                   <p className="text-[11px] text-slate-500">{card.group}</p>
                 </div>
 
@@ -236,7 +236,7 @@ export default function AdminDashboardPage() {
             },
             {
               name: "Received",
-              color: "#05051e",
+              color: "var(--dark-main)",
               data: [48, 62, 73, 66, 82, 89, 98, 110, 104, 121, 134, 142],
             },
           ]}

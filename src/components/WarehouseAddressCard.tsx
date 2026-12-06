@@ -33,7 +33,7 @@ export function WarehouseAddressCard() {
             <MapPin className="h-3.5 w-3.5" />
             Indonesia Warehouse Hub
           </span>
-          <h3 className="mt-1 text-lg font-semibold text-[#05051e]">
+          <h3 className="mt-1 text-lg font-semibold text-[var(--dark-main)]">
             {WAREHOUSE_ADDRESS.hubName}
           </h3>
         </div>
@@ -46,14 +46,14 @@ export function WarehouseAddressCard() {
             <div key={field.label} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="text-xs text-slate-500">{field.label}</p>
-                <p className="truncate tabular-nums text-sm font-medium text-[#05051e]">
+                <p className="truncate tabular-nums text-sm font-medium text-[var(--dark-main)]">
                   {field.value}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopy(field.label, field.value)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-[var(--brand-accent)] hover:text-[#05051e] cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-[var(--brand-accent)] hover:text-[var(--dark-main)] cursor-pointer"
               >
                 {isCopied ? (
                   <>

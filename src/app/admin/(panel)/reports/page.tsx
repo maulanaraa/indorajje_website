@@ -123,7 +123,7 @@ export default function AdminReportsPage() {
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-bold text-[#05051e]">{activeTitle}</h1>
+        <h1 className="text-xl font-bold text-[var(--dark-main)]">{activeTitle}</h1>
 
         {activeType === "customers" ? (
           <p className="mt-2 text-sm text-slate-500">
@@ -133,7 +133,7 @@ export default function AdminReportsPage() {
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">Select Suite *</label>
-              <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none">
+              <select className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none">
                 <option>INDORAAJJE HUB, Indonesia</option>
               </select>
             </div>
@@ -146,7 +146,7 @@ export default function AdminReportsPage() {
                 <select
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 >
                   <option value="All">All</option>
                   {DESTINATION_RATES.map((d) => (
@@ -164,7 +164,7 @@ export default function AdminReportsPage() {
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
               />
             </div>
 
@@ -174,7 +174,7 @@ export default function AdminReportsPage() {
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
               />
             </div>
           </div>

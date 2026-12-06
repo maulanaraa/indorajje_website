@@ -52,9 +52,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const displaySuite = user?.suiteNo || DEMO_CUSTOMER.suiteId;
 
   return (
-    <div className="min-h-screen bg-[#f9f9ff] text-[#05051e]">
-      {/* Dark #05051e Header Bar matching Landing Page */}
-      <header className="bg-[#05051e] text-[#f9f9ff]">
+    <div className="min-h-screen bg-[#f9f9ff] text-[var(--dark-main)]">
+      {/* Dark var(--dark-main) Header Bar matching Landing Page */}
+      <header className="bg-[var(--dark-main)] text-[#f9f9ff]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
           <div className="flex items-center gap-6">
             <Link href="/" className="inline-flex items-center transition-opacity hover:opacity-85">
@@ -123,8 +123,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                       active
-                        ? "bg-[#05051e] text-[#f9f9ff]"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-[#05051e]"
+                        ? "bg-[var(--dark-main)] text-[#f9f9ff]"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-[var(--dark-main)]"
                     }`}
                   >
                     <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[var(--brand-accent)]" : ""}`} />

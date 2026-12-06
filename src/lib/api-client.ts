@@ -165,6 +165,39 @@ export async function apiFetch<T>(
   return (data ?? {}) as T;
 }
 
+async function presignAndPut(
+  purpose: "INVOICE" | "PAYMENT_PROOF" | "PACKAGE_PHOTO",
+  file: File,
+  contentType: string
+): Promise<string> {
+  const presign = await apiFetch<{
+    objectKey: string;
+    uploadUrl: string;
+    mockMode?: boolean;
+  }>("/storage/presign-upload", {
+    method: "POST",
+    body: JSON.stringify({
+      purpose,
+      fileName: file.name,
+      contentType,
+      sizeBytes: file.size,
+    }),
+  });
+
+  if (!presign.mockMode && presign.uploadUrl) {
+    const putRes = await fetch(presign.uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": contentType },
+      body: file,
+    });
+    if (!putRes.ok) {
+      throw new Error("Gagal mengunggah file ke penyimpanan.");
+    }
+  }
+
+  return presign.objectKey;
+}
+
 export async function uploadPdfToPresignedUrl(
   purpose: "INVOICE" | "PAYMENT_PROOF",
   file: File
@@ -177,33 +210,27 @@ export async function uploadPdfToPresignedUrl(
   if (file.size > 5 * 1024 * 1024) {
     throw new Error("Ukuran file PDF maksimal 5 MB.");
   }
+  return presignAndPut(purpose, file, "application/pdf");
+}
 
-  const presign = await apiFetch<{
-    objectKey: string;
-    uploadUrl: string;
-    mockMode?: boolean;
-  }>("/storage/presign-upload", {
-    method: "POST",
-    body: JSON.stringify({
-      purpose,
-      fileName: file.name,
-      contentType: "application/pdf",
-      sizeBytes: file.size,
-    }),
-  });
-
-  if (!presign.mockMode && presign.uploadUrl) {
-    const putRes = await fetch(presign.uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": "application/pdf" },
-      body: file,
-    });
-    if (!putRes.ok) {
-      throw new Error("Gagal mengunggah PDF ke penyimpanan.");
-    }
+export async function uploadPackagePhotoToPresignedUrl(file: File): Promise<string> {
+  const lower = file.name.toLowerCase();
+  const isJpg = file.type === "image/jpeg" || lower.endsWith(".jpg") || lower.endsWith(".jpeg");
+  const isPng = file.type === "image/png" || lower.endsWith(".png");
+  if (!isJpg && !isPng) {
+    throw new Error("Hanya foto JPG atau PNG yang diperbolehkan.");
   }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Ukuran foto maksimal 5 MB.");
+  }
+  return presignAndPut("PACKAGE_PHOTO", file, isPng ? "image/png" : "image/jpeg");
+}
 
-  return presign.objectKey;
+export async function getPresignedViewUrl(objectKey: string): Promise<string> {
+  const res = await apiFetch<{ viewUrl?: string; mockMode?: boolean }>(
+    `/storage/presign-view?key=${encodeURIComponent(objectKey)}`
+  );
+  return res.viewUrl || "";
 }
 
 export async function logoutSession() {

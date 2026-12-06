@@ -88,7 +88,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={handleResendVerification}
-                  className="font-semibold text-[#05051e] underline hover:text-[var(--brand-accent)] cursor-pointer"
+                  className="font-semibold text-[var(--dark-main)] underline hover:text-[var(--brand-accent)] cursor-pointer"
                 >
                   Kirim Ulang Email Verifikasi
                 </button>

@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 
 export default function RatesPage() {
   return (
-    <div className="min-h-screen bg-[#f9f9ff] text-[#05051e]">
+    <div className="min-h-screen bg-[#f9f9ff] text-[var(--dark-main)]">
       <Navbar />
       {/* Half-Screen Dark Hero with Background Image + Overlay */}
-      <section className="relative flex min-h-[46vh] items-end overflow-hidden bg-[#05051e] pt-28 pb-14 text-[#f9f9ff]">
+      <section className="relative flex min-h-[46vh] items-end overflow-hidden bg-[var(--dark-main)] pt-28 pb-14 text-[#f9f9ff]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={SERVICES[0].image}
@@ -24,7 +24,7 @@ export default function RatesPage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#05051e]/75 via-[#05051e]/70 to-[#05051e]"
+          className="absolute inset-0 bg-gradient-to-b from-[var(--dark-main)]/75 via-[var(--dark-main)]/70 to-[var(--dark-main)]"
         />
 
         <div className="relative z-10 mx-auto w-full max-w-4xl px-4 text-center sm:px-6">

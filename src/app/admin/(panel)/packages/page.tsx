@@ -299,7 +299,7 @@ export default function AdminPackagesPage() {
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#05051e] p-5 text-white shadow-sm transition-colors hover:bg-[var(--brand-accent)] cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[var(--dark-main)] p-5 text-white shadow-sm transition-colors hover:bg-[var(--brand-accent)] cursor-pointer"
             >
               <Plus className="h-6 w-6" />
               <span className="text-sm font-bold">Register Package</span>
@@ -308,7 +308,7 @@ export default function AdminPackagesPage() {
             <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-slate-500">Draft</p>
               <div className="mt-3 flex items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {packages.filter((p) => p.status === "DRAFT").length}
                 </span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -320,7 +320,7 @@ export default function AdminPackagesPage() {
             <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-slate-500">Action Required</p>
               <div className="mt-3 flex items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {packages.filter((p) => p.status === "ACTION REQUIRED").length}
                 </span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 text-red-600">
@@ -336,7 +336,7 @@ export default function AdminPackagesPage() {
             >
               <p className="text-xs font-medium text-slate-500">Pre Arrivals</p>
               <div className="mt-3 flex w-full items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {preArrivals.filter((p) => p.status === "PENDING").length}
                 </span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]">
@@ -367,7 +367,7 @@ export default function AdminPackagesPage() {
               <button
                 type="button"
                 onClick={() => setStatusFilter("ALL")}
-                className="text-slate-500 hover:text-[#05051e] cursor-pointer"
+                className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
                 aria-label="Clear filters"
               >
                 <XCircle className="h-5 w-5" />
@@ -395,7 +395,7 @@ export default function AdminPackagesPage() {
                     <tr key={pkg.id} className="hover:bg-[#f9f9ff]">
                       <td className="px-4 py-3.5 text-slate-500">{idx + 1}</td>
                       <td className="px-4 py-3.5">
-                        <p className="font-semibold text-[#05051e]">{pkg.packageNo}</p>
+                        <p className="font-semibold text-[var(--dark-main)]">{pkg.packageNo}</p>
                         <p className="text-[11px] text-slate-400">Rack: {pkg.rack}</p>
                       </td>
                       <td className="px-4 py-3.5">
@@ -420,7 +420,7 @@ export default function AdminPackagesPage() {
                         <p className="text-[11px] text-slate-400">{pkg.courierLocal}</p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-medium text-[#05051e]">{pkg.customerName}</p>
+                        <p className="font-medium text-[var(--dark-main)]">{pkg.customerName}</p>
                         <p className="text-[11px] text-slate-400">{pkg.suiteNo}</p>
                       </td>
                       <td className="px-4 py-3.5 text-slate-500">{pkg.receivedAt}</td>
@@ -444,7 +444,7 @@ export default function AdminPackagesPage() {
                             type="button"
                             title="Print Package Slip"
                             onClick={() => window.print()}
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#05051e] hover:opacity-90 text-white cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--dark-main)] hover:opacity-90 text-white cursor-pointer"
                           >
                             <Printer className="h-3.5 w-3.5" />
                           </button>
@@ -546,7 +546,7 @@ export default function AdminPackagesPage() {
               <button
                 type="button"
                 onClick={() => setPaStatusFilter("ALL")}
-                className="text-slate-500 hover:text-[#05051e] cursor-pointer"
+                className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
                 aria-label="Clear filter"
               >
                 <XCircle className="h-5 w-5" />
@@ -573,10 +573,10 @@ export default function AdminPackagesPage() {
                     <tr key={pa.id} className="hover:bg-[#f9f9ff]">
                       <td className="px-4 py-3.5">
                         <p className="text-[11px] text-slate-400">{pa.otp}</p>
-                        <p className="font-semibold text-[#05051e]">{pa.trackingNo}</p>
+                        <p className="font-semibold text-[var(--dark-main)]">{pa.trackingNo}</p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-medium text-[#05051e]">{pa.customer}</p>
+                        <p className="font-medium text-[var(--dark-main)]">{pa.customer}</p>
                         <p className="text-[11px] text-slate-400">{pa.suiteNo}</p>
                       </td>
                       <td className="px-4 py-3.5 text-slate-600">{pa.vendor}</td>
@@ -621,7 +621,7 @@ export default function AdminPackagesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Register Package</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Register Package</h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
@@ -728,7 +728,7 @@ export default function AdminPackagesPage() {
               {/* Multi-Piece Measurements */}
               <div className="space-y-2 rounded-xl border border-slate-200 bg-[#f9f9ff] p-3.5">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#05051e]">
+                  <p className="text-xs font-semibold text-[var(--dark-main)]">
                     Piece(s) Actual &amp; Volumetric Weight
                   </p>
                   <button
@@ -797,11 +797,11 @@ export default function AdminPackagesPage() {
 
                 <p className="pt-1 text-xs text-slate-500">
                   Total Actual:{" "}
-                  <strong className="tabular-nums text-[#05051e]">
+                  <strong className="tabular-nums text-[var(--dark-main)]">
                     {totalActualWeight.toFixed(2)} kg
                   </strong>{" "}
                   · Total Vol. Weight:{" "}
-                  <strong className="tabular-nums text-[#05051e]">{totalVolWeight} kg</strong>
+                  <strong className="tabular-nums text-[var(--dark-main)]">{totalVolWeight} kg</strong>
                 </p>
               </div>
 
@@ -862,7 +862,7 @@ export default function AdminPackagesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Receive Pre-Arrival</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Receive Pre-Arrival</h2>
               <button
                 type="button"
                 onClick={() => setReceiveTarget(null)}
@@ -874,21 +874,21 @@ export default function AdminPackagesPage() {
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
                 <p className="text-slate-400">Customer</p>
-                <p className="font-semibold text-[#05051e]">{receiveTarget.customer}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{receiveTarget.customer}</p>
                 <p className="text-[11px] text-slate-500">{receiveTarget.suiteNo}</p>
               </div>
               <div>
                 <p className="text-slate-400">OTP / Tracking</p>
-                <p className="font-semibold text-[#05051e]">{receiveTarget.trackingNo}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{receiveTarget.trackingNo}</p>
                 <p className="text-[11px] text-slate-500">{receiveTarget.otp}</p>
               </div>
               <div>
                 <p className="text-slate-400">Vendor</p>
-                <p className="font-semibold text-[#05051e]">{receiveTarget.vendor}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{receiveTarget.vendor}</p>
               </div>
               <div>
                 <p className="text-slate-400">ETA</p>
-                <p className="font-semibold text-[#05051e]">{receiveTarget.eta}</p>
+                <p className="font-semibold text-[var(--dark-main)]">{receiveTarget.eta}</p>
               </div>
               <div className="col-span-2">
                 <p className="text-slate-400">Package Details</p>

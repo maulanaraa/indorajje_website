@@ -1,19 +1,36 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, User } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
-import {
-  COMPANY_LINKS,
-  SERVICES,
-} from "@/data/indoraajjeData";
+import { COMPANY_LINKS, SERVICES } from "@/data/indoraajjeData";
+
+const NAV_LINKS = [
+  { label: "Rates", href: "/rates" },
+  { label: "Track", href: "/track" },
+  { label: "About", href: "/about" },
+  { label: "FAQ", href: "/faq" },
+];
+
+const NAVBAR_SERVICES = SERVICES.filter(
+  (s) => s.id !== "real-time-tracking"
+).map((s) => ({
+  ...s,
+  href: `/#${s.id}`,
+}));
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [isOpen, setIsOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
   const [isOverLight, setIsOverLight] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
+
+  const lastScrollY = useRef(0);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const hideNavbar =
     pathname.startsWith("/admin") ||
@@ -22,9 +39,19 @@ export default function Navbar() {
     pathname === "/register";
 
   useEffect(() => {
-    const checkTheme = () => {
+    const handleScroll = () => {
+      const y = window.scrollY;
+      setIsScrolled(y > 24);
+
+      if (y > 100 && y > lastScrollY.current + 6) {
+        setIsHidden(true);
+      } else if (y < lastScrollY.current - 6 || y <= 100) {
+        setIsHidden(false);
+      }
+      lastScrollY.current = y;
+
       const lightSections = document.querySelectorAll('[data-theme="light"]');
-      const triggerY = 42;
+      const triggerY = 44;
       let overLight = false;
       lightSections.forEach((sec) => {
         const rect = sec.getBoundingClientRect();
@@ -35,25 +62,28 @@ export default function Navbar() {
       setIsOverLight(overLight);
     };
 
-    checkTheme();
-    window.addEventListener("scroll", checkTheme, { passive: true });
-    window.addEventListener("resize", checkTheme, { passive: true });
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll, { passive: true });
     return () => {
-      window.removeEventListener("scroll", checkTheme);
-      window.removeEventListener("resize", checkTheme);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
     };
   }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        setServicesOpen(false);
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
+    if (mobileOpen) {
       document.documentElement.style.overflow = "hidden";
       document.body.style.overflow = "hidden";
     } else {
@@ -64,191 +94,326 @@ export default function Navbar() {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
     };
-  }, [isOpen]);
+  }, [mobileOpen]);
+
+  const openServices = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    setServicesOpen(true);
+  };
+
+  const scheduleCloseServices = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setServicesOpen(false), 140);
+  };
 
   if (hideNavbar) {
     return null;
   }
 
+  const lightMode = isOverLight && !mobileOpen;
+  const headerHidden = isHidden && !mobileOpen && !servicesOpen;
+
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-[70] py-6 pointer-events-none">
-        <div className="max-w-[1440px] mx-auto px-6 md:px-12 flex items-center justify-between">
-          <Link
-            href="/"
-            onClick={() => setIsOpen(false)}
-            className="pointer-events-auto inline-flex items-center transition-opacity hover:opacity-85"
-            aria-label="IndoRaajje Home"
-          >
-            <IndoRaajjeLogo dark={!isOpen && isOverLight} />
-          </Link>
-
-          {/* Morphing Hamburger -> X button (.nav-menu_button) */}
-          <button
-            type="button"
-            onClick={() => setIsOpen((prev) => !prev)}
-            aria-expanded={isOpen}
-            aria-controls="main-nav-overlay"
-            aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="pointer-events-auto w-12 h-12 rounded-full bg-[#14142c] border border-white/15 backdrop-blur-xl flex flex-col items-center justify-center gap-[5px] text-[#f9f9ff] hover:border-white/35 transition-all duration-300 cursor-pointer"
-          >
-            <span
-              className={`block w-5 h-[1.5px] bg-[#f9f9ff] transition-all duration-300 origin-center ${
-                isOpen ? "translate-y-[6.5px] rotate-45" : ""
-              }`}
-            />
-            <span
-              className={`block w-5 h-[1.5px] bg-[#f9f9ff] transition-all duration-200 ${
-                isOpen ? "opacity-0 scale-x-0" : "opacity-100"
-              }`}
-            />
-            <span
-              className={`block w-5 h-[1.5px] bg-[#f9f9ff] transition-all duration-300 origin-center ${
-                isOpen ? "-translate-y-[6.5px] -rotate-45" : ""
-              }`}
-            />
-          </button>
-        </div>
-      </header>
-
-      {/* Fullscreen Overlay Drawer */}
-      <div
-        id="main-nav-overlay"
-        aria-hidden={!isOpen}
-        className={`fixed inset-0 z-[60] bg-[#05051e] text-[#f9f9ff] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isOpen
-            ? "opacity-100 pointer-events-auto translate-y-0 visible"
-            : "opacity-0 pointer-events-none -translate-y-4 invisible"
+      <header
+        data-scroll-hidden={headerHidden ? "true" : "false"}
+        className={`fixed inset-x-0 top-0 z-[70] h-[88px] transition-transform duration-500 ease-in-out ${
+          headerHidden ? "-translate-y-[110%] pointer-events-none" : "translate-y-0"
         }`}
       >
-        <div className="h-full max-w-[1440px] mx-auto px-6 md:px-12 pt-24 pb-8 flex flex-col justify-between overflow-y-auto">
-          {/* 3-Column Navigation Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8 py-8 my-auto">
-            {/* Column 1: Company (green dot left + shift right + opacity 0.4 on hover) */}
-            <div className="md:col-span-5 flex flex-col gap-4">
-              <span className="text-sm uppercase tracking-wider text-white/50 font-medium">
-                Company
-              </span>
-              <nav className="flex flex-col gap-3">
-                {COMPANY_LINKS.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setIsOpen(false)}
-                    className="group relative inline-flex items-center text-2xl sm:text-3xl md:text-4xl font-medium tracking-tight text-[#f9f9ff] w-fit transition-all duration-300"
-                  >
-                    <span className="w-0 h-2.5 rounded-full bg-[var(--brand-accent)] opacity-0 transition-all duration-300 group-hover:w-2.5 group-hover:opacity-100 group-hover:mr-3" />
-                    <span className="transition-opacity duration-300 group-hover:opacity-40">
-                      {item.label}
-                    </span>
-                  </Link>
-                ))}
-              </nav>
+        {/* Subtle Plasma-style backdrop fade when scrolled */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
+            isScrolled && !mobileOpen ? "opacity-100" : "opacity-0"
+          } ${
+            lightMode
+              ? "bg-[#f0f0f0]/80 backdrop-blur-md border-b border-black/[0.06]"
+              : "bg-[var(--dark-main)]/75 backdrop-blur-md border-b border-white/[0.06]"
+          }`}
+        />
+
+        <div className="relative z-10 max-w-[1440px] mx-auto h-full px-6 md:px-12 flex items-center justify-between gap-4">
+          {/* Left: Brand Logo */}
+          <Link
+            href="/"
+            onClick={() => {
+              setMobileOpen(false);
+              setServicesOpen(false);
+            }}
+            className="inline-flex items-center transition-opacity hover:opacity-85 shrink-0"
+            aria-label="IndoRaajje Home"
+          >
+            <IndoRaajjeLogo dark={lightMode} />
+          </Link>
+
+          {/* Center: Desktop Nav Links (Plasma-style pill hover) */}
+          <nav
+            aria-label="Main navigation"
+            className="hidden lg:flex items-center gap-1"
+          >
+            <div
+              className="relative"
+              onMouseEnter={openServices}
+              onMouseLeave={scheduleCloseServices}
+            >
+              <button
+                type="button"
+                aria-expanded={servicesOpen}
+                onClick={() => setServicesOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium tracking-[-0.02em] transition-colors duration-200 cursor-pointer ${
+                  lightMode
+                    ? "text-[var(--dark-main)]/80 hover:text-[var(--dark-main)] hover:bg-black/[0.05]"
+                    : "text-[#f9f9ff]/80 hover:text-[#f9f9ff] hover:bg-white/[0.08]"
+                } ${
+                  servicesOpen
+                    ? lightMode
+                      ? "!text-[var(--dark-main)] bg-black/[0.06]"
+                      : "!text-[#f9f9ff] bg-white/[0.1]"
+                    : ""
+                }`}
+              >
+                <span>Services</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    servicesOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
             </div>
 
-            {/* Column 2: Services */}
-            <div className="md:col-span-4 flex flex-col gap-4">
-              <span className="text-sm uppercase tracking-wider text-white/50 font-medium">
-                Services
-              </span>
-              <nav className="flex flex-col gap-3">
-                {SERVICES.map((service) => (
+            {NAV_LINKS.map((item) => {
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-full px-3.5 py-2 text-sm font-medium tracking-[-0.02em] transition-colors duration-200 ${
+                    lightMode
+                      ? "text-[var(--dark-main)]/80 hover:text-[var(--dark-main)] hover:bg-black/[0.05]"
+                      : "text-[#f9f9ff]/80 hover:text-[#f9f9ff] hover:bg-white/[0.08]"
+                  } ${
+                    isActive
+                      ? lightMode
+                        ? "!text-[var(--dark-main)] bg-black/[0.06]"
+                        : "!text-[#f9f9ff] bg-white/[0.1]"
+                      : ""
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right: Single Pill CTA (Login) + Mobile 2-line Hamburger */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/login"
+              onClick={() => {
+                setMobileOpen(false);
+                setServicesOpen(false);
+              }}
+              className={`inline-flex items-center justify-center rounded-full px-5 min-h-[40px] lg:min-h-[34px] text-sm font-medium tracking-[-0.02em] transition-all duration-200 active:scale-[0.98] ${
+                lightMode
+                  ? "bg-[var(--dark-main)] text-[#f9f9ff] hover:bg-[var(--brand-accent)]"
+                  : "bg-[#f9f9ff] text-[var(--dark-main)] hover:bg-[#e6e6f0]"
+              }`}
+            >
+              Login
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-expanded={mobileOpen}
+              aria-controls="main-nav-overlay"
+              aria-haspopup="dialog"
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              className={`lg:hidden w-10 h-10 rounded-full flex flex-col items-center justify-center gap-[5px] transition-colors duration-200 cursor-pointer ${
+                lightMode
+                  ? "text-[var(--dark-main)] hover:bg-black/[0.05]"
+                  : "text-[#f9f9ff] hover:bg-white/[0.08]"
+              }`}
+            >
+              <span
+                className={`block w-5 h-[1.5px] bg-current transition-all duration-300 origin-center ${
+                  mobileOpen ? "translate-y-[3.25px] rotate-45" : ""
+                }`}
+              />
+              <span
+                className={`block w-5 h-[1.5px] bg-current transition-all duration-300 origin-center ${
+                  mobileOpen ? "-translate-y-[3.25px] -rotate-45" : ""
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop Centered 2-Column Mega-Menu (Services) */}
+        <div
+          onMouseEnter={openServices}
+          onMouseLeave={scheduleCloseServices}
+          className={`hidden lg:block fixed inset-x-0 top-[82px] px-6 transition-all duration-250 ${
+            servicesOpen
+              ? "opacity-100 translate-y-0 pointer-events-auto visible"
+              : "opacity-0 -translate-y-2 pointer-events-none invisible"
+          }`}
+        >
+          <div className="max-w-[760px] mx-auto rounded-2xl overflow-hidden shadow-2xl border border-black/10 grid grid-cols-12 bg-[#f9f9ff]">
+            {/* Left Featured Card */}
+            <div className="col-span-5 bg-[var(--dark-main)] text-[#f9f9ff] p-6 flex flex-col justify-between">
+              <div>
+                <span className="inline-block text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--brand-accent)] mb-3">
+                  Indonesia Hub
+                </span>
+                <h3 className="text-2xl font-medium leading-[115%] tracking-[-0.02em] mb-2.5">
+                  Shop &amp; ship without borders.
+                </h3>
+                <p className="text-xs leading-relaxed text-[#f9f9ff]/70">
+                  Dedicated warehouse suite, assisted shopping, consolidation, and
+                  worldwide air freight.
+                </p>
+              </div>
+              <Link
+                href="/rates"
+                onClick={() => setServicesOpen(false)}
+                className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-[#f9f9ff] text-[var(--dark-main)] hover:bg-[var(--brand-accent)] hover:text-[#f9f9ff] px-4 py-2 text-xs font-medium transition-colors w-fit"
+              >
+                <span>Check Shipping Rates</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            {/* Right Services List */}
+            <div className="col-span-7 p-4 flex flex-col justify-between bg-[#f9f9ff] text-[var(--dark-main)]">
+              <div className="space-y-0.5">
+                {NAVBAR_SERVICES.map((service) => (
                   <Link
                     key={service.id}
-                    href={service.slug}
-                    onClick={() => setIsOpen(false)}
-                    className="group inline-flex items-center text-xl sm:text-2xl font-medium tracking-tight text-[#f9f9ff]/90 w-fit"
+                    href={service.href}
+                    onClick={() => setServicesOpen(false)}
+                    className="group flex items-start justify-between gap-3 rounded-xl px-3.5 py-2.5 hover:bg-black/[0.04] transition-colors"
                   >
-                    <span className="w-0 h-2 rounded-full bg-[var(--brand-accent)] opacity-0 transition-all duration-300 group-hover:w-2 group-hover:opacity-100 group-hover:mr-2.5" />
-                    <span className="transition-opacity duration-300 group-hover:opacity-50">
-                      {service.title}
-                    </span>
+                    <div>
+                      <p className="text-sm font-medium text-[var(--dark-main)] group-hover:text-[var(--brand-accent-dark)] transition-colors">
+                        {service.title}
+                      </p>
+                      <p className="text-xs text-[var(--dark-main)]/60 line-clamp-1 mt-0.5">
+                        {service.shortDesc}
+                      </p>
+                    </div>
+                    <ArrowUpRight className="w-3.5 h-3.5 mt-1 shrink-0 text-[var(--dark-main)]/35 group-hover:text-[var(--brand-accent)] transition-colors" />
                   </Link>
                 ))}
-              </nav>
-            </div>
-
-            {/* Column 3: Quick actions */}
-            <div className="md:col-span-3 flex flex-col gap-5">
-              <span className="text-sm uppercase tracking-wider text-white/50 font-medium">
-                Quick actions
-              </span>
-              <div className="flex flex-col gap-3">
-                <Link
-                  href="/track"
-                  onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[var(--brand-accent)] transition-colors w-fit"
-                >
-                  Track Shipment <ArrowUpRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/rates"
-                  onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[var(--brand-accent)] transition-colors w-fit"
-                >
-                  Shipping Rates <ArrowUpRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/dashboard"
-                  onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[var(--brand-accent)] transition-colors w-fit"
-                >
-                  Customer Portal <ArrowUpRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/admin"
-                  onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center gap-2 text-lg font-medium text-[#f9f9ff] hover:text-[var(--brand-accent)] transition-colors w-fit"
-                >
-                  Admin Dashboard <ArrowUpRight className="w-4 h-4" />
-                </Link>
               </div>
 
-              <div className="flex flex-wrap gap-3 pt-2">
+              <div className="mt-3 pt-3 px-3.5 border-t border-black/[0.08] flex items-center justify-between text-xs">
+                <span className="text-[var(--dark-main)]/60">
+                  Need a custom cargo quote?
+                </span>
                 <Link
                   href="/contact"
-                  onClick={() => setIsOpen(false)}
-                  className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base font-medium"
+                  onClick={() => setServicesOpen(false)}
+                  className="inline-flex items-center gap-1 font-medium text-[var(--dark-main)] hover:text-[var(--brand-accent-dark)] transition-colors"
                 >
                   <span>Request a Quote</span>
-                </Link>
-                <Link
-                  href="/login"
-                  onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center justify-center gap-2 rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-6 py-3 text-base font-medium"
-                >
-                  <User className="w-4 h-4" />
-                  <span>Login</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>
           </div>
+        </div>
+      </header>
 
-          {/* Bottom Bar */}
-          <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs uppercase tracking-wider text-white/60">
-            <div className="flex items-center gap-6">
+      {/* Mobile Fullscreen Drawer */}
+      <div
+        id="main-nav-overlay"
+        aria-hidden={!mobileOpen}
+        className={`lg:hidden fixed inset-0 z-[60] bg-[var(--dark-main)] text-[#f9f9ff] transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          mobileOpen
+            ? "opacity-100 pointer-events-auto translate-y-0 visible"
+            : "opacity-0 pointer-events-none -translate-y-4 invisible"
+        }`}
+      >
+        <div className="h-full max-w-[1440px] mx-auto px-6 pt-24 pb-8 flex flex-col justify-between overflow-y-auto">
+          <div className="grid grid-cols-1 gap-8 py-4">
+            <div className="flex flex-col gap-3">
+              <span className="text-xs uppercase tracking-wider text-white/50 font-medium">
+                Navigation
+              </span>
+              <nav className="flex flex-col gap-2.5">
+                {COMPANY_LINKS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="text-2xl font-medium tracking-tight text-[#f9f9ff] hover:text-[var(--brand-accent)] transition-colors w-fit"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <span className="text-xs uppercase tracking-wider text-white/50 font-medium">
+                Services
+              </span>
+              <nav className="flex flex-col gap-2.5">
+                {NAVBAR_SERVICES.map((service) => (
+                  <Link
+                    key={service.id}
+                    href={service.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="text-lg font-medium text-[#f9f9ff]/85 hover:text-[var(--brand-accent)] transition-colors w-fit"
+                  >
+                    {service.title}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-2">
               <Link
-                href="/policy/terms-conditions-of-service"
-                onClick={() => setIsOpen(false)}
-                className="hover:text-white transition-colors"
+                href="/contact"
+                onClick={() => setMobileOpen(false)}
+                className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-sm font-medium"
               >
-                TERMS
+                <span>Request a Quote</span>
               </Link>
               <Link
-                href="/policy/privacy-policy"
-                onClick={() => setIsOpen(false)}
-                className="hover:text-white transition-colors"
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-6 py-3 text-sm font-medium"
               >
-                PRIVACY
-              </Link>
-              <Link
-                href="/policy/cookies-policy"
-                onClick={() => setIsOpen(false)}
-                className="hover:text-white transition-colors"
-              >
-                COOKIES
+                Login
               </Link>
             </div>
+          </div>
+
+          <div className="pt-6 border-t border-white/15 flex items-center gap-6 text-xs uppercase tracking-wider text-white/60">
+            <Link
+              href="/policy/terms-conditions-of-service"
+              onClick={() => setMobileOpen(false)}
+              className="hover:text-white transition-colors"
+            >
+              TERMS
+            </Link>
+            <Link
+              href="/policy/privacy-policy"
+              onClick={() => setMobileOpen(false)}
+              className="hover:text-white transition-colors"
+            >
+              PRIVACY
+            </Link>
+            <Link
+              href="/policy/cookies-policy"
+              onClick={() => setMobileOpen(false)}
+              className="hover:text-white transition-colors"
+            >
+              COOKIES
+            </Link>
           </div>
         </div>
       </div>

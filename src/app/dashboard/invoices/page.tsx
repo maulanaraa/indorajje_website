@@ -63,7 +63,7 @@ export default function CustomerInvoicesPage() {
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-lg font-semibold text-[#05051e]">Invoices &amp; Payments</h1>
+      <h1 className="text-lg font-semibold text-[var(--dark-main)]">Invoices &amp; Payments</h1>
       <p className="mt-1 text-sm text-slate-600">
         Billing history for Assisted Shopping purchases and international air freight.
       </p>
@@ -89,7 +89,7 @@ export default function CustomerInvoicesPage() {
           <tbody className="divide-y divide-slate-100">
             {invoices.map((inv) => (
               <tr key={inv.id}>
-                <td className="py-3.5 pr-4 tabular-nums text-xs font-semibold text-[#05051e]">
+                <td className="py-3.5 pr-4 tabular-nums text-xs font-semibold text-[var(--dark-main)]">
                   {inv.invoiceNo}
                 </td>
                 <td className="py-3.5 pr-4 text-xs text-slate-700">
@@ -98,7 +98,7 @@ export default function CustomerInvoicesPage() {
                 <td className="py-3.5 pr-4 tabular-nums text-xs text-slate-600">
                   {inv.referenceNo}
                 </td>
-                <td className="py-3.5 pr-4 tabular-nums font-semibold text-[#05051e]">
+                <td className="py-3.5 pr-4 tabular-nums font-semibold text-[var(--dark-main)]">
                   ${inv.amountUsd.toFixed(2)} USD
                 </td>
                 <td className="py-3.5 pr-4">

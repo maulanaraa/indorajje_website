@@ -110,7 +110,7 @@ export default function AdminLoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full min-h-[50px] rounded-full bg-[#05051e] text-white text-sm sm:text-[15px] font-semibold hover:bg-[#15153a] transition-colors cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[50px] rounded-full bg-[var(--dark-main)] text-white text-sm sm:text-[15px] font-semibold hover:bg-[#15153a] transition-colors cursor-pointer disabled:opacity-60"
         >
           {loading ? "Signing In..." : "Sign In to Admin"}
         </button>

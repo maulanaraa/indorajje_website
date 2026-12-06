@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
-import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import {
+  apiFetch,
+  getPresignedViewUrl,
+  hasAuthToken,
+  uploadPackagePhotoToPresignedUrl,
+} from "@/lib/api-client";
 import { ADMIN_PACKAGES, ADMIN_RACKS, AdminPackageRow } from "@/data/mock-admin";
 import {
   ArrowLeft,
@@ -52,15 +57,21 @@ export default function AdminPackageDetailPage() {
   const [items, setItems] = useState<PkgItem[]>([
     { id: "i-1", name: "Biji Kopi Nusantara 1kg", qty: 2, amount: 11 },
   ]);
+  const [documents, setDocuments] = useState<string[]>(
+    pkg.invoiceReceived ? ["invoice-verified.pdf"] : []
+  );
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ package?: AdminPackageRow; items?: PkgItem[] }>(`/admin/packages/${params.id}`)
+    apiFetch<{ package?: AdminPackageRow & { photoKeys?: string[] }; items?: PkgItem[] }>(`/admin/packages/${params.id}`)
       .then((res) => {
         if (res.package) {
           setPkg(res.package);
           setStatus(res.package.status);
           setRack(res.package.rack);
+          if (Array.isArray(res.package.photoKeys)) {
+            setDocuments(res.package.photoKeys);
+          }
         }
         if (Array.isArray(res.items)) {
           setItems(res.items);
@@ -82,6 +93,9 @@ export default function AdminPackageDetailPage() {
   const [dangerousGood, setDangerousGood] = useState(false);
   const [remarks, setRemarks] = useState("Verified at Tangerang Hub");
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
 
   const [newName, setNewName] = useState("");
   const [newQty, setNewQty] = useState("1");
@@ -98,10 +112,6 @@ export default function AdminPackageDetailPage() {
       resolved: false,
     },
   ]);
-
-  const [documents, setDocuments] = useState<string[]>(
-    pkg.invoiceReceived ? ["invoice-verified.pdf"] : []
-  );
 
   const [charges, setCharges] = useState<PackageChargeItem[]>([]);
   const [chargeModalOpen, setChargeModalOpen] = useState(false);
@@ -162,13 +172,13 @@ export default function AdminPackageDetailPage() {
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-lg font-bold text-[#05051e]">Package #: {pkg.packageNo}</h1>
+            <h1 className="text-lg font-bold text-[var(--dark-main)]">Package #: {pkg.packageNo}</h1>
             <span className="rounded-full border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[var(--brand-accent-dark)]">
               {status}
             </span>
           </div>
           <p className="mt-1.5 text-xs text-slate-600">
-            <strong className="text-[#05051e]">{pkg.customerName}</strong> ({pkg.suiteNo}) ·
+            <strong className="text-[var(--dark-main)]">{pkg.customerName}</strong> ({pkg.suiteNo}) ·
             customer@example.mv · +62 811-1000-3339
           </p>
         </div>
@@ -176,7 +186,7 @@ export default function AdminPackageDetailPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/admin/shipments"
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#05051e] hover:border-[var(--brand-accent)]"
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)]"
           >
             View Shipment
           </Link>
@@ -201,11 +211,11 @@ export default function AdminPackageDetailPage() {
       {/* Package Details Card */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[#05051e]">Package Details</h2>
+          <h2 className="text-sm font-bold text-[var(--dark-main)]">Package Details</h2>
           <button
             type="button"
             onClick={() => setEditModalOpen(true)}
-            className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
+            className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
           >
             Update Information
           </button>
@@ -214,21 +224,21 @@ export default function AdminPackageDetailPage() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="text-[11px] text-slate-400">{pkg.courierLocal} Tracking No.</p>
-            <p className="mt-0.5 tabular-nums text-xs font-semibold text-[#05051e]">
+            <p className="mt-0.5 tabular-nums text-xs font-semibold text-[var(--dark-main)]">
               {pkg.trackingNo}
             </p>
           </div>
           <div>
             <p className="text-[11px] text-slate-400">Weight</p>
-            <p className="mt-0.5 text-xs font-semibold text-[#05051e]">{pkg.weightKg} kg</p>
+            <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">{pkg.weightKg} kg</p>
           </div>
           <div>
             <p className="text-[11px] text-slate-400">Volumetric Weight</p>
-            <p className="mt-0.5 text-xs font-semibold text-[#05051e]">{pkg.volWeightKg} kg</p>
+            <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">{pkg.volWeightKg} kg</p>
           </div>
           <div>
             <p className="text-[11px] text-slate-400">Dangerous Good</p>
-            <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-[#05051e]">
+            <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--dark-main)]">
               <Skull className="h-3.5 w-3.5 text-slate-500" /> {dangerousGood ? "Yes" : "No"}
             </p>
           </div>
@@ -276,7 +286,7 @@ export default function AdminPackageDetailPage() {
       {/* Package Items Section */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-          <h2 className="text-sm font-bold text-[#05051e]">Package Items</h2>
+          <h2 className="text-sm font-bold text-[var(--dark-main)]">Package Items</h2>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -341,7 +351,7 @@ export default function AdminPackageDetailPage() {
           <tbody className="divide-y divide-slate-100">
             {items.map((item) => (
               <tr key={item.id}>
-                <td className="px-3 py-2.5 font-medium text-[#05051e]">{item.name}</td>
+                <td className="px-3 py-2.5 font-medium text-[var(--dark-main)]">{item.name}</td>
                 <td className="px-3 py-2.5">{item.qty}</td>
                 <td className="px-3 py-2.5 tabular-nums">${item.amount.toFixed(2)}</td>
                 <td className="px-3 py-2.5 tabular-nums font-semibold">
@@ -366,7 +376,7 @@ export default function AdminPackageDetailPage() {
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#05051e]">Action Logs</h3>
+            <h3 className="text-sm font-bold text-[var(--dark-main)]">Action Logs</h3>
             <button
               type="button"
               onClick={() =>
@@ -391,7 +401,7 @@ export default function AdminPackageDetailPage() {
             {logs.map((log) => (
               <div key={log.id} className="rounded-xl border border-slate-100 bg-[#f9f9ff] p-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#05051e]">{log.title}</span>
+                  <span className="font-semibold text-[var(--dark-main)]">{log.title}</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -423,29 +433,66 @@ export default function AdminPackageDetailPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#05051e]">Photos / Documents</h3>
+            <h3 className="text-sm font-bold text-[var(--dark-main)]">Photos / Documents</h3>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                setPhotoError("");
+                if (!hasAuthToken()) {
+                  setDocuments((prev) => [...prev, file.name]);
+                  return;
+                }
+                setUploadingPhoto(true);
+                try {
+                  const objectKey = await uploadPackagePhotoToPresignedUrl(file);
+                  const res = await apiFetch<{ photoKeys: string[] }>(`/admin/packages/${params.id}/photos`, {
+                    method: "POST",
+                    body: JSON.stringify({ objectKey }),
+                  });
+                  setDocuments(res.photoKeys ?? []);
+                } catch (err) {
+                  setPhotoError(err instanceof Error ? err.message : "Upload failed");
+                } finally {
+                  setUploadingPhoto(false);
+                }
+              }}
+            />
             <button
               type="button"
-              onClick={() =>
-                setDocuments((prev) => [...prev, `package-photo-${prev.length + 1}.jpg`])
-              }
-              className="inline-flex items-center gap-1 rounded-full bg-[#05051e] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+              disabled={uploadingPhoto}
+              onClick={() => photoInputRef.current?.click()}
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--dark-main)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
             >
-              <Upload className="h-3 w-3" /> Upload
+              <Upload className="h-3 w-3" /> {uploadingPhoto ? "Uploading..." : "Upload"}
             </button>
           </div>
+          {photoError && <p className="mt-2 text-[11px] font-medium text-red-600">{photoError}</p>}
           <div className="mt-3 space-y-2 text-xs">
             {documents.length === 0 ? (
               <p className="text-slate-400">No invoice or photo uploaded yet</p>
             ) : (
               documents.map((doc) => (
-                <div
+                <button
                   key={doc}
-                  className="flex items-center gap-2 rounded-xl border border-slate-200 p-2.5"
+                  type="button"
+                  onClick={async () => {
+                    if (!hasAuthToken() || !doc.includes("/")) return;
+                    try {
+                      const url = await getPresignedViewUrl(doc);
+                      if (url) window.open(url, "_blank", "noopener,noreferrer");
+                    } catch {}
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl border border-slate-200 p-2.5 text-left hover:border-[var(--brand-accent)] cursor-pointer"
                 >
-                  <FileText className="h-4 w-4 text-[var(--brand-accent)]" />
-                  <span className="tabular-nums text-slate-700">{doc}</span>
-                </div>
+                  <FileText className="h-4 w-4 shrink-0 text-[var(--brand-accent)]" />
+                  <span className="truncate tabular-nums text-slate-700">{doc.split("/").pop() || doc}</span>
+                </button>
               ))
             )}
           </div>
@@ -453,7 +500,7 @@ export default function AdminPackageDetailPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#05051e]">Package Charges</h3>
+            <h3 className="text-sm font-bold text-[var(--dark-main)]">Package Charges</h3>
             <button
               type="button"
               onClick={() => setChargeModalOpen(true)}
@@ -471,7 +518,7 @@ export default function AdminPackageDetailPage() {
                   key={c.id}
                   className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#f9f9ff] px-3 py-2"
                 >
-                  <span className="font-medium text-[#05051e]">{c.label}</span>
+                  <span className="font-medium text-[var(--dark-main)]">{c.label}</span>
                   <span className="tabular-nums font-bold text-[var(--brand-accent)]">
                     ${c.amountUsd.toFixed(2)}
                   </span>
@@ -493,7 +540,7 @@ export default function AdminPackageDetailPage() {
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Update Package Information</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Update Package Information</h2>
               <button
                 type="button"
                 onClick={() => setEditModalOpen(false)}
@@ -563,7 +610,7 @@ export default function AdminPackageDetailPage() {
             className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Add Package Charge</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Add Package Charge</h2>
               <button
                 type="button"
                 onClick={() => setChargeModalOpen(false)}

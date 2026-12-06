@@ -16,7 +16,7 @@ export default async function PolicyPage({
   const title = POLICY_TITLES[slug] ?? "Legal Policy";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#05051e] text-[#f9f9ff]">
+    <div className="min-h-screen flex flex-col bg-[var(--dark-main)] text-[#f9f9ff]">
       <Navbar />
       <main className="flex-1 pt-32 pb-24">
         <div className="max-w-3xl mx-auto px-6 md:px-12">

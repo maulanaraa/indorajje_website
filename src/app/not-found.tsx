@@ -6,7 +6,7 @@ import { ArrowLeft, Search } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#05051e] text-[#f9f9ff]">
+    <div className="flex min-h-screen flex-col bg-[var(--dark-main)] text-[#f9f9ff]">
       <Navbar />
 
       <main className="relative flex flex-1 items-center justify-center overflow-hidden px-6 pt-28 pb-20">
@@ -18,7 +18,7 @@ export default function NotFound() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#05051e]/80 via-[#05051e]/75 to-[#05051e]"
+          className="absolute inset-0 bg-gradient-to-b from-[var(--dark-main)]/80 via-[var(--dark-main)]/75 to-[var(--dark-main)]"
         />
 
         <div className="relative z-10 mx-auto w-full max-w-2xl text-center">

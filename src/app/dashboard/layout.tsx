@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f9f9ff] text-[#05051e]">
+    <div className="min-h-screen bg-[#f9f9ff] text-[var(--dark-main)]">
       <DashboardShell>{children}</DashboardShell>
     </div>
   );

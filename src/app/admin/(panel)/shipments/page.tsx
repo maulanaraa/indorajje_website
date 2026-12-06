@@ -260,7 +260,7 @@ export default function AdminShipmentsPage() {
             <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-slate-500">Ship Request</p>
               <div className="mt-3 flex items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {shipments.filter((s) => s.status === "SHIP REQUEST").length + 9}
                 </span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -272,7 +272,7 @@ export default function AdminShipmentsPage() {
             <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-slate-500">Ready to Ship</p>
               <div className="mt-3 flex items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {shipments.filter((s) => s.status === "READY TO SHIP").length}
                 </span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]">
@@ -284,10 +284,10 @@ export default function AdminShipmentsPage() {
             <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-slate-500">Shipped</p>
               <div className="mt-3 flex items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[#05051e]">
+                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {shipments.filter((s) => s.status === "SHIPPED").length + 182}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[#05051e]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[var(--dark-main)]">
                   <PlaneTakeoff className="h-4 w-4" />
                 </span>
               </div>
@@ -296,7 +296,7 @@ export default function AdminShipmentsPage() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#05051e] p-4 text-white shadow-sm transition-colors hover:bg-[var(--brand-accent)] cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[var(--dark-main)] p-4 text-white shadow-sm transition-colors hover:bg-[var(--brand-accent)] cursor-pointer"
             >
               <Plus className="h-5 w-5" />
               <span className="text-sm font-bold">Create Shipment</span>
@@ -325,7 +325,7 @@ export default function AdminShipmentsPage() {
                 <button
                   type="button"
                   onClick={() => setStatusFilter("ALL")}
-                  className="text-slate-500 hover:text-[#05051e] cursor-pointer"
+                  className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
                   aria-label="Clear filter"
                 >
                   <XCircle className="h-5 w-5" />
@@ -336,7 +336,7 @@ export default function AdminShipmentsPage() {
             <button
               type="button"
               onClick={handleDownloadUnshippedReport}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
             >
               <Download className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
               Ship Requested Report
@@ -380,7 +380,7 @@ export default function AdminShipmentsPage() {
                               )}
                             </button>
                           </td>
-                          <td className="px-4 py-3.5 font-semibold text-[#05051e]">
+                          <td className="px-4 py-3.5 font-semibold text-[var(--dark-main)]">
                             {sh.shipmentNo}
                           </td>
                           <td className="px-4 py-3.5">
@@ -388,7 +388,7 @@ export default function AdminShipmentsPage() {
                             <p className="text-[11px] text-slate-400">{sh.courier}</p>
                           </td>
                           <td className="px-4 py-3.5">
-                            <p className="font-medium text-[#05051e]">{sh.customerName}</p>
+                            <p className="font-medium text-[var(--dark-main)]">{sh.customerName}</p>
                             <p className="text-[11px] text-slate-400">{sh.suiteNo}</p>
                           </td>
                           <td className="px-4 py-3.5 text-slate-500">{sh.createdAt}</td>
@@ -421,7 +421,7 @@ export default function AdminShipmentsPage() {
                                 <button
                                   type="button"
                                   onClick={() => setGooritaModal(sh)}
-                                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
+                                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
                                 >
                                   Update
                                 </button>
@@ -439,7 +439,7 @@ export default function AdminShipmentsPage() {
                                   type="button"
                                   title="Print Shipment Slip"
                                   onClick={() => window.print()}
-                                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#05051e] text-white cursor-pointer"
+                                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--dark-main)] text-white cursor-pointer"
                                 >
                                   <Printer className="h-3.5 w-3.5" />
                                 </button>
@@ -472,7 +472,7 @@ export default function AdminShipmentsPage() {
                                     key={p.id}
                                     className="flex flex-wrap items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[11px]"
                                   >
-                                    <span className="tabular-nums font-semibold text-[#05051e]">
+                                    <span className="tabular-nums font-semibold text-[var(--dark-main)]">
                                       {p.packageNo} (Rack: {p.rack})
                                     </span>
                                     <span className="text-slate-500">{p.trackingNo}</span>
@@ -516,7 +516,7 @@ export default function AdminShipmentsPage() {
                 <button
                   type="button"
                   onClick={() => setExportDateFilter("")}
-                  className="text-slate-500 hover:text-[#05051e] cursor-pointer"
+                  className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
                 >
                   <XCircle className="h-5 w-5" />
                 </button>
@@ -548,7 +548,7 @@ export default function AdminShipmentsPage() {
               <tbody className="divide-y divide-slate-100 text-xs">
                 {exportsList.map((ex) => (
                   <tr key={ex.id} className="hover:bg-[#f9f9ff]">
-                    <td className="px-4 py-3.5 font-semibold text-[#05051e]">{ex.serial}</td>
+                    <td className="px-4 py-3.5 font-semibold text-[var(--dark-main)]">{ex.serial}</td>
                     <td className="px-4 py-3.5 text-slate-600">{ex.date}</td>
                     <td className="px-4 py-3.5 tabular-nums text-slate-700">{ex.mawb}</td>
                     <td className="px-4 py-3.5 text-slate-700">{ex.count}</td>
@@ -582,7 +582,7 @@ export default function AdminShipmentsPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-[#05051e]">
+              <h3 className="text-sm font-bold text-[var(--dark-main)]">
                 Update Manual Goorita Send ({gooritaModal.trackingNo})
               </h3>
               <button
@@ -633,7 +633,7 @@ export default function AdminShipmentsPage() {
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Create Shipment</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Create Shipment</h2>
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
@@ -714,7 +714,7 @@ export default function AdminShipmentsPage() {
             className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Create Export Batch</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Create Export Batch</h2>
               <button
                 type="button"
                 onClick={() => setCreateExportOpen(false)}
@@ -758,7 +758,7 @@ export default function AdminShipmentsPage() {
           <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
-                <h2 className="text-base font-bold text-[#05051e]">
+                <h2 className="text-base font-bold text-[var(--dark-main)]">
                   Export {viewExport.serial} · MAWB {viewExport.mawb}
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -785,14 +785,14 @@ export default function AdminShipmentsPage() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-4 py-1.5 text-xs font-semibold text-[#05051e] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-4 py-1.5 text-xs font-semibold text-[var(--dark-main)] cursor-pointer"
               >
                 <Printer className="h-3.5 w-3.5" /> Packing List
               </button>
               <button
                 type="button"
                 onClick={handleAddBoxToExport}
-                className="inline-flex items-center gap-1 rounded-full bg-[#05051e] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer ml-auto"
+                className="inline-flex items-center gap-1 rounded-full bg-[var(--dark-main)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer ml-auto"
               >
                 <Plus className="h-3.5 w-3.5" /> Add New Box
               </button>
@@ -805,7 +805,7 @@ export default function AdminShipmentsPage() {
                   className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-4 text-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-[#05051e]">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[var(--dark-main)]">
                       <Box className="h-4 w-4 text-[var(--brand-accent)]" /> {bx.label}
                     </span>
                     <span className="rounded-full bg-[var(--brand-accent)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--brand-accent-dark)]">

@@ -73,14 +73,14 @@ export function AuthSplitShell({
       </div>
 
       {/* Right Image Column */}
-      <div className="hidden lg:block flex-1 max-w-[720px] rounded-[24px] overflow-hidden relative bg-[#05051e]">
+      <div className="hidden lg:block flex-1 max-w-[720px] rounded-[24px] overflow-hidden relative bg-[var(--dark-main)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageSrc}
           alt={imageAlt}
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#05051e]/40 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--dark-main)]/40 via-transparent to-transparent pointer-events-none" />
       </div>
     </div>
   );

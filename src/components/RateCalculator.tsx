@@ -134,17 +134,17 @@ export function RateCalculator({
       data-theme="light"
       className={
         embedded
-          ? "w-full bg-white text-[#05051e]"
-          : "w-full bg-white text-[#05051e] py-20 md:py-28"
+          ? "w-full bg-white text-[var(--dark-main)]"
+          : "w-full bg-white text-[var(--dark-main)] py-20 md:py-28"
       }
     >
       <div className={embedded ? "w-full" : "max-w-[1320px] mx-auto px-6 md:px-12"}>
         {showSectionHeader && (
           <div className="text-center mb-14 md:mb-20">
-            <p className="text-base md:text-xl font-normal tracking-[-0.02em] text-[#05051e]/40 mb-5">
+            <p className="text-base md:text-xl font-normal tracking-[-0.02em] text-[var(--dark-main)]/40 mb-5">
               Shipping Rate Calculator
             </p>
-            <h2 className="text-[2.25rem] sm:text-[3.5rem] md:text-[4.25rem] font-normal leading-[1.03] tracking-[-0.03em] text-[#05051e] max-w-2xl mx-auto">
+            <h2 className="text-[2.25rem] sm:text-[3.5rem] md:text-[4.25rem] font-normal leading-[1.03] tracking-[-0.03em] text-[var(--dark-main)] max-w-2xl mx-auto">
               What&apos;s your shipment costing you?
             </h2>
           </div>
@@ -153,8 +153,8 @@ export function RateCalculator({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Left Column: Clean Underline Inputs + Slider */}
           <div className="lg:col-span-6">
-            <p className="text-sm font-normal text-[#05051e]/40 mb-1">Calculator</p>
-            <h3 className="text-[1.75rem] sm:text-[2.375rem] font-normal leading-[1.05] tracking-[-0.02em] text-[#05051e] mb-8">
+            <p className="text-sm font-normal text-[var(--dark-main)]/40 mb-1">Calculator</p>
+            <h3 className="text-[1.75rem] sm:text-[2.375rem] font-normal leading-[1.05] tracking-[-0.02em] text-[var(--dark-main)] mb-8">
               Tell us about your package:
             </h3>
 
@@ -163,7 +163,7 @@ export function RateCalculator({
               <div>
                 <label
                   htmlFor="calc-weight"
-                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                  className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
                 >
                   Actual Weight (kg)
                 </label>
@@ -174,14 +174,14 @@ export function RateCalculator({
                   step={0.5}
                   value={actualKg}
                   onChange={(e) => setActualKg(e.target.value)}
-                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] tabular-nums focus:outline-none transition-colors"
+                  className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="calc-length"
-                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                  className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
                 >
                   Length (cm)
                 </label>
@@ -191,14 +191,14 @@ export function RateCalculator({
                   min={0}
                   value={lengthCm}
                   onChange={(e) => setLengthCm(e.target.value)}
-                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] tabular-nums focus:outline-none transition-colors"
+                  className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="calc-width"
-                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                  className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
                 >
                   Width (cm)
                 </label>
@@ -208,14 +208,14 @@ export function RateCalculator({
                   min={0}
                   value={widthCm}
                   onChange={(e) => setWidthCm(e.target.value)}
-                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] tabular-nums focus:outline-none transition-colors"
+                  className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="calc-height"
-                  className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                  className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
                 >
                   Height (cm)
                 </label>
@@ -225,7 +225,7 @@ export function RateCalculator({
                   min={0}
                   value={heightCm}
                   onChange={(e) => setHeightCm(e.target.value)}
-                  className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] tabular-nums focus:outline-none transition-colors"
+                  className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
                 />
               </div>
             </div>
@@ -236,13 +236,13 @@ export function RateCalculator({
                 <div>
                   <label
                     htmlFor="calc-origin"
-                    className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                    className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
                   >
                     Origin
                   </label>
                   <div
                     id="calc-origin"
-                    className="w-full border-b border-[#05051e]/20 pb-3 pt-1 text-base text-[#05051e]/75 flex items-center gap-2"
+                    className="w-full border-b border-[var(--dark-main)]/20 pb-3 pt-1 text-base text-[var(--dark-main)]/75 flex items-center gap-2"
                   >
                     <CurrencyFlag currency="IDR" />
                     <span>Indonesia (Tangerang Hub)</span>
@@ -252,7 +252,7 @@ export function RateCalculator({
                 <div>
                   <label
                     htmlFor="calc-country"
-                    className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                    className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
                   >
                     Destination Country
                   </label>
@@ -260,7 +260,7 @@ export function RateCalculator({
                     id="calc-country"
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
-                    className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
+                    className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] focus:outline-none transition-colors cursor-pointer"
                   >
                     {OFFICIAL_COUNTRIES.map((d) => (
                       <option key={d.code} value={d.code}>
@@ -275,7 +275,7 @@ export function RateCalculator({
                 <div>
                   <label
                     htmlFor="calc-tier"
-                    className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                    className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
                   >
                     Preferred Shipping Tier
                   </label>
@@ -283,7 +283,7 @@ export function RateCalculator({
                     id="calc-tier"
                     value={selectedCourier}
                     onChange={(e) => setSelectedCourier(e.target.value as CourierCode)}
-                    className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
+                    className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] focus:outline-none transition-colors cursor-pointer"
                   >
                     {COURIERS.map((c) => {
                       const tierCourier: CourierCode =
@@ -306,7 +306,7 @@ export function RateCalculator({
                 <div>
                   <label
                     htmlFor="calc-pkg-type"
-                    className="block text-sm font-normal text-[#05051e]/75 mb-1.5"
+                    className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
                   >
                     Shipment Type (Express)
                   </label>
@@ -314,7 +314,7 @@ export function RateCalculator({
                     id="calc-pkg-type"
                     value={packageType}
                     onChange={(e) => setPackageType(e.target.value as PackageType)}
-                    className="w-full border-b border-[#05051e]/20 focus:border-[#05051e] bg-transparent pb-3 pt-1 text-base text-[#05051e] focus:outline-none transition-colors cursor-pointer"
+                    className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] focus:outline-none transition-colors cursor-pointer"
                   >
                     <option value="PACKAGE">Package / Goods</option>
                     <option value="DOCUMENT">Document (≤ 2 kg)</option>
@@ -327,7 +327,7 @@ export function RateCalculator({
             <div className="mt-8">
               <label
                 htmlFor="calc-weight-slider"
-                className="block text-sm font-normal text-[#05051e]/85 mb-4"
+                className="block text-sm font-normal text-[var(--dark-main)]/85 mb-4"
               >
                 Adjust estimated package weight (kg):
               </label>
@@ -340,14 +340,14 @@ export function RateCalculator({
                 value={sliderVal}
                 onChange={(e) => setActualKg(e.target.value)}
                 style={{
-                  background: `linear-gradient(to right, #05051e ${sliderPct}%, rgba(5, 5, 30, 0.2) ${sliderPct}%)`,
+                  background: `linear-gradient(to right, var(--dark-main) ${sliderPct}%, rgba(var(--dark-main-rgb), 0.2) ${sliderPct}%)`,
                 }}
                 className="roi-range-slider w-full cursor-pointer"
               />
               <div className="mt-2.5 flex items-center justify-between text-[11px] uppercase tracking-[0.16em] tabular-nums">
-                <span className="text-[#05051e]/40">1 KG - LIGHT</span>
-                <span className="font-medium text-[#05051e]">15 KG - MEDIUM</span>
-                <span className="text-[#05051e]/40">30 KG - BULK</span>
+                <span className="text-[var(--dark-main)]/40">1 KG - LIGHT</span>
+                <span className="font-medium text-[var(--dark-main)]">15 KG - MEDIUM</span>
+                <span className="text-[var(--dark-main)]/40">30 KG - BULK</span>
               </div>
             </div>
           </div>
@@ -356,7 +356,7 @@ export function RateCalculator({
           <div className="lg:col-span-6 relative">
             {/* Stepped Chamfered Top Notch */}
             <div
-              className="relative overflow-hidden rounded-2xl bg-[#05051e] text-[#f9f9ff] p-7 sm:p-9 shadow-xl"
+              className="relative overflow-hidden rounded-2xl bg-[var(--dark-main)] text-[#f9f9ff] p-7 sm:p-9 shadow-xl"
               style={{
                 clipPath:
                   "polygon(0 20px, 44% 20px, 48% 0, 100% 0, 100% 100%, 0 100%)",
@@ -521,7 +521,7 @@ export function RateCalculator({
                     <button
                       type="submit"
                       disabled={!quoteEmail.trim()}
-                      className="h-[48px] px-7 rounded-lg bg-[#f0f0f0] text-[#05051e] hover:bg-[var(--brand-accent)] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 cursor-pointer shrink-0"
+                      className="h-[48px] px-7 rounded-lg bg-[#f0f0f0] text-[var(--dark-main)] hover:bg-[var(--brand-accent)] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 cursor-pointer shrink-0"
                     >
                       SUBMIT
                     </button>

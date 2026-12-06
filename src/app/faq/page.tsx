@@ -15,11 +15,11 @@ export const metadata: Metadata = {
 
 export default function FaqPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#f0f0f0] text-[#05051e]">
+    <div className="min-h-screen flex flex-col bg-[#f0f0f0] text-[var(--dark-main)]">
       <Navbar />
 
       {/* Half-Screen Dark Hero with Background Image + Overlay */}
-      <section className="relative flex min-h-[46vh] items-end overflow-hidden bg-[#05051e] pt-28 pb-14 text-[#f9f9ff]">
+      <section className="relative flex min-h-[46vh] items-end overflow-hidden bg-[var(--dark-main)] pt-28 pb-14 text-[#f9f9ff]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={SERVICES[1].image}
@@ -28,7 +28,7 @@ export default function FaqPage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#05051e]/75 via-[#05051e]/70 to-[#05051e]"
+          className="absolute inset-0 bg-gradient-to-b from-[var(--dark-main)]/75 via-[var(--dark-main)]/70 to-[var(--dark-main)]"
         />
 
         <div className="relative z-10 mx-auto w-full max-w-4xl px-4 text-center sm:px-6">
@@ -47,9 +47,9 @@ export default function FaqPage() {
       </section>
 
       {/* Light Mode FAQ List matching Landing Page FaqSection */}
-      <main data-theme="light" className="flex-1 bg-[#f0f0f0] text-[#05051e]">
+      <main data-theme="light" className="flex-1 bg-[#f0f0f0] text-[var(--dark-main)]">
         <div className="max-w-[1160px] mx-auto px-6 md:px-12 pt-14 md:pt-20 pb-20 md:pb-28">
-          <div className="divide-y divide-[#05051e]/15">
+          <div className="divide-y divide-[var(--dark-main)]/15">
             {ALL_FAQS.map((item, idx) => (
               <ScrollReveal key={item.number} delayMs={Math.min(idx * 40, 240)}>
                 <div className="group py-8 md:py-10 flex flex-col md:flex-row md:items-start justify-between gap-6 md:gap-12">
@@ -58,13 +58,13 @@ export default function FaqPage() {
                     <span className="w-10 h-10 rounded-full bg-[#c3c3c3] group-hover:bg-[var(--brand-accent)] text-[#f9f9ff] text-base font-medium tabular-nums flex items-center justify-center shrink-0 transition-colors duration-300">
                       {item.number}
                     </span>
-                    <h2 className="text-xl font-semibold leading-[125%] tracking-[-0.015em] text-[#05051e] pt-1.5">
+                    <h2 className="text-xl font-semibold leading-[125%] tracking-[-0.015em] text-[var(--dark-main)] pt-1.5">
                       {item.question}
                     </h2>
                   </div>
 
                   {/* Right: Answer */}
-                  <p className="text-base leading-[155%] text-[#05051e]/80 md:max-w-[580px] w-full md:pt-1.5">
+                  <p className="text-base leading-[155%] text-[var(--dark-main)]/80 md:max-w-[580px] w-full md:pt-1.5">
                     {item.answer}
                   </p>
                 </div>
@@ -72,19 +72,19 @@ export default function FaqPage() {
             ))}
           </div>
 
-          <div className="mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#05051e]/15 bg-white p-6 text-center sm:flex-row sm:text-left">
+          <div className="mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[var(--dark-main)]/15 bg-white p-6 text-center sm:flex-row sm:text-left">
             <div>
-              <h3 className="text-base font-semibold text-[#05051e]">
+              <h3 className="text-base font-semibold text-[var(--dark-main)]">
                 Still have questions?
               </h3>
-              <p className="mt-1 text-sm text-[#05051e]/70">
+              <p className="mt-1 text-sm text-[var(--dark-main)]/70">
                 Reach out to our team or estimate your shipping rate right away.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/rates"
-                className="rounded-full border border-[#05051e]/20 px-5 py-2.5 text-sm font-medium text-[#05051e] hover:border-[var(--brand-accent)]"
+                className="rounded-full border border-[var(--dark-main)]/20 px-5 py-2.5 text-sm font-medium text-[var(--dark-main)] hover:border-[var(--brand-accent)]"
               >
                 Check Rates
               </Link>

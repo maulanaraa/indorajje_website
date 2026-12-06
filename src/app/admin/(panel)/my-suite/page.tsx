@@ -58,7 +58,7 @@ const INITIAL_RACKS: RackItem[] = [
   { id: "r-2", label: "B-1", color: "var(--brand-accent)", count: 69 },
   { id: "r-3", label: "C-1", color: "#3b82f6", count: 104 },
   { id: "r-4", label: "D-1", color: "#f59e0b", count: 42 },
-  { id: "r-5", label: "E-1", color: "#05051e", count: 18 },
+  { id: "r-5", label: "E-1", color: "var(--dark-main)", count: 18 },
   { id: "r-6", label: "F-1", color: "#64748b", count: 0 },
 ];
 
@@ -363,14 +363,14 @@ export default function AdminMySuitePage() {
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <h1 className="text-base font-bold uppercase tracking-wide text-[#05051e]">
+            <h1 className="text-base font-bold uppercase tracking-wide text-[var(--dark-main)]">
               {suiteInfo.name}
             </h1>
             <span className="rounded-full bg-[var(--brand-accent)]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--brand-accent-dark)]">
               Active Hub
             </span>
           </div>
-          <p className="text-sm font-semibold text-[#05051e]">{suiteInfo.addressLine}</p>
+          <p className="text-sm font-semibold text-[var(--dark-main)]">{suiteInfo.addressLine}</p>
           <p className="inline-flex items-center gap-1.5 text-xs text-slate-600">
             <CreditCard className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
             {suiteInfo.location}
@@ -411,8 +411,8 @@ export default function AdminMySuitePage() {
               onClick={() => setTab(t.id)}
               className={`border-b-2 pb-3 transition-colors cursor-pointer ${
                 tab === t.id
-                  ? "border-[var(--brand-accent)] font-semibold text-[#05051e]"
-                  : "border-transparent text-slate-500 hover:text-[#05051e]"
+                  ? "border-[var(--brand-accent)] font-semibold text-[var(--dark-main)]"
+                  : "border-transparent text-slate-500 hover:text-[var(--dark-main)]"
               }`}
             >
               {t.label}
@@ -425,7 +425,7 @@ export default function AdminMySuitePage() {
       {tab === "racks" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-[#05051e]">{racks.length} Racks</p>
+            <p className="text-sm font-semibold text-[var(--dark-main)]">{racks.length} Racks</p>
             <button
               type="button"
               onClick={openAddRack}
@@ -445,7 +445,7 @@ export default function AdminMySuitePage() {
                 <div className="flex items-center gap-3">
                   <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: r.color }} />
                   <div>
-                    <p className="text-sm font-bold text-[#05051e]">{r.label}</p>
+                    <p className="text-sm font-bold text-[var(--dark-main)]">{r.label}</p>
                     <p className="text-xs text-slate-500">{r.count} packages</p>
                   </div>
                 </div>
@@ -454,7 +454,7 @@ export default function AdminMySuitePage() {
                     type="button"
                     title="Clone Rack"
                     onClick={() => handleCloneRack(r)}
-                    className="rounded-lg p-1.5 hover:bg-slate-100 hover:text-[#05051e] cursor-pointer"
+                    className="rounded-lg p-1.5 hover:bg-slate-100 hover:text-[var(--dark-main)] cursor-pointer"
                   >
                     <Copy className="h-4 w-4" />
                   </button>
@@ -486,7 +486,7 @@ export default function AdminMySuitePage() {
         <div className="space-y-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#05051e]">Tariffs</h2>
+              <h2 className="text-sm font-semibold text-[var(--dark-main)]">Tariffs</h2>
             </div>
 
             {tariffs.map((tariff) => (
@@ -496,7 +496,7 @@ export default function AdminMySuitePage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <p className="text-sm font-bold text-[#05051e]">{tariff.title}</p>
+                    <p className="text-sm font-bold text-[var(--dark-main)]">{tariff.title}</p>
                     <button
                       type="button"
                       onClick={() => toggleTariffActive(tariff.id)}
@@ -513,7 +513,7 @@ export default function AdminMySuitePage() {
                   <button
                     type="button"
                     onClick={() => setBandTargetTariffId(tariff.id)}
-                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-[#05051e] hover:border-[var(--brand-accent)] cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
                     Add New Band
@@ -533,7 +533,7 @@ export default function AdminMySuitePage() {
                             FLAT RATE
                           </span>
                         )}
-                        <span className="tabular-nums font-bold text-[#05051e]">{b.rate}</span>
+                        <span className="tabular-nums font-bold text-[var(--dark-main)]">{b.rate}</span>
                         <button
                           type="button"
                           onClick={() => handleDeleteBand(tariff.id, b.id)}
@@ -554,7 +554,7 @@ export default function AdminMySuitePage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-[#05051e]">Charges</h2>
+                <h2 className="text-sm font-semibold text-[var(--dark-main)]">Charges</h2>
                 <p className="text-xs text-slate-500">
                   Options for customers to choose when requesting a shipment
                 </p>
@@ -574,7 +574,7 @@ export default function AdminMySuitePage() {
                 <div key={ch.id} className="flex items-center justify-between py-2.5 text-xs">
                   <span className="font-medium text-slate-700">{ch.name}</span>
                   <div className="flex items-center gap-3">
-                    <span className="tabular-nums font-bold text-[#05051e]">
+                    <span className="tabular-nums font-bold text-[var(--dark-main)]">
                       ${ch.amountUsd.toFixed(2)} USD
                     </span>
                     <button
@@ -621,7 +621,7 @@ export default function AdminMySuitePage() {
                 {users.map((u) => (
                   <tr key={u.id} className="hover:bg-[#f9f9ff]">
                     <td className="px-4 py-3.5">
-                      <p className="font-semibold text-[#05051e]">{u.name}</p>
+                      <p className="font-semibold text-[var(--dark-main)]">{u.name}</p>
                       <p className="text-[11px] text-slate-400">{u.doc}</p>
                     </td>
                     <td className="px-4 py-3.5">
@@ -677,7 +677,7 @@ export default function AdminMySuitePage() {
             className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Update Suite Information</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Update Suite Information</h2>
               <button
                 type="button"
                 onClick={() => setInfoModalOpen(false)}
@@ -693,7 +693,7 @@ export default function AdminMySuitePage() {
                   type="text"
                   value={suiteInfo.name}
                   onChange={(e) => setSuiteInfo({ ...suiteInfo, name: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -702,7 +702,7 @@ export default function AdminMySuitePage() {
                   type="text"
                   value={suiteInfo.addressLine}
                   onChange={(e) => setSuiteInfo({ ...suiteInfo, addressLine: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -712,7 +712,7 @@ export default function AdminMySuitePage() {
                     type="text"
                     value={suiteInfo.phone}
                     onChange={(e) => setSuiteInfo({ ...suiteInfo, phone: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -721,7 +721,7 @@ export default function AdminMySuitePage() {
                     type="email"
                     value={suiteInfo.email}
                     onChange={(e) => setSuiteInfo({ ...suiteInfo, email: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                 </div>
               </div>
@@ -753,7 +753,7 @@ export default function AdminMySuitePage() {
             className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">
+              <h2 className="text-base font-bold text-[var(--dark-main)]">
                 {editingRack ? "Edit Rack" : "Add New Rack"}
               </h2>
               <button
@@ -773,7 +773,7 @@ export default function AdminMySuitePage() {
                   placeholder="e.g. G-1"
                   value={rackLabel}
                   onChange={(e) => setRackLabel(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -813,7 +813,7 @@ export default function AdminMySuitePage() {
             className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Add New Weight Band</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Add New Weight Band</h2>
               <button
                 type="button"
                 onClick={() => setBandTargetTariffId(null)}
@@ -831,7 +831,7 @@ export default function AdminMySuitePage() {
                   placeholder="e.g. 50 to 100 kg"
                   value={newBandRange}
                   onChange={(e) => setNewBandRange(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -842,7 +842,7 @@ export default function AdminMySuitePage() {
                   placeholder="e.g. $9.00 / kg"
                   value={newBandRate}
                   onChange={(e) => setNewBandRate(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
             </div>
@@ -873,7 +873,7 @@ export default function AdminMySuitePage() {
             className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Add Suite Charge</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Add Suite Charge</h2>
               <button
                 type="button"
                 onClick={() => setChargeModalOpen(false)}
@@ -891,7 +891,7 @@ export default function AdminMySuitePage() {
                   placeholder="e.g. Wooden Crating"
                   value={newChargeName}
                   onChange={(e) => setNewChargeName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div>
@@ -902,7 +902,7 @@ export default function AdminMySuitePage() {
                   required
                   value={newChargeAmount}
                   onChange={(e) => setNewChargeAmount(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
             </div>
@@ -933,7 +933,7 @@ export default function AdminMySuitePage() {
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[#05051e]">Create Staff User</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Create Staff User</h2>
               <button
                 type="button"
                 onClick={() => setUserModalOpen(false)}
@@ -950,7 +950,7 @@ export default function AdminMySuitePage() {
                   required
                   value={newUserName}
                   onChange={(e) => setNewUserName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -961,7 +961,7 @@ export default function AdminMySuitePage() {
                     required
                     value={newUserEmail}
                     onChange={(e) => setNewUserEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -970,7 +970,7 @@ export default function AdminMySuitePage() {
                     type="text"
                     value={newUserPhone}
                     onChange={(e) => setNewUserPhone(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                 </div>
               </div>
@@ -979,7 +979,7 @@ export default function AdminMySuitePage() {
                 <select
                   value={newUserRole}
                   onChange={(e) => setNewUserRole(e.target.value as SuiteUser["role"])}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#05051e] focus:border-[var(--brand-accent)] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                 >
                   <option value="SUITE MANAGER">SUITE MANAGER</option>
                   <option value="ADMIN">ADMIN</option>

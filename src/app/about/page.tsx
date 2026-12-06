@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#05051e] text-[#f9f9ff]">
+    <div className="min-h-screen flex flex-col bg-[var(--dark-main)] text-[#f9f9ff]">
       <Navbar />
       <main id="main-content" className="flex-1 pt-20">
         <AboutMarqueeSection showMoreLink={false} />

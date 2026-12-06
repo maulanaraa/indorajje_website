@@ -9,7 +9,7 @@ export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#05051e] text-[#f9f9ff]">
+    <div className="min-h-screen flex flex-col bg-[var(--dark-main)] text-[#f9f9ff]">
       <Navbar />
       <main className="flex-1 pt-32 pb-24">
         <div className="max-w-[1440px] mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12">
@@ -118,7 +118,7 @@ export default function ContactPage() {
                     <label className="block text-xs uppercase tracking-wider text-white/60 mb-2">
                       Service Needed
                     </label>
-                    <select className="w-full rounded-xl bg-[#070730] border border-white/20 px-4 py-3 text-white focus:outline-none focus:border-[var(--brand-accent)]">
+                    <select className="w-full rounded-xl bg-[var(--deep-blue)] border border-white/20 px-4 py-3 text-white focus:outline-none focus:border-[var(--brand-accent)]">
                       {SERVICES.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.title}
