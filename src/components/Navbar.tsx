@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
 import { COMPANY_LINKS, SERVICES } from "@/data/indoraajjeData";
+import { getStoredAuth } from "@/lib/api-client";
 
 const NAV_LINKS = [
   { label: "Rates", href: "/rates" },
@@ -28,6 +29,24 @@ export default function Navbar() {
   const [isOverLight, setIsOverLight] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
+
+  const isCustomerLoggedIn = useSyncExternalStore(
+    (onStoreChange) => {
+      window.addEventListener("storage", onStoreChange);
+      window.addEventListener("focus", onStoreChange);
+      return () => {
+        window.removeEventListener("storage", onStoreChange);
+        window.removeEventListener("focus", onStoreChange);
+      };
+    },
+    () => {
+      const { accessToken, user } = getStoredAuth();
+      return Boolean(
+        accessToken && user && (user.role === "CUSTOMER" || user.role === "SUPER_ADMIN")
+      );
+    },
+    () => false
+  );
 
   const lastScrollY = useRef(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -230,14 +249,14 @@ export default function Navbar() {
           {/* Right: Single Pill CTA (Login) + Mobile 2-line Hamburger */}
           <div className="flex items-center gap-2.5 shrink-0">
             <Link
-              href="/login"
+              href={isCustomerLoggedIn ? "/dashboard" : "/login"}
               onClick={() => {
                 setMobileOpen(false);
                 setServicesOpen(false);
               }}
               className="button-primary inline-flex items-center justify-center rounded-full px-5 min-h-[40px] lg:min-h-[34px] text-sm font-medium tracking-[-0.02em] active:scale-[0.98]"
             >
-              <span>Login</span>
+              <span>{isCustomerLoggedIn ? "Dashboard" : "Login"}</span>
             </Link>
 
             <button
@@ -401,11 +420,11 @@ export default function Navbar() {
                 <span>Request a Quote</span>
               </Link>
               <Link
-                href="/login"
+                href={isCustomerLoggedIn ? "/dashboard" : "/login"}
                 onClick={() => setMobileOpen(false)}
                 className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-6 py-3 text-sm font-medium"
               >
-                Login
+                {isCustomerLoggedIn ? "Dashboard" : "Login"}
               </Link>
             </div>
           </div>

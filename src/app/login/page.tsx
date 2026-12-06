@@ -1,12 +1,12 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
 import { SERVICES } from "@/data/indoraajjeData";
-import { ApiError, apiFetch, clearStoredAuth, setStoredAuth, type AuthUser } from "@/lib/api-client";
+import { ApiError, apiFetch, clearStoredAuth, getStoredAuth, setStoredAuth, type AuthUser } from "@/lib/api-client";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -18,6 +18,13 @@ export default function LoginPage() {
   const [needsVerify, setNeedsVerify] = useState(false);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    const { accessToken, user } = getStoredAuth();
+    if (accessToken && user && (user.role === "CUSTOMER" || user.role === "SUPER_ADMIN")) {
+      router.replace("/dashboard");
+    }
+  }, [router]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
