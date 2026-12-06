@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
 import { SERVICES } from "@/data/indoraajjeData";
-import { ApiError, apiFetch, setStoredAuth, type AuthUser } from "@/lib/api-client";
+import { ApiError, apiFetch, clearStoredAuth, setStoredAuth, type AuthUser } from "@/lib/api-client";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -35,16 +35,20 @@ export default function LoginPage() {
         auth: false,
         body: JSON.stringify({ email: email.trim(), password }),
       });
-      setStoredAuth({
-        accessToken: res.accessToken,
-        refreshToken: res.refreshToken,
-        user: res.user,
-      });
-      if (res.user.role === "ADMIN" || res.user.role === "SUPER_ADMIN") {
-        router.push("/admin");
-      } else {
-        router.push("/dashboard");
+      if (res.user.role === "ADMIN") {
+        clearStoredAuth();
+        setError("Akun Admin tidak dapat masuk lewat portal Customer. Silakan gunakan halaman Admin Login.");
+        return;
       }
+      setStoredAuth(
+        {
+          accessToken: res.accessToken,
+          refreshToken: res.refreshToken,
+          user: res.user,
+        },
+        rememberMe
+      );
+      router.push("/dashboard");
     } catch (err) {
       if (err instanceof ApiError && err.status === 403 && err.data?.requiresVerification) {
         setNeedsVerify(true);
@@ -166,9 +170,9 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full min-h-[50px] rounded-full bg-[var(--brand-accent)] text-white text-sm sm:text-[15px] font-semibold hover:bg-[var(--brand-accent-dark)] transition-colors cursor-pointer disabled:opacity-60"
+          className="button-primary w-full min-h-[50px] inline-flex items-center justify-center rounded-full bg-[var(--brand-accent)] text-white text-sm sm:text-[15px] font-semibold cursor-pointer disabled:opacity-60"
         >
-          {loading ? "Signing In..." : "Sign In"}
+          <span>{loading ? "Signing In..." : "Sign In"}</span>
         </button>
       </form>
     </AuthSplitShell>

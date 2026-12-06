@@ -37,8 +37,7 @@ export const SERVICES: ServiceItem[] = [
       "Send us product links from any Indonesian store and we handle the purchase for you.",
     fullDesc:
       "Order from Indonesian marketplaces or local sellers without needing a local payment method. Share your product links, review a transparent quote, and let our team buy and receive your items.",
-    image:
-      "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e8a1ffd936855a34b2_Image.avif",
+    image: "/images/services/assisted-shopping.jpg",
     highlights: [
       "Purchase assistance across Indonesian marketplaces and retail stores",
       "Transparent item price, service fee, and local delivery breakdown",
@@ -55,8 +54,7 @@ export const SERVICES: ServiceItem[] = [
       "Shop online yourself and ship to your personal Indonesia warehouse suite.",
     fullDesc:
       "Register to get your dedicated Suite ID and Indonesia warehouse address. Shop directly from your favorite stores, track incoming parcels, consolidate multiple orders, and choose when to ship.",
-    image:
-      "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e8113932f2cb419353_Image-1.avif",
+    image: "/images/services/self-shopping-suite.jpg",
     highlights: [
       "Personal Suite ID and copyable Indonesia warehouse address",
       "Package receiving, weight check, and photo logging in your portal",
@@ -73,8 +71,7 @@ export const SERVICES: ServiceItem[] = [
       "On-demand international air shipping with Express (1-6 days), Reguler (5-10 days), and Redbox.",
     fullDesc:
       "Dispatch your cargo any day of the week to Maldives and worldwide destinations, with flexible speed and rate tiers including Express (1-6 days), Reguler (5-10 days), and Redbox.",
-    image:
-      "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e863eb1687420c00dd_Image-2.avif",
+    image: "/images/services/worldwide-air-freight.jpg",
     highlights: [
       "On-demand Express (1-6 days) and Reguler (5-10 days) air freight tiers",
       "Redbox service for predictable Maldives shipping rates",
@@ -91,8 +88,7 @@ export const SERVICES: ServiceItem[] = [
       "Follow every milestone from warehouse intake to doorstep delivery.",
     fullDesc:
       "Track your parcel anytime using a shareable IndoRaajje tracking link with live updates across warehouse receiving, air transit, customs clearance, and final delivery.",
-    image:
-      "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb72e8f437972bf4115a76_Image-3.avif",
+    image: "/images/services/real-time-tracking.jpg",
     highlights: [
       "Public tracking page with shareable IndoRaajje tracking codes",
       "Step-by-step milestones from warehouse intake to final delivery",

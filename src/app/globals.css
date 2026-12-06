@@ -54,11 +54,11 @@ body {
   }
 
   .bg-dark-step-4 {
-    background: linear-gradient(180deg, #010205 0%, #000000 100%);
+    background: linear-gradient(180deg, #030712 0%, #010308 100%);
   }
 
   .bg-dark-step-5 {
-    background-color: #000000;
+    background: linear-gradient(180deg, #010308 0%, #000000 100%);
   }
 
   /* Glassmorphism surfaces */

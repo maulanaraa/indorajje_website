@@ -29,6 +29,8 @@ export class ApiError extends Error {
   }
 }
 
+const REMEMBER_ME_KEY = "indoraajje_remember_me";
+
 export function getStoredAuth(): {
   accessToken: string | null;
   refreshToken: string | null;
@@ -37,9 +39,12 @@ export function getStoredAuth(): {
   if (typeof window === "undefined") {
     return { accessToken: null, refreshToken: null, user: null };
   }
-  const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
-  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-  const rawUser = localStorage.getItem(USER_KEY);
+  const sess = typeof sessionStorage !== "undefined" ? sessionStorage : null;
+  const accessToken =
+    sess?.getItem(ACCESS_TOKEN_KEY) ?? localStorage.getItem(ACCESS_TOKEN_KEY);
+  const refreshToken =
+    sess?.getItem(REFRESH_TOKEN_KEY) ?? localStorage.getItem(REFRESH_TOKEN_KEY);
+  const rawUser = sess?.getItem(USER_KEY) ?? localStorage.getItem(USER_KEY);
   let user: AuthUser | null = null;
   if (rawUser) {
     try {
@@ -51,28 +56,54 @@ export function getStoredAuth(): {
   return { accessToken, refreshToken, user };
 }
 
-export function setStoredAuth(payload: {
-  accessToken?: string | null;
-  refreshToken?: string | null;
-  user?: AuthUser | null;
-}) {
+export function setStoredAuth(
+  payload: {
+    accessToken?: string | null;
+    refreshToken?: string | null;
+    user?: AuthUser | null;
+  },
+  remember?: boolean
+) {
   if (typeof window === "undefined") return;
+  const sess = typeof sessionStorage !== "undefined" ? sessionStorage : null;
+  const usePersistent =
+    remember !== undefined ? remember : localStorage.getItem(REMEMBER_ME_KEY) !== "0";
+
+  if (remember !== undefined) {
+    localStorage.setItem(REMEMBER_ME_KEY, remember ? "1" : "0");
+    if (remember) {
+      sess?.removeItem(ACCESS_TOKEN_KEY);
+      sess?.removeItem(REFRESH_TOKEN_KEY);
+      sess?.removeItem(USER_KEY);
+    } else {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+    }
+  }
+
+  const target = !usePersistent && sess ? sess : localStorage;
   if (payload.accessToken) {
-    localStorage.setItem(ACCESS_TOKEN_KEY, payload.accessToken);
+    target.setItem(ACCESS_TOKEN_KEY, payload.accessToken);
   }
   if (payload.refreshToken) {
-    localStorage.setItem(REFRESH_TOKEN_KEY, payload.refreshToken);
+    target.setItem(REFRESH_TOKEN_KEY, payload.refreshToken);
   }
   if (payload.user) {
-    localStorage.setItem(USER_KEY, JSON.stringify(payload.user));
+    target.setItem(USER_KEY, JSON.stringify(payload.user));
   }
 }
 
 export function clearStoredAuth() {
   if (typeof window === "undefined") return;
+  const sess = typeof sessionStorage !== "undefined" ? sessionStorage : null;
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(REMEMBER_ME_KEY);
+  sess?.removeItem(ACCESS_TOKEN_KEY);
+  sess?.removeItem(REFRESH_TOKEN_KEY);
+  sess?.removeItem(USER_KEY);
 }
 
 export function hasAuthToken(): boolean {

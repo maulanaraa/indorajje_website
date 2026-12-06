@@ -46,6 +46,20 @@ export function RateCalculator({
       etaDays: string;
     }>
   >([]);
+  const [currencyRates, setCurrencyRates] = useState<{ IDR: number; MVR: number }>({
+    IDR: CURRENCY_RATES.IDR,
+    MVR: CURRENCY_RATES.MVR,
+  });
+
+  useEffect(() => {
+    apiFetch<{ idrPerUsd?: number; mvrPerUsd?: number }>("/currencies", { auth: false })
+      .then((res) => {
+        if (res.idrPerUsd && res.mvrPerUsd) {
+          setCurrencyRates({ IDR: res.idrPerUsd, MVR: res.mvrPerUsd });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -81,6 +95,7 @@ export function RateCalculator({
       courier: effectiveCourier,
       weightKg: chargeableWeight,
       packageType,
+      currencyRates,
     });
     const rows = dbRates.filter(
       (r) =>
@@ -104,8 +119,8 @@ export function RateCalculator({
       sla = exact.etaDays || fallback.sla;
     }
     const roundedIdr = Math.round(idr);
-    const usd = Number((roundedIdr / CURRENCY_RATES.IDR).toFixed(2));
-    const mvr = Number((usd * CURRENCY_RATES.MVR).toFixed(2));
+    const usd = Number((roundedIdr / currencyRates.IDR).toFixed(2));
+    const mvr = Number((usd * currencyRates.MVR).toFixed(2));
     return {
       available: true,
       idr: roundedIdr,
@@ -114,7 +129,7 @@ export function RateCalculator({
       billedKg: chargeableWeight,
       sla,
     };
-  }, [chargeableWeight, countryCode, dbRates, effectiveCourier, packageType]);
+  }, [chargeableWeight, countryCode, currencyRates, dbRates, effectiveCourier, packageType]);
 
   const activeUsd = activeQuote.usd;
   const activeIdr = activeQuote.idr;

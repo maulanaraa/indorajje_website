@@ -14,11 +14,12 @@ export default function CustomerShipmentsPage() {
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: CustomerShipment[] }>("/customer/shipments")
+    apiFetch<{ shipments?: CustomerShipment[]; items?: CustomerShipment[] }>("/customer/shipments")
       .then((res) => {
-        if (Array.isArray(res.items)) {
+        const list = res.shipments ?? res.items;
+        if (Array.isArray(list)) {
           setShipments(
-            res.items.map((item) => ({
+            list.map((item) => ({
               ...item,
               createdAt: item.createdAt?.slice(0, 10) || "",
             }))

@@ -119,6 +119,37 @@ export default function AdminShipmentsPage() {
         }
       })
       .catch(() => {});
+
+    apiFetch<{
+      exports: Array<{
+        id: string;
+        serial: string;
+        mawb: string;
+        dispatchDate: string;
+        toCountry: string;
+        status: ExportBatchRow["status"];
+        boxes: ExportBox[];
+      }>;
+    }>("/admin/exports")
+      .then((res) => {
+        if (Array.isArray(res.exports) && res.exports.length > 0) {
+          setExportsList(
+            res.exports.map((ex) => ({
+              id: ex.id,
+              serial: ex.serial,
+              date: ex.dispatchDate,
+              mawb: ex.mawb,
+              count: Array.isArray(ex.boxes)
+                ? ex.boxes.reduce((s, b) => s + (b.shipmentCount || 0), 0)
+                : 0,
+              createdBy: "Admin Indo",
+              status: ex.status,
+              boxes: Array.isArray(ex.boxes) ? ex.boxes : [],
+            }))
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const filteredShipments = shipments.filter(
@@ -184,30 +215,71 @@ export default function AdminShipmentsPage() {
     setCreateOpen(false);
   }
 
-  function handleCreateExport(e: FormEvent) {
+  async function handleCreateExport(e: FormEvent) {
     e.preventDefault();
     const seq = exportsList.length + 10;
+    const readyCount = shipments.filter((s) => s.status === "READY TO SHIP").length || 1;
+    const defaultBoxes: ExportBox[] = [
+      {
+        id: `bx-${seq}`,
+        label: "Box 1",
+        dimensions: "50 × 40 × 35 cm",
+        volWeightKg: 14.0,
+        massWeightKg: 12.5,
+        shipmentCount: readyCount,
+      },
+    ];
+    const mawb = newMawb.trim() || "126-00000000";
+    let createdId = `exp-${seq}`;
+    let createdSerial = `MS/ID/2611-${seq}`;
+
+    if (hasAuthToken()) {
+      try {
+        const res = await apiFetch<{ id: string; serial: string }>("/admin/exports", {
+          method: "POST",
+          body: JSON.stringify({
+            mawb,
+            dispatchDate: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+            toCountry: "Maldives",
+            boxes: defaultBoxes,
+          }),
+        });
+        createdId = res.id;
+        createdSerial = res.serial;
+      } catch {
+        return;
+      }
+    }
+
     const created: ExportBatchRow = {
-      id: `exp-${seq}`,
-      serial: `MS/ID/2611-${seq}`,
-      date: "27 Nov 2026",
-      mawb: newMawb.trim() || "126-00000000",
-      count: shipments.filter((s) => s.status === "READY TO SHIP").length || 1,
+      id: createdId,
+      serial: createdSerial,
+      date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+      mawb,
+      count: readyCount,
       createdBy: "Admin Indo",
       status: "EXPORT GENERATED",
-      boxes: [
-        {
-          id: `bx-${seq}`,
-          label: "Box 1",
-          dimensions: "50 × 40 × 35 cm",
-          volWeightKg: 14.0,
-          massWeightKg: 12.5,
-          shipmentCount: shipments.filter((s) => s.status === "READY TO SHIP").length || 1,
-        },
-      ],
+      boxes: defaultBoxes,
     };
     setExportsList((prev) => [created, ...prev]);
     setCreateExportOpen(false);
+  }
+
+  function handleDownloadBatchManifest(batch: ExportBatchRow) {
+    const header = "Serial,MAWB,Date,Box,Dimensions,VolWeightKg,MassWeightKg,Shipments\n";
+    const body = batch.boxes
+      .map(
+        (b) =>
+          `"${batch.serial}","${batch.mawb}","${batch.date}","${b.label}","${b.dimensions}",${b.volWeightKg},${b.massWeightKg},${b.shipmentCount}`
+      )
+      .join("\n");
+    const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `manifest-${batch.serial.replace(/[^a-zA-Z0-9_-]+/g, "-")}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   function handleAddBoxToExport() {
@@ -777,7 +849,7 @@ export default function AdminShipmentsPage() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={handleDownloadUnshippedReport}
+                onClick={() => handleDownloadBatchManifest(viewExport)}
                 className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" /> Export Manifest

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
   apiFetch,
+  clearStoredAuth,
   getStoredAuth,
   logoutSession,
   setStoredAuth,
@@ -111,36 +112,22 @@ const ADMIN_NAV: NavGroup[] = [
   },
 ];
 
-const ADMIN_NOTIFICATIONS = [
-  {
-    id: "n1",
-    title: "2 Shipments waiting Payment Approval",
-    time: "5m ago",
-    href: "/admin/shipments",
-  },
-  {
-    id: "n2",
-    title: "3 Packages marked Action Required",
-    time: "18m ago",
-    href: "/admin/packages",
-  },
-  {
-    id: "n3",
-    title: "7 Assisted Shopping requests pending",
-    time: "1h ago",
-    href: "/admin/shopping",
-  },
-];
+interface AdminNotification {
+  id: string;
+  title: string;
+  href: string;
+  time: string;
+  isRead: boolean;
+}
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [openMenu, setOpenMenu] = useState<"notifications" | "profile" | null>(null);
-  const [notifications, setNotifications] = useState(
-    ADMIN_NOTIFICATIONS.map((n) => ({ ...n, isRead: false }))
-  );
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [pwSaved, setPwSaved] = useState(false);
   const [pwError, setPwError] = useState<string | null>(null);
@@ -151,29 +138,41 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const stored = getStoredAuth();
-    if (!stored.accessToken) return;
+    if (!stored.accessToken) {
+      router.replace("/admin/login");
+      return;
+    }
 
     apiFetch<{ user: AuthUser }>("/auth/me")
       .then((res) => {
-        if (res.user) {
-          setUser(res.user);
-          setStoredAuth({ user: res.user });
+        if (!res.user || (res.user.role !== "ADMIN" && res.user.role !== "SUPER_ADMIN")) {
+          if (res.user?.role === "CUSTOMER") {
+            router.replace("/dashboard");
+          } else {
+            clearStoredAuth();
+            router.replace("/admin/login");
+          }
+          return;
         }
+        setUser(res.user);
+        setStoredAuth({ user: res.user });
+        setAuthReady(true);
       })
       .catch(() => {
-        if (stored.user) setUser(stored.user);
+        clearStoredAuth();
+        router.replace("/admin/login");
       });
 
     apiFetch<{
-      items: Array<{ id: string; title: string; link?: string; createdAt: string; isRead: boolean }>;
+      items: Array<{ id: string; title: string; href?: string; link?: string; createdAt: string; isRead: boolean }>;
     }>("/notifications")
       .then((res) => {
-        if (Array.isArray(res.items) && res.items.length > 0) {
+        if (Array.isArray(res.items)) {
           setNotifications(
             res.items.map((item) => ({
               id: item.id,
               title: item.title,
-              href: item.link || "/admin",
+              href: item.href || item.link || "/admin",
               time: new Date(item.createdAt).toLocaleString(),
               isRead: item.isRead,
             }))
@@ -181,7 +180,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [router]);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
@@ -232,10 +231,18 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       g.href === "/admin" ? pathname === "/admin" : pathname.startsWith(g.href)
     ) ?? ADMIN_NAV[0];
 
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f9f9ff] text-xs font-medium text-slate-500">
+        Verifying admin session...
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen bg-[#f9f9ff] text-[var(--dark-main)] tracking-[-0.02em]">
       {/* Primary Dark var(--dark-main) Icon + Label Rail */}
-      <aside className="flex w-[88px] shrink-0 flex-col items-center bg-[var(--dark-main)] py-5 text-[#f9f9ff]">
+      <aside className="sticky top-0 h-screen overflow-y-auto flex w-[88px] shrink-0 flex-col items-center bg-[var(--dark-main)] py-5 text-[#f9f9ff]">
         <Link href="/" title="Back to Home" className="mb-6 flex flex-col items-center">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 border border-white/10 transition-colors hover:border-[var(--brand-accent)]/60">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -278,7 +285,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       {/* Secondary Submenu Drawer */}
       {drawerOpen && (
-        <aside className="hidden w-56 shrink-0 border-r border-slate-200 bg-white px-4 py-5 md:block">
+        <aside className="sticky top-0 hidden h-screen overflow-y-auto w-56 shrink-0 border-r border-slate-200 bg-white px-4 py-5 md:block">
           <p className="px-2 text-sm font-bold text-[var(--dark-main)]">{activeGroup.label}</p>
           <ul className="mt-4 space-y-1">
             {activeGroup.subItems.map((sub, idx) => (
@@ -336,13 +343,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="relative z-50 flex items-center gap-3">
-            <Link
-              href="/dashboard"
-              className="hidden rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-[var(--dark-main)] hover:border-[var(--brand-accent)] transition-colors sm:inline-block"
-            >
-              Customer Portal
-            </Link>
-
             {/* Notifications Dropdown */}
             <div className="relative">
               <button
@@ -378,7 +378,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     )}
                   </div>
                   <div className="mt-2 space-y-1">
-                    {notifications.map((item) => {
+                    {notifications.length === 0 ? (
+                      <p className="px-2 py-4 text-center text-xs text-slate-400">
+                        No notifications yet.
+                      </p>
+                    ) : (
+                      notifications.map((item) => {
                       const isUnread = !item.isRead;
                       return (
                         <Link
@@ -403,7 +408,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                           </div>
                         </Link>
                       );
-                    })}
+                    }))}
                   </div>
                 </div>
               )}

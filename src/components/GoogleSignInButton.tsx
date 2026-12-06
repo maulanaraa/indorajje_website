@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiFetch, setStoredAuth, type AuthUser } from "@/lib/api-client";
+import { apiFetch, clearStoredAuth, setStoredAuth, type AuthUser } from "@/lib/api-client";
 
 declare global {
   interface Window {
@@ -51,6 +51,11 @@ export function GoogleSignInButton() {
               auth: false,
               body: JSON.stringify({ idToken: credential }),
             });
+            if (res.user.role === "ADMIN") {
+              clearStoredAuth();
+              setError("Akun Admin harus masuk melalui halaman Admin Login.");
+              return;
+            }
             setStoredAuth({
               accessToken: res.accessToken,
               refreshToken: res.refreshToken,

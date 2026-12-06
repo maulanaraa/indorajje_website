@@ -57,7 +57,7 @@ export default function FaqSection() {
 
       {/* Bottom upward-protruding dark tab (var(--dark-main)) into CTA Section */}
       <div className="w-full bg-[#f0f0f0] -mb-[3px] relative z-10 overflow-hidden">
-        <div className="h-[39px] translate-y-[1px] bg-[#010205] notch-top-dark" />
+        <div className="h-[39px] translate-y-[1px] bg-[#030712] notch-top-dark" />
       </div>
     </section>
   );

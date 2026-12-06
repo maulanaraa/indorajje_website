@@ -57,14 +57,20 @@ function formatWeightKey(kg: number): string {
   return Number.isInteger(kg) ? String(kg) : kg.toFixed(1);
 }
 
-function toResult(idr: number, billedKg: number, sla: string, note?: string): RateQuoteResult {
+function toResult(
+  idr: number,
+  billedKg: number,
+  sla: string,
+  note?: string,
+  rates: { IDR: number; MVR: number } = CURRENCY_RATES
+): RateQuoteResult {
   const roundedIdr = Math.round(idr);
-  const usd = roundedIdr / CURRENCY_RATES.IDR;
+  const usd = roundedIdr / rates.IDR;
   return {
     available: true,
     idr: roundedIdr,
     usd,
-    mvr: usd * CURRENCY_RATES.MVR,
+    mvr: usd * rates.MVR,
     billedKg,
     sla,
     note,
@@ -80,11 +86,13 @@ export function calculateOfficialRate({
   courier,
   weightKg,
   packageType = "PACKAGE",
+  currencyRates = CURRENCY_RATES,
 }: {
   countryCode: string;
   courier: CourierCode;
   weightKg: number;
   packageType?: PackageType;
+  currencyRates?: { IDR: number; MVR: number };
 }): RateQuoteResult {
   const code = countryCode.toUpperCase();
   const roundedKg = roundHalfKg(weightKg);
@@ -98,14 +106,14 @@ export function calculateOfficialRate({
     if (packageType === "DOCUMENT" && roundedKg <= 2) {
       const row = typedPricelist.expressDocument[formatWeightKey(roundedKg)];
       if (row && row[zone - 1]) {
-        return toResult(row[zone - 1], roundedKg, "1-6 days", `Zone ${zone} · Document`);
+        return toResult(row[zone - 1], roundedKg, "1-6 days", `Zone ${zone} · Document`, currencyRates);
       }
     }
 
     if (roundedKg <= 50) {
       const row = typedPricelist.expressPackage[formatWeightKey(roundedKg)];
       if (row && row[zone - 1]) {
-        return toResult(row[zone - 1], roundedKg, "1-6 days", `Zone ${zone}`);
+        return toResult(row[zone - 1], roundedKg, "1-6 days", `Zone ${zone}`, currencyRates);
       }
     }
 
@@ -119,7 +127,8 @@ export function calculateOfficialRate({
         row50[zone - 1] + extraHalfSteps * stepHalfKg,
         roundedKg,
         "1-6 days",
-        `Zone ${zone} · >50kg est.`
+        `Zone ${zone} · >50kg est.`,
+        currencyRates
       );
     }
 
@@ -134,7 +143,7 @@ export function calculateOfficialRate({
     }
     const extraHalfSteps = (billedKg - 1) / 0.5;
     const totalIdr = entry.firstKgIdr + extraHalfSteps * entry.addOnHalfKgIdr;
-    return toResult(totalIdr, billedKg, "5-10 days", "Min. 1 kg");
+    return toResult(totalIdr, billedKg, "5-10 days", "Min. 1 kg", currencyRates);
   }
 
   if (courier === "GOORITA") {
@@ -149,18 +158,18 @@ export function calculateOfficialRate({
       if (!price) {
         return unavailable(roundedKg, "5-10 days", "Weight limit exceeded for this route");
       }
-      return toResult(price, roundedKg, "5-10 days");
+      return toResult(price, roundedKg, "5-10 days", undefined, currencyRates);
     }
 
     if (!entry.over30PerKg) {
       return unavailable(roundedKg, "5-10 days", "Max 30 kg for this route");
     }
-    return toResult(entry.over30PerKg * roundedKg, roundedKg, "5-10 days", "30+ kg rate");
+    return toResult(entry.over30PerKg * roundedKg, roundedKg, "5-10 days", "30+ kg rate", currencyRates);
   }
 
   // REDBOX scheduled batch estimate
   const mockDest = DESTINATION_RATES.find((d) => d.countryCode === code);
   const usdPerKg = mockDest?.ratesPerKgUsd.REDBOX ?? 12.5;
-  const estIdr = usdPerKg * roundedKg * CURRENCY_RATES.IDR;
-  return toResult(estIdr, roundedKg, "Redbox Batch", "Scheduled batch est.");
+  const estIdr = usdPerKg * roundedKg * currencyRates.IDR;
+  return toResult(estIdr, roundedKg, "Redbox Batch", "Scheduled batch est.", currencyRates);
 }

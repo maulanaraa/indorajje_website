@@ -2,21 +2,39 @@
 
 import { ChangeEvent, useEffect, useState } from "react";
 import { INITIAL_INVOICES } from "@/data/mock-dashboard";
-import { apiFetch, hasAuthToken, uploadPdfToPresignedUrl } from "@/lib/api-client";
+import { apiFetch, getStoredAuth, hasAuthToken, uploadPdfToPresignedUrl } from "@/lib/api-client";
+import {
+  createFreightInvoicePreviewUrl,
+  generateFreightInvoicePdf,
+  type FreightInvoiceData,
+} from "@/lib/freight-invoice-pdf";
 import { CustomerInvoice } from "@/types/dashboard";
+import { Download, FileText, X } from "lucide-react";
 
 export default function CustomerInvoicesPage() {
   const [invoices, setInvoices] = useState<CustomerInvoice[]>(INITIAL_INVOICES);
   const [proofFiles, setProofFiles] = useState<Record<string, File>>({});
   const [payingId, setPayingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [invoicePreview, setInvoicePreview] = useState<{
+    url: string;
+    data: FreightInvoiceData;
+    fileName: string;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (invoicePreview?.url) URL.revokeObjectURL(invoicePreview.url);
+    };
+  }, [invoicePreview]);
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: CustomerInvoice[] }>("/customer/invoices")
+    apiFetch<{ invoices?: CustomerInvoice[]; items?: CustomerInvoice[] }>("/customer/invoices")
       .then((res) => {
-        if (Array.isArray(res.items)) {
-          setInvoices(res.items);
+        const list = res.invoices ?? res.items;
+        if (Array.isArray(list)) {
+          setInvoices(list);
         }
       })
       .catch(() => {});
@@ -115,33 +133,130 @@ export default function CustomerInvoicesPage() {
                   </span>
                 </td>
                 <td className="py-3.5 text-right">
-                  {inv.status === "UNPAID" && (
-                    <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                      <label className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-medium text-slate-600 hover:border-[var(--brand-accent)] cursor-pointer">
-                        {proofFiles[inv.id] ? proofFiles[inv.id].name : "Attach Proof (PDF)"}
-                        <input
-                          type="file"
-                          accept=".pdf,application/pdf"
-                          onChange={(e) => handleProofPick(inv.id, e)}
-                          className="hidden"
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        disabled={payingId === inv.id}
-                        onClick={() => markPaid(inv.id)}
-                        className="rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
-                      >
-                        {payingId === inv.id ? "Sending..." : "Confirm Payment"}
-                      </button>
-                    </div>
-                  )}
+                  <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const user = getStoredAuth().user;
+                        const d = new Date(inv.createdAt || Date.now());
+                        const due = new Date(d.getTime() + 7 * 86400000);
+                        const fmt = (dt: Date) =>
+                          dt
+                            .toLocaleDateString("en-GB", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                            })
+                            .replaceAll("/", "-");
+
+                        const data: FreightInvoiceData = {
+                          invoiceNo: inv.invoiceNo,
+                          suiteNo: user?.suiteNo || "RB-1051",
+                          orderDate: fmt(d),
+                          invoiceDate: fmt(d),
+                          dueDate: fmt(due),
+                          hawbNo: inv.referenceNo,
+                          billTo: {
+                            name: user?.name || "IndoRaajje Customer",
+                            addressLine: "Registered Suite Address",
+                            cityZip: "Maldives",
+                            phone: user?.phone || "-",
+                          },
+                          shipmentDetails: {
+                            boxesCount: 1,
+                            packagesConsolidated: 1,
+                            declaredValueUsd: inv.amountUsd,
+                            chargeableWeightKg: 1,
+                          },
+                          items: [
+                            {
+                              item: inv.type === "ASSISTED_PURCHASE" ? "Assisted Shopping" : "Freight Charge",
+                              description: `Reference ${inv.referenceNo}`,
+                              amountUsd: inv.amountUsd,
+                            },
+                          ],
+                          totalMvrOverride: (inv as CustomerInvoice & { amountMvr?: number }).amountMvr,
+                        };
+                        const url = createFreightInvoicePreviewUrl(data);
+                        setInvoicePreview({
+                          url,
+                          data,
+                          fileName: `Freight_Invoice_${inv.invoiceNo}`,
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1 text-[11px] font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
+                    >
+                      <FileText className="h-3 w-3" />
+                      Invoice PDF
+                    </button>
+                    {inv.status === "UNPAID" && (
+                      <>
+                        <label className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-medium text-slate-600 hover:border-[var(--brand-accent)] cursor-pointer">
+                          {proofFiles[inv.id] ? proofFiles[inv.id].name : "Attach Proof (PDF)"}
+                          <input
+                            type="file"
+                            accept=".pdf,application/pdf"
+                            onChange={(e) => handleProofPick(inv.id, e)}
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          disabled={payingId === inv.id}
+                          onClick={() => markPaid(inv.id)}
+                          className="rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+                        >
+                          {payingId === inv.id ? "Sending..." : "Confirm Payment"}
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {invoicePreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="flex w-full max-w-4xl flex-col rounded-2xl bg-white p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h2 className="text-sm font-bold text-[var(--dark-main)]">
+                  Freight Invoice — {invoicePreview.data.invoiceNo}
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Cek rincian tagihan USD/MVR dan rekening transfer sebelum mengunggah bukti bayar
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => generateFreightInvoicePdf(invoicePreview.data, invoicePreview.fileName)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInvoicePreview(null)}
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  Close
+                </button>
+              </div>
+            </div>
+            <iframe
+              src={invoicePreview.url}
+              title="Freight Invoice Preview"
+              className="h-[74vh] w-full rounded-xl border border-slate-200 bg-slate-100"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

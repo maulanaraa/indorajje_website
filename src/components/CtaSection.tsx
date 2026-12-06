@@ -23,7 +23,7 @@ export default function CtaSection() {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/rates"
-              className="button-primary-white rounded-full bg-[#f9f9ff] text-[var(--dark-main)] inline-flex items-center justify-center px-7 py-3.5 text-base md:text-lg font-medium tracking-[-0.02em]"
+              className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-7 py-3.5 text-base md:text-lg font-medium tracking-[-0.02em]"
             >
               <span>Check Shipping Rates</span>
             </Link>

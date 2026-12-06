@@ -79,6 +79,39 @@ export default function AdminShoppingPage() {
         }
       })
       .catch(() => {});
+
+    apiFetch<{
+      pickups: Array<{
+        id: string;
+        orderNo: string;
+        customerName: string;
+        vendor: string;
+        location: string;
+        status: PickupRow["status"];
+      }>;
+    }>("/admin/pickups")
+      .then((res) => {
+        if (Array.isArray(res.pickups) && res.pickups.length > 0) {
+          setPickups(
+            res.pickups.map((p) => ({
+              id: p.id,
+              orderNo: p.orderNo,
+              requestedAt: "Today",
+              time: "-",
+              customer: p.customerName,
+              suiteNo: "-",
+              location: p.location,
+              supplier: p.vendor || "-",
+              supplierContact: "-",
+              pcs: 1,
+              estWeight: "-",
+              details: p.vendor || "-",
+              status: p.status === ("PICKED UP" as string) ? "PICKED" : p.status,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const filteredShopping = rows.filter(
@@ -116,7 +149,12 @@ export default function AdminShoppingPage() {
     setEditingId(null);
   }
 
-  function updatePickupStatus(id: string, nextStatus: PickupRow["status"]) {
+  async function updatePickupStatus(id: string, nextStatus: PickupRow["status"]) {
+    if (hasAuthToken() && nextStatus === "PICKED") {
+      try {
+        await apiFetch(`/admin/pickups/${id}/complete`, { method: "POST" });
+      } catch {}
+    }
     setPickups((prev) => prev.map((p) => (p.id === id ? { ...p, status: nextStatus } : p)));
     setViewPickup((prev) => (prev && prev.id === id ? { ...prev, status: nextStatus } : prev));
   }

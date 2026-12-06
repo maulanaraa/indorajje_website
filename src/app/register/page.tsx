@@ -70,7 +70,7 @@ export default function RegisterPage() {
       bottomPrompt="Already have an account?"
       bottomLinkLabel="Sign In"
       bottomLinkHref="/login"
-      imageSrc={SERVICES[0].image}
+      imageSrc={SERVICES[1].image}
       imageAlt="IndoRaajje customer registration"
     >
       {registered ? (
@@ -177,9 +177,9 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full min-h-[50px] rounded-full bg-[var(--brand-accent)] text-white text-sm sm:text-[15px] font-semibold hover:bg-[var(--brand-accent-dark)] transition-colors cursor-pointer disabled:opacity-60"
+            className="button-primary w-full min-h-[50px] inline-flex items-center justify-center rounded-full bg-[var(--brand-accent)] text-white text-sm sm:text-[15px] font-semibold cursor-pointer disabled:opacity-60"
           >
-            {loading ? "Creating Account..." : "Sign Up"}
+            <span>{loading ? "Creating Account..." : "Sign Up"}</span>
           </button>
         </form>
       )}

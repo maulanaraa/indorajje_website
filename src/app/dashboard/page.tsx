@@ -23,28 +23,21 @@ export default function DashboardOverviewPage() {
   useEffect(() => {
     if (!hasAuthToken()) return;
     Promise.allSettled([
-      apiFetch<{ items: Array<{ status: string }> }>("/customer/packages"),
-      apiFetch<{ items: Array<{ status: string }> }>("/customer/assisted-shopping"),
-      apiFetch<{ items: Array<{ status: string }> }>("/customer/invoices"),
-      apiFetch<{ items: Array<{ status: string }> }>("/customer/shipments"),
+      apiFetch<{ packages?: Array<{ status: string }>; items?: Array<{ status: string }> }>("/customer/packages"),
+      apiFetch<{ requests?: Array<{ status: string }>; items?: Array<{ status: string }> }>("/customer/assisted-shopping"),
+      apiFetch<{ invoices?: Array<{ status: string }>; items?: Array<{ status: string }> }>("/customer/invoices"),
+      apiFetch<{ shipments?: Array<{ status: string }>; items?: Array<{ status: string }> }>("/customer/shipments"),
     ]).then(([pkgRes, asRes, invRes, shpRes]) => {
+      const pkgs = pkgRes.status === "fulfilled" ? (pkgRes.value.packages ?? pkgRes.value.items ?? []) : null;
+      const reqs = asRes.status === "fulfilled" ? (asRes.value.requests ?? asRes.value.items ?? []) : null;
+      const invs = invRes.status === "fulfilled" ? (invRes.value.invoices ?? invRes.value.items ?? []) : null;
+      const shps = shpRes.status === "fulfilled" ? (shpRes.value.shipments ?? shpRes.value.items ?? []) : null;
+
       setCounts((prev) => ({
-        readyPackages:
-          pkgRes.status === "fulfilled"
-            ? pkgRes.value.items.filter((p) => p.status === "READY_TO_SHIP").length
-            : prev.readyPackages,
-        pendingQuotes:
-          asRes.status === "fulfilled"
-            ? asRes.value.items.filter((r) => r.status === "QUOTED").length
-            : prev.pendingQuotes,
-        unpaidInvoices:
-          invRes.status === "fulfilled"
-            ? invRes.value.items.filter((i) => i.status === "UNPAID").length
-            : prev.unpaidInvoices,
-        activeShipments:
-          shpRes.status === "fulfilled"
-            ? shpRes.value.items.filter((s) => s.status !== "DELIVERED").length
-            : prev.activeShipments,
+        readyPackages: pkgs ? pkgs.filter((p) => p.status === "READY_TO_SHIP").length : prev.readyPackages,
+        pendingQuotes: reqs ? reqs.filter((r) => r.status === "QUOTED").length : prev.pendingQuotes,
+        unpaidInvoices: invs ? invs.filter((i) => i.status === "UNPAID").length : prev.unpaidInvoices,
+        activeShipments: shps ? shps.filter((s) => s.status !== "DELIVERED").length : prev.activeShipments,
       }));
     });
   }, []);

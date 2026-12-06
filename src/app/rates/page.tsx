@@ -18,7 +18,7 @@ export default function RatesPage() {
       <section className="relative flex min-h-[46vh] items-end overflow-hidden bg-[var(--dark-main)] pt-28 pb-14 text-[#f9f9ff]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={SERVICES[0].image}
+          src={SERVICES[2].image}
           alt="IndoRaajje Air Freight Logistics"
           className="absolute inset-0 h-full w-full object-cover opacity-50"
         />

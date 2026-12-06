@@ -17,6 +17,16 @@ import {
   type CommercialInvoiceItem,
 } from "@/lib/commercial-invoice-pdf";
 import {
+  createShippingLabelPreviewUrl,
+  generateShippingLabelPdf,
+  type ShippingLabelData,
+} from "@/lib/shipping-label-pdf";
+import {
+  createFreightInvoicePreviewUrl,
+  generateFreightInvoicePdf,
+  type FreightInvoiceData,
+} from "@/lib/freight-invoice-pdf";
+import {
   ArrowLeft,
   CheckCircle2,
   ChevronDown,
@@ -91,20 +101,70 @@ export default function AdminShipmentDetailPage() {
   const [detail, setDetail] = useState<ShipmentDetailResponse | null>(null);
   const [approved, setApproved] = useState(sh.payment === "PAID");
   const [locked, setLocked] = useState(true);
+  const [logs, setLogs] = useState([
+    { id: "sl-1", text: "Shipment created from consolidated packages", at: "26 Nov 2026, 09:20" },
+  ]);
   const [photos, setPhotos] = useState<string[]>(["shipment-scale-photo.jpg"]);
-  const [invoicePreview, setInvoicePreview] = useState<{
+  const [pdfPreview, setPdfPreview] = useState<{
+    title: string;
+    subtitle: string;
     url: string;
-    data: CommercialInvoiceData;
-    fileName: string;
+    onDownload: () => void | Promise<void>;
   } | null>(null);
 
   useEffect(() => {
     return () => {
-      if (invoicePreview?.url) {
-        URL.revokeObjectURL(invoicePreview.url);
+      if (pdfPreview?.url) {
+        URL.revokeObjectURL(pdfPreview.url);
       }
     };
-  }, [invoicePreview]);
+  }, [pdfPreview]);
+
+  async function openShippingLabelPreview(singlePieceIndex?: number) {
+    const items = detail?.items ?? [];
+    const totalDeclared =
+      items.length > 0
+        ? items.reduce((s, it) => s + (it.totalAmountUsd || 0), 0)
+        : 120;
+    const totalPieces = Math.max(1, detail?.packages?.length ?? sh.packagesCount ?? 1);
+    const categories = items.length > 0 ? items.map((it) => it.name) : ["General Cargo"];
+
+    const labelData: ShippingLabelData = {
+      courier: detail?.shipment.courier || sh.courier,
+      trackingNumber: detail?.shipment.courierAwb || detail?.shipment.trackingCode || sh.trackingNo,
+      destinationCountry: detail?.shipment.toCountry || sh.toCountry,
+      weightKg: detail?.shipment.totalWeightKg ?? sh.totalWeightKg ?? 4.5,
+      dimensionsCm: "35 X 28 X 22",
+      declaredValueUsd: totalDeclared,
+      totalPieces,
+      reference: sh.shipmentNo,
+      toName: detail?.billTo.name || sh.customerName,
+      toAddressLines: detail?.billTo
+        ? [
+            detail.billTo.addressLine,
+            [detail.billTo.city, detail.billTo.postalCode].filter(Boolean).join(" "),
+            detail.billTo.country,
+          ].filter(Boolean)
+        : ["H. Orchid Magu", sh.toCountry],
+      toPhone: detail?.billTo.phone || "+960 778-9012",
+      categories,
+    };
+
+    const url = await createShippingLabelPreviewUrl(labelData, singlePieceIndex);
+    setPdfPreview({
+      title: `Shipping Label Preview — ${sh.shipmentNo}`,
+      subtitle: singlePieceIndex
+        ? `Piece ${singlePieceIndex}/${totalPieces} · Format Thermal 100×150mm`
+        : `Semua Koli (${totalPieces} halaman) · Format Thermal 100×150mm`,
+      url,
+      onDownload: () =>
+        generateShippingLabelPdf(
+          labelData,
+          `Shipping_Label_${sh.shipmentNo}${singlePieceIndex ? `_P${singlePieceIndex}` : ""}`,
+          singlePieceIndex
+        ),
+    });
+  }
 
   useEffect(() => {
     if (!hasAuthToken()) return;
@@ -137,17 +197,47 @@ export default function AdminShipmentDetailPage() {
         }
       })
       .catch(() => {});
+
+    apiFetch<{ logs?: Array<{ id: string; title: string; message: string; at: string }> }>(
+      `/admin/shipments/${params.id}/logs`
+    )
+      .then((res) => {
+        if (Array.isArray(res.logs) && res.logs.length > 0) {
+          setLogs(
+            res.logs.map((l) => ({
+              id: l.id,
+              text: l.message ? `${l.title}: ${l.message}` : l.title,
+              at: new Date(l.at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }),
+            }))
+          );
+        }
+      })
+      .catch(() => {});
   }, [params.id]);
   const [invExpanded, setInvExpanded] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
-  const [logs, setLogs] = useState([
-    { id: "sl-1", text: "Shipment created from consolidated packages", at: "26 Nov 2026, 09:20" },
-  ]);
 
   const activeIdx = sh.status === "SHIPPED" ? 6 : approved ? 5 : 2;
-  const linkedPackages = ADMIN_PACKAGES.slice(0, sh.packagesCount);
+  const linkedPackages =
+    detail?.packages && detail.packages.length > 0
+      ? detail.packages.map((p) => ({
+          id: p.id,
+          packageNo: p.packageNo,
+          rack: p.rackCode || "-",
+          trackingNo: p.trackingNo,
+          weightKg: p.actualWeightKg,
+          volWeightKg: p.volWeightKg,
+        }))
+      : ADMIN_PACKAGES.slice(0, sh.packagesCount);
+  const customsValueUsd =
+    detail?.items && detail.items.length > 0
+      ? detail.items.reduce((sum, it) => sum + (it.totalAmountUsd || 0), 0)
+      : 120;
+  const displayWeightKg = detail?.shipment.totalWeightKg ?? sh.totalWeightKg ?? 4.5;
+  const displayInvoiceNo = detail?.shipment.invoiceNo || sh.invoiceNo || "INV/ID/2026/455";
+  const displayFreightUsd = detail?.shipment.shippingFeeUsd ?? sh.shippingFeeUsd ?? 56.25;
 
   return (
     <div className="space-y-5">
@@ -205,7 +295,7 @@ export default function AdminShipmentDetailPage() {
           )}
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => void openShippingLabelPreview()}
             className="inline-flex items-center gap-1 rounded-full bg-[var(--dark-main)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" /> Print Hold Label
@@ -254,10 +344,12 @@ export default function AdminShipmentDetailPage() {
               };
 
               const url = createCommercialInvoicePreviewUrl(payload);
-              setInvoicePreview({
+              setPdfPreview({
+                title: `Commercial Invoice Preview — ${sh.shipmentNo}`,
+                subtitle: "Template Invoice Bonded (PDF) · Pastikan rincian item, berat, dan Bill To sudah sesuai",
                 url,
-                data: payload,
-                fileName: `Commercial_Invoice_${sh.shipmentNo}`,
+                onDownload: () =>
+                  generateCommercialInvoicePdf(payload, `Commercial_Invoice_${sh.shipmentNo}`),
               });
             }}
             className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
@@ -280,11 +372,11 @@ export default function AdminShipmentDetailPage() {
           </div>
           <div>
             <p className="text-[11px] text-slate-400">Weight / Vol. Weight</p>
-            <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">4.5 kg / 4.2 kg</p>
+            <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">{displayWeightKg} kg / 4.2 kg</p>
           </div>
           <div>
             <p className="text-[11px] text-slate-400">Customs Value</p>
-            <p className="mt-0.5 tabular-nums text-xs font-semibold text-[var(--dark-main)]">$120.00 USD</p>
+            <p className="mt-0.5 tabular-nums text-xs font-semibold text-[var(--dark-main)]">${customsValueUsd.toFixed(2)} USD</p>
           </div>
           <div>
             <p className="text-[11px] text-slate-400">Packages Count / Manifested</p>
@@ -315,7 +407,7 @@ export default function AdminShipmentDetailPage() {
                 <td className="px-3 py-2.5 text-right">
                   <button
                     type="button"
-                    onClick={() => window.print()}
+                    onClick={() => void openShippingLabelPreview(1)}
                     className="rounded-full bg-[var(--dark-main)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
                   >
                     Print Piece Label
@@ -399,10 +491,10 @@ export default function AdminShipmentDetailPage() {
                       )}
                     </button>
                   </td>
-                  <td className="px-3 py-3 tabular-nums font-semibold">INV/ID/2026/455</td>
-                  <td className="px-3 py-3 tabular-nums">$52.00</td>
-                  <td className="px-3 py-3 tabular-nums">$4.25</td>
-                  <td className="px-3 py-3 tabular-nums font-bold">$56.25</td>
+                  <td className="px-3 py-3 tabular-nums font-semibold">{displayInvoiceNo}</td>
+                  <td className="px-3 py-3 tabular-nums">${displayFreightUsd.toFixed(2)}</td>
+                  <td className="px-3 py-3 tabular-nums">$0.00</td>
+                  <td className="px-3 py-3 tabular-nums font-bold">${displayFreightUsd.toFixed(2)}</td>
                   <td className="px-3 py-3">
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
@@ -417,7 +509,57 @@ export default function AdminShipmentDetailPage() {
                   <td className="px-3 py-3 text-right">
                     <button
                       type="button"
-                      onClick={() => window.print()}
+                      onClick={() => {
+                        const created = detail?.shipment.createdAt
+                          ? new Date(detail.shipment.createdAt)
+                          : new Date();
+                        const due = new Date(created.getTime() + 7 * 86400000);
+                        const fmt = (d: Date) =>
+                          d.toLocaleDateString("en-GB", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                          }).replaceAll("/", "-");
+
+                        const freightData: FreightInvoiceData = {
+                          invoiceNo: displayInvoiceNo,
+                          suiteNo: sh.suiteNo,
+                          orderDate: fmt(created),
+                          invoiceDate: fmt(created),
+                          dueDate: fmt(due),
+                          hawbNo: detail?.shipment.courierAwb || detail?.shipment.trackingCode || sh.trackingNo,
+                          billTo: {
+                            name: detail?.billTo.name || sh.customerName,
+                            addressLine: detail?.billTo.addressLine || "-",
+                            cityZip: [detail?.billTo.postalCode, detail?.billTo.city, detail?.billTo.country || sh.toCountry]
+                              .filter(Boolean)
+                              .join(" "),
+                            phone: detail?.billTo.phone || "-",
+                          },
+                          shipmentDetails: {
+                            boxesCount: Math.max(1, linkedPackages.length),
+                            packagesConsolidated: Math.max(1, linkedPackages.length),
+                            declaredValueUsd: customsValueUsd,
+                            chargeableWeightKg: displayWeightKg,
+                          },
+                          items: [
+                            {
+                              item: "Freight Charge",
+                              description: `${sh.courier} from ID to ${sh.toCountry} Chargeable Weight ${displayWeightKg} KG`,
+                              amountUsd: displayFreightUsd,
+                            },
+                          ],
+                        };
+
+                        const url = createFreightInvoicePreviewUrl(freightData);
+                        setPdfPreview({
+                          title: `Freight Invoice Preview — ${displayInvoiceNo}`,
+                          subtitle: "Tagihan Ongkir Customer (PDF) · Format Billing Invoice IndoRaajje",
+                          url,
+                          onDownload: () =>
+                            generateFreightInvoicePdf(freightData, `Freight_Invoice_${displayInvoiceNo}`),
+                        });
+                      }}
                       className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
                     >
                       Print Invoice
@@ -544,12 +686,23 @@ export default function AdminShipmentDetailPage() {
             <h3 className="text-sm font-bold text-[var(--dark-main)]">Action Logs</h3>
             <button
               type="button"
-              onClick={() =>
+              onClick={async () => {
+                if (hasAuthToken()) {
+                  try {
+                    await apiFetch(`/admin/shipments/${params.id}/logs`, {
+                      method: "POST",
+                      body: JSON.stringify({
+                        title: "Verified",
+                        message: "Payment & weight verified",
+                      }),
+                    });
+                  } catch {}
+                }
                 setLogs((prev) => [
                   { id: `sl-${prev.length + 1}`, text: "Payment & weight verified", at: "Just now" },
                   ...prev,
-                ])
-              }
+                ]);
+              }}
               className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
             >
               Add
@@ -566,23 +719,19 @@ export default function AdminShipmentDetailPage() {
         </div>
       </div>
 
-      {/* Commercial Invoice PDF Preview Modal */}
-      {invoicePreview && (
+      {/* Shared PDF Preview Modal (Commercial Invoice & Shipping Label) */}
+      {pdfPreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="flex w-full max-w-4xl flex-col rounded-2xl bg-white p-4 shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <h2 className="text-sm font-bold text-[var(--dark-main)]">
-                  Commercial Invoice Preview — {sh.shipmentNo}
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Template Invoice Bonded (PDF) · Pastikan rincian item, berat, dan Bill To sudah sesuai
-                </p>
+                <h2 className="text-sm font-bold text-[var(--dark-main)]">{pdfPreview.title}</h2>
+                <p className="text-[11px] text-slate-500">{pdfPreview.subtitle}</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => generateCommercialInvoicePdf(invoicePreview.data, invoicePreview.fileName)}
+                  onClick={() => void pdfPreview.onDownload()}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -590,7 +739,7 @@ export default function AdminShipmentDetailPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setInvoicePreview(null)}
+                  onClick={() => setPdfPreview(null)}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -599,8 +748,8 @@ export default function AdminShipmentDetailPage() {
               </div>
             </div>
             <iframe
-              src={invoicePreview.url}
-              title="Commercial Invoice PDF Preview"
+              src={pdfPreview.url}
+              title={pdfPreview.title}
               className="h-[74vh] w-full rounded-xl border border-slate-200 bg-slate-100"
             />
           </div>

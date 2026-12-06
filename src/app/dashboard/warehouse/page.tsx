@@ -29,11 +29,12 @@ export default function WarehouseCheckoutPage() {
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: WarehousePackage[] }>("/customer/packages")
+    apiFetch<{ packages?: WarehousePackage[]; items?: WarehousePackage[] }>("/customer/packages")
       .then((res) => {
-        if (Array.isArray(res.items)) {
-          setPackages(res.items);
-          const readyIds = res.items.filter((p) => p.status === "READY_TO_SHIP").map((p) => p.id);
+        const list = res.packages ?? res.items;
+        if (Array.isArray(list)) {
+          setPackages(list);
+          const readyIds = list.filter((p) => p.status === "READY_TO_SHIP").map((p) => p.id);
           setSelectedIds(readyIds.slice(0, 1));
         }
       })

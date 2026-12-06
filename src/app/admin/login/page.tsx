@@ -59,6 +59,7 @@ export default function AdminLoginPage() {
       imageSrc={SERVICES[0].image}
       imageAlt="IndoRaajje warehouse admin portal"
       showSocialOptions={false}
+      showInnerLogo={true}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && (

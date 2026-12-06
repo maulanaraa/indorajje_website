@@ -61,6 +61,20 @@ export default function AdminPackageDetailPage() {
     pkg.invoiceReceived ? ["invoice-verified.pdf"] : []
   );
 
+  const [logs, setLogs] = useState<ActionLogItem[]>([
+    {
+      id: "l-1",
+      title: "Missing Documents",
+      message: "Please upload item invoice",
+      user: "Admin Indo",
+      at: "26 Nov 2026, 09:15 AM",
+      resolved: false,
+    },
+  ]);
+
+  const [charges, setCharges] = useState<PackageChargeItem[]>([]);
+  const [chargeModalOpen, setChargeModalOpen] = useState(false);
+
   useEffect(() => {
     if (!hasAuthToken()) return;
     apiFetch<{ package?: AdminPackageRow & { photoKeys?: string[] }; items?: PkgItem[] }>(`/admin/packages/${params.id}`)
@@ -89,6 +103,25 @@ export default function AdminPackageDetailPage() {
           })
           .catch(() => {});
       });
+
+    apiFetch<{
+      charges?: Array<{ id: string; label: string; amount: number }>;
+      logs?: Array<{ id: string; title: string; message: string; user: string; at: string; resolved: boolean }>;
+    }>(`/admin/packages/${params.id}/extras`)
+      .then((res) => {
+        if (Array.isArray(res.charges)) {
+          setCharges(res.charges.map((c) => ({ id: c.id, label: c.label, amountUsd: c.amount })));
+        }
+        if (Array.isArray(res.logs) && res.logs.length > 0) {
+          setLogs(
+            res.logs.map((l) => ({
+              ...l,
+              at: new Date(l.at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }),
+            }))
+          );
+        }
+      })
+      .catch(() => {});
   }, [params.id]);
   const [dangerousGood, setDangerousGood] = useState(false);
   const [remarks, setRemarks] = useState("Verified at Tangerang Hub");
@@ -102,19 +135,6 @@ export default function AdminPackageDetailPage() {
   const [newAmt, setNewAmt] = useState("15");
   const [addingItem, setAddingItem] = useState(false);
 
-  const [logs, setLogs] = useState<ActionLogItem[]>([
-    {
-      id: "l-1",
-      title: "Missing Documents",
-      message: "Please upload item invoice",
-      user: "Admin Indo",
-      at: "26 Nov 2026, 09:15 AM",
-      resolved: false,
-    },
-  ]);
-
-  const [charges, setCharges] = useState<PackageChargeItem[]>([]);
-  const [chargeModalOpen, setChargeModalOpen] = useState(false);
   const [newChargeLabel, setNewChargeLabel] = useState("Repacking Fee");
   const [newChargeAmount, setNewChargeAmount] = useState("3");
 
@@ -144,17 +164,24 @@ export default function AdminPackageDetailPage() {
     URL.revokeObjectURL(url);
   }
 
-  function handleAddCharge(e: FormEvent) {
+  async function handleAddCharge(e: FormEvent) {
     e.preventDefault();
     if (!newChargeLabel.trim()) return;
-    setCharges((prev) => [
-      ...prev,
-      {
-        id: `ch-${Date.now()}`,
-        label: newChargeLabel.trim(),
-        amountUsd: Number(newChargeAmount) || 0,
-      },
-    ]);
+    const label = newChargeLabel.trim();
+    const amountUsd = Number(newChargeAmount) || 0;
+    if (hasAuthToken()) {
+      try {
+        const res = await apiFetch<{ id: string }>(`/admin/packages/${params.id}/charges`, {
+          method: "POST",
+          body: JSON.stringify({ label, amount: amountUsd }),
+        });
+        setCharges((prev) => [...prev, { id: res.id, label, amountUsd }]);
+      } catch {
+        return;
+      }
+    } else {
+      setCharges((prev) => [...prev, { id: `ch-${Date.now()}`, label, amountUsd }]);
+    }
     setChargeModalOpen(false);
   }
 
@@ -379,7 +406,18 @@ export default function AdminPackageDetailPage() {
             <h3 className="text-sm font-bold text-[var(--dark-main)]">Action Logs</h3>
             <button
               type="button"
-              onClick={() =>
+              onClick={async () => {
+                if (hasAuthToken()) {
+                  try {
+                    await apiFetch(`/admin/packages/${params.id}/logs`, {
+                      method: "POST",
+                      body: JSON.stringify({
+                        title: "Verified",
+                        message: "Invoice matched with package items",
+                      }),
+                    });
+                  } catch {}
+                }
                 setLogs([
                   {
                     id: `l-${Date.now()}`,
@@ -390,8 +428,8 @@ export default function AdminPackageDetailPage() {
                     resolved: true,
                   },
                   ...logs,
-                ])
-              }
+                ]);
+              }}
               className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
             >
               Add

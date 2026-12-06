@@ -17,7 +17,7 @@ export default function TrackLayout({ children }: { children: React.ReactNode })
       {/* Half-Screen Hero Image + Dark Overlay */}
       <section className="relative flex min-h-[46vh] w-full items-center bg-[var(--dark-main)] pt-24 pb-20 text-[#f9f9ff] overflow-hidden">
         <img
-          src={SERVICES[1].image}
+          src={SERVICES[3].image}
           alt="IndoRaajje Air Freight"
           className="absolute inset-0 h-full w-full object-cover object-center opacity-50"
         />

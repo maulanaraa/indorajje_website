@@ -23,11 +23,12 @@ export default function AssistedShoppingPage() {
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: AssistedRequest[] }>("/customer/assisted-shopping")
+    apiFetch<{ requests?: AssistedRequest[]; items?: AssistedRequest[] }>("/customer/assisted-shopping")
       .then((res) => {
-        if (Array.isArray(res.items)) {
+        const list = res.requests ?? res.items;
+        if (Array.isArray(list)) {
           setRequests(
-            res.items.map((item) => ({
+            list.map((item) => ({
               ...item,
               createdAt: item.createdAt?.slice(0, 10) || "",
             }))

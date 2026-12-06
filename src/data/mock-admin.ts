@@ -213,8 +213,30 @@ export const ADMIN_CUSTOMERS: AdminCustomerRow[] = [
   },
 ];
 
-export const ADMIN_RACKS = Array.from({ length: 12 }, (_, idx) => ({
-  id: `rack-${idx + 1}`,
-  label: `R-${String(idx + 1).padStart(2, "0")}`,
-  packagesCount: idx < 4 ? (idx + 1) * 2 : 0,
-}));
+export const ADMIN_RACKS = [
+  { id: "rack-1", label: "A-1", packagesCount: 229 },
+  { id: "rack-2", label: "H-1", packagesCount: 68 },
+  { id: "rack-3", label: "M-2", packagesCount: 5 },
+  { id: "rack-4", label: "A-2", packagesCount: 27 },
+  { id: "rack-5", label: "A-3", packagesCount: 9 },
+  { id: "rack-6", label: "A-4", packagesCount: 13 },
+  { id: "rack-7", label: "A-5", packagesCount: 11 },
+  { id: "rack-8", label: "I-1", packagesCount: 38 },
+  { id: "rack-9", label: "A-6", packagesCount: 12 },
+  { id: "rack-10", label: "F-1", packagesCount: 21 },
+  { id: "rack-11", label: "M-1", packagesCount: 6 },
+  { id: "rack-12", label: "M-3", packagesCount: 20 },
+  { id: "rack-13", label: "M-4", packagesCount: 31 },
+  { id: "rack-14", label: "M-5", packagesCount: 20 },
+  { id: "rack-15", label: "N-1", packagesCount: 13 },
+  { id: "rack-16", label: "N-2", packagesCount: 2 },
+  { id: "rack-17", label: "S-1", packagesCount: 35 },
+  { id: "rack-18", label: "X-1", packagesCount: 29 },
+  { id: "rack-19", label: "X-2", packagesCount: 4 },
+  { id: "rack-20", label: "X-3", packagesCount: 1 },
+  { id: "rack-21", label: "Z-1", packagesCount: 16 },
+  { id: "rack-22", label: "DEKET SPAREPART", packagesCount: 91 },
+  { id: "rack-23", label: "KARDUSNYA", packagesCount: 2 },
+  { id: "rack-24", label: "BY SEA ITEM", packagesCount: 4 },
+  { id: "rack-25", label: "OFFICE", packagesCount: 4 },
+];

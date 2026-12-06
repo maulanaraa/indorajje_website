@@ -135,6 +135,22 @@ export default function AdminPackagesPage() {
         }
       })
       .catch(() => {});
+
+    apiFetch<{ vendors: string[] }>("/admin/vendors")
+      .then((res) => {
+        if (Array.isArray(res.vendors) && res.vendors.length > 0) {
+          setVendors(res.vendors);
+        }
+      })
+      .catch(() => {});
+
+    apiFetch<{ preArrivals: PreArrivalRow[] }>("/admin/pre-arrivals")
+      .then((res) => {
+        if (Array.isArray(res.preArrivals) && res.preArrivals.length > 0) {
+          setPreArrivals(res.preArrivals);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const totalActualWeight = pieces.reduce((sum, p) => sum + (Number(p.weightKg) || 0), 0);
@@ -170,9 +186,17 @@ export default function AdminPackagesPage() {
     setPieces((prev) => prev.map((p) => (p.id === id ? { ...p, [field]: val } : p)));
   }
 
-  function handleAddVendor() {
+  async function handleAddVendor() {
     if (!newVendorName.trim()) return;
     const trimmed = newVendorName.trim();
+    if (hasAuthToken()) {
+      try {
+        await apiFetch("/admin/vendors", {
+          method: "POST",
+          body: JSON.stringify({ name: trimmed }),
+        });
+      } catch {}
+    }
     if (!vendors.includes(trimmed)) setVendors((prev) => [...prev, trimmed]);
     setVendor(trimmed);
     setNewVendorName("");

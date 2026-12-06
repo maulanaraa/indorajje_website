@@ -34,9 +34,7 @@ export default function Navbar() {
 
   const hideNavbar =
     pathname.startsWith("/admin") ||
-    pathname.startsWith("/dashboard") ||
-    pathname === "/login" ||
-    pathname === "/register";
+    pathname.startsWith("/dashboard");
 
   useEffect(() => {
     const handleScroll = () => {
@@ -69,7 +67,7 @@ export default function Navbar() {
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleScroll);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -214,13 +212,9 @@ export default function Navbar() {
                 setMobileOpen(false);
                 setServicesOpen(false);
               }}
-              className={`inline-flex items-center justify-center rounded-full px-5 min-h-[40px] lg:min-h-[34px] text-sm font-medium tracking-[-0.02em] transition-all duration-200 active:scale-[0.98] ${
-                lightMode
-                  ? "bg-[var(--dark-main)] text-[#f9f9ff] hover:bg-[var(--brand-accent)]"
-                  : "bg-[#f9f9ff] text-[var(--dark-main)] hover:bg-[#e6e6f0]"
-              }`}
+              className="button-primary inline-flex items-center justify-center rounded-full px-5 min-h-[40px] lg:min-h-[34px] text-sm font-medium tracking-[-0.02em] active:scale-[0.98]"
             >
-              Login
+              <span>Login</span>
             </Link>
 
             <button

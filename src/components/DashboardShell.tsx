@@ -5,7 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
 import { DEMO_CUSTOMER } from "@/data/mock-dashboard";
-import { apiFetch, getStoredAuth, logoutSession, setStoredAuth, type AuthUser } from "@/lib/api-client";
+import {
+  apiFetch,
+  clearStoredAuth,
+  getStoredAuth,
+  logoutSession,
+  setStoredAuth,
+  type AuthUser,
+} from "@/lib/api-client";
 import {
   ArrowUpRight,
   Boxes,
@@ -32,21 +39,38 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
     const stored = getStoredAuth();
-    if (!stored.accessToken) return;
+    if (!stored.accessToken) {
+      router.replace("/login");
+      return;
+    }
     apiFetch<{ user: AuthUser }>("/auth/me")
       .then((res) => {
-        if (res.user) {
-          setUser(res.user);
-          setStoredAuth({ user: res.user });
+        if (!res.user) {
+          clearStoredAuth();
+          router.replace("/login");
+          return;
         }
+        setUser(res.user);
+        setStoredAuth({ user: res.user });
+        setAuthReady(true);
       })
       .catch(() => {
-        if (stored.user) setUser(stored.user);
+        clearStoredAuth();
+        router.replace("/login");
       });
-  }, []);
+  }, [router]);
+
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f9f9ff] text-xs font-medium text-slate-500">
+        Verifying session...
+      </div>
+    );
+  }
 
   const displayName = user?.name || DEMO_CUSTOMER.name;
   const displaySuite = user?.suiteNo || DEMO_CUSTOMER.suiteId;
