@@ -86,6 +86,22 @@ export default function CustomerInvoicesPage() {
         Billing history for Assisted Shopping purchases and international air freight.
       </p>
 
+      <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+        <p className="font-semibold text-[var(--dark-main)]">
+          Manual Bank Transfer Instructions
+        </p>
+        <p className="mt-1">
+          Bank: <span className="font-medium">Bank of Maldives PLC</span> (SWIFT:{" "}
+          <span className="font-mono font-semibold">MALBMVMV</span>) · MVR Account:{" "}
+          <span className="font-mono font-semibold">7770000061523</span> · USD Account:{" "}
+          <span className="font-mono font-semibold">7770000061528</span>
+        </p>
+        <p className="mt-0.5 text-slate-500">
+          Transfer exact invoice amount, then upload your transfer receipt (.pdf) via{" "}
+          <span className="font-medium text-slate-700">Upload Proof</span> for admin verification.
+        </p>
+      </div>
+
       {errorMsg && (
         <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
           {errorMsg}

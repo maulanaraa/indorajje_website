@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   apiFetch,
   clearStoredAuth,
+  getStoredAuth,
   setStoredAuth,
   uploadPdfToPresignedUrl,
 } from "@/lib/api-client";
@@ -48,5 +49,18 @@ describe("api-client", () => {
     expect(res.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     clearStoredAuth();
+  });
+
+  it("keeps customer and admin auth sessions isolated", () => {
+    setStoredAuth({ accessToken: "cust-jwt", refreshToken: "cust-ref" }, true, "customer");
+    setStoredAuth({ accessToken: "adm-jwt", refreshToken: "adm-ref" }, true, "admin");
+
+    expect(getStoredAuth("customer").accessToken).toBe("cust-jwt");
+    expect(getStoredAuth("admin").accessToken).toBe("adm-jwt");
+
+    clearStoredAuth("admin");
+    expect(getStoredAuth("customer").accessToken).toBe("cust-jwt");
+    expect(getStoredAuth("admin").accessToken).toBeNull();
+    clearStoredAuth("customer");
   });
 });
