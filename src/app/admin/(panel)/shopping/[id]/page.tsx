@@ -404,7 +404,7 @@ export default function AdminShoppingDetailPage() {
                 type="button"
                 disabled={busyAction}
                 onClick={handleSendQuotation}
-                className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition disabled:opacity-60 cursor-pointer"
+                className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition disabled:opacity-60 cursor-pointer"
               >
                 Send Quotation
               </button>
@@ -412,7 +412,7 @@ export default function AdminShoppingDetailPage() {
                 type="button"
                 disabled={busyAction}
                 onClick={handleReject}
-                className="rounded-md border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60 cursor-pointer"
+                className="rounded-md bg-[#D02126] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#b51b20] disabled:opacity-60 cursor-pointer"
               >
                 Reject
               </button>
@@ -423,7 +423,7 @@ export default function AdminShoppingDetailPage() {
               type="button"
               disabled={busyAction}
               onClick={handleComplete}
-              className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition disabled:opacity-60 cursor-pointer"
+              className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition disabled:opacity-60 cursor-pointer"
             >
               Complete
             </button>
@@ -452,7 +452,7 @@ export default function AdminShoppingDetailPage() {
                 setFoundPkg(null);
                 setMapDrawerOpen(true);
               }}
-              className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+              className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition cursor-pointer"
             >
               Map Items
             </button>
@@ -785,7 +785,7 @@ export default function AdminShoppingDetailPage() {
             <button
               type="button"
               onClick={() => setLogModalOpen(true)}
-              className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+              className="rounded-md bg-[var(--brand-accent)] px-4 py-1.5 text-[13px] font-medium text-white shadow-xs transition cursor-pointer"
             >
               Add
             </button>
@@ -851,7 +851,7 @@ export default function AdminShoppingDetailPage() {
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
-                  className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="rounded-md bg-[var(--brand-accent)] px-5 py-2 text-[13px] font-medium text-white cursor-pointer"
                 >
                   Save
                 </button>
@@ -908,7 +908,7 @@ export default function AdminShoppingDetailPage() {
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
                 >
                   Save Log
                 </button>
@@ -993,7 +993,7 @@ export default function AdminShoppingDetailPage() {
                   type="button"
                   onClick={handleMapConfirm}
                   disabled={!itemChecked || mappingBusy}
-                  className="w-full rounded-md bg-[var(--brand-accent)] py-2.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+                  className="w-full rounded-md bg-[var(--brand-accent)] py-2.5 text-sm font-semibold text-white disabled:opacity-50 cursor-pointer"
                 >
                   {mappingBusy ? "Mapping..." : "Confirm & Map Item"}
                 </button>
