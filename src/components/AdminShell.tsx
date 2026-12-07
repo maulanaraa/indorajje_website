@@ -117,6 +117,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [exportTabOverride, setExportTabOverride] = useState<boolean | null>(null);
   const [preArrivalsOverride, setPreArrivalsOverride] = useState<boolean | null>(null);
+  const [mySuiteTariffOverride, setMySuiteTariffOverride] = useState<boolean | null>(null);
+  const [reportsTypeOverride, setReportsTypeOverride] = useState<string | null>(null);
   const urlSearch = useSyncExternalStore(
     (cb) => {
       window.addEventListener("popstate", cb);
@@ -134,6 +136,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       ? preArrivalsOverride
       : urlSearch.includes("tab=pre_arrivals") || urlSearch.includes("tab=pre-arrival");
 
+  const isPickupRoute = pathname.startsWith("/admin/shopping/pickup");
+  const isTariffsTab =
+    pathname === "/admin/my-suite" && mySuiteTariffOverride !== null
+      ? mySuiteTariffOverride
+      : urlSearch.includes("tab=tariffs");
+  const activeReportType =
+    pathname === "/admin/reports" && reportsTypeOverride !== null
+      ? reportsTypeOverride
+      : new URLSearchParams(urlSearch).get("type") || "revenue";
   const isExportRoute = pathname.startsWith("/admin/shipments/export") || isExportTab;
   const isPreArrivalsRoute = pathname.startsWith("/admin/packages") && isPreArrivalsTab;
   const isDetailPage =
@@ -372,6 +383,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   ? sub.href.includes("tab=pre_arrivals")
                     ? isPreArrivalsRoute
                     : !isPreArrivalsRoute
+                  : activeGroup.key === "requests"
+                  ? sub.href.startsWith("/admin/shopping/pickup")
+                    ? isPickupRoute
+                    : !isPickupRoute
+                  : activeGroup.key === "my-suite"
+                  ? sub.href.includes("tab=tariffs")
+                    ? isTariffsTab
+                    : !isTariffsTab
+                  : activeGroup.key === "reports"
+                  ? sub.href.includes(`type=${activeReportType}`)
                   : idx === 0;
               return (
                 <li key={sub.label}>
@@ -382,6 +403,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                         setExportTabOverride(sub.href.includes("tab=export"));
                       } else if (activeGroup.key === "packages") {
                         setPreArrivalsOverride(sub.href.includes("tab=pre_arrivals"));
+                      } else if (activeGroup.key === "my-suite") {
+                        setMySuiteTariffOverride(sub.href.includes("tab=tariffs"));
+                      } else if (activeGroup.key === "reports") {
+                        const t = sub.href.split("type=")[1] || "revenue";
+                        setReportsTypeOverride(t);
                       }
                     }}
                     className={`block rounded-xl px-3 py-2.5 text-[13px] transition-colors ${
