@@ -170,7 +170,7 @@ export default function AdminPickupRequestsPage() {
           <button
             type="button"
             onClick={() => setFilterOpen((o) => !o)}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 shadow-xs hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 shadow-xs hover:bg-slate-50 cursor-pointer"
           >
             <span>Status: {activeFilterLabel}</span>
             <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
@@ -248,7 +248,7 @@ export default function AdminPickupRequestsPage() {
                         <Link
                           href={`/admin/shopping/pickup/${row.id}`}
                           title="View Pickup Request"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#5E5CE6] text-white shadow-xs transition hover:bg-[#4F46E5]"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] text-white shadow-xs transition"
                         >
                           <Eye className="h-4 w-4" />
                         </Link>

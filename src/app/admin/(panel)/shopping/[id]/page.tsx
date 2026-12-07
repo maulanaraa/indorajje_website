@@ -404,7 +404,7 @@ export default function AdminShoppingDetailPage() {
                 type="button"
                 disabled={busyAction}
                 onClick={handleSendQuotation}
-                className="rounded-lg bg-[#5E5CE6] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#4F46E5] disabled:opacity-60"
+                className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition disabled:opacity-60 cursor-pointer"
               >
                 Send Quotation
               </button>
@@ -412,7 +412,7 @@ export default function AdminShoppingDetailPage() {
                 type="button"
                 disabled={busyAction}
                 onClick={handleReject}
-                className="rounded-lg bg-[#E06D53] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#D15A40] disabled:opacity-60"
+                className="rounded-md border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60 cursor-pointer"
               >
                 Reject
               </button>
@@ -423,7 +423,7 @@ export default function AdminShoppingDetailPage() {
               type="button"
               disabled={busyAction}
               onClick={handleComplete}
-              className="rounded-lg bg-[#5E5CE6] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#4F46E5] disabled:opacity-60"
+              className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition disabled:opacity-60 cursor-pointer"
             >
               Complete
             </button>
@@ -452,7 +452,7 @@ export default function AdminShoppingDetailPage() {
                 setFoundPkg(null);
                 setMapDrawerOpen(true);
               }}
-              className="rounded-lg bg-[#007BFF] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#0069D9]"
+              className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
             >
               Map Items
             </button>
@@ -483,7 +483,7 @@ export default function AdminShoppingDetailPage() {
                       type="checkbox"
                       checked={itemChecked}
                       onChange={(e) => setItemChecked(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 rounded accent-[#EC4899]"
+                      className="mt-0.5 h-4 w-4 rounded accent-[#0f172a]"
                     />
                   </td>
                   <td className="px-4 py-4">
@@ -495,7 +495,7 @@ export default function AdminShoppingDetailPage() {
                           href={req.productUrl || "#"}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-block text-[12px] font-medium text-[#007BFF] hover:underline"
+                          className="inline-block text-[12px] font-semibold text-[#0f172a] underline hover:opacity-80"
                         >
                           View link
                         </a>
@@ -549,7 +549,7 @@ export default function AdminShoppingDetailPage() {
                       type="button"
                       onClick={() => setMenuOpen((o) => !o)}
                       aria-label="More Options"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0284C7] text-white shadow-xs transition hover:bg-[#0369A1]"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] text-white shadow-xs transition cursor-pointer"
                     >
                       <MoreVertical className="h-4 w-4" />
                     </button>
@@ -597,7 +597,7 @@ export default function AdminShoppingDetailPage() {
                         setCommissionInput(String(commissionPct));
                         setEditingCommission(true);
                       }}
-                      className="text-[12px] font-medium text-[#007BFF] hover:underline"
+                      className="text-[12px] font-semibold text-[#0f172a] underline hover:opacity-80 cursor-pointer"
                     >
                       Edit
                     </button>
@@ -630,7 +630,7 @@ export default function AdminShoppingDetailPage() {
               <div className="flex items-center justify-between text-slate-700">
                 <span className="inline-flex items-center gap-1">
                   GST (8%)
-                  <Info className="h-3.5 w-3.5 text-[#5E5CE6]" />
+                  <Info className="h-3.5 w-3.5 text-slate-500" />
                 </span>
                 <span className="font-medium text-slate-900">${gstUsd.toFixed(2)}</span>
               </div>
@@ -696,7 +696,7 @@ export default function AdminShoppingDetailPage() {
                         type="button"
                         onClick={() => window.print()}
                         title="Print Invoice"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0284C7] text-white hover:bg-[#0369A1]"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] text-white cursor-pointer"
                       >
                         <Printer className="h-4 w-4" />
                       </button>
@@ -704,7 +704,7 @@ export default function AdminShoppingDetailPage() {
                         type="button"
                         onClick={() => showToast("Payment receipt verified")}
                         title="View Receipt"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#5E5CE6] text-white hover:bg-[#4F46E5]"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0f172a] hover:bg-slate-50 cursor-pointer"
                       >
                         <ReceiptText className="h-4 w-4" />
                       </button>
@@ -785,7 +785,7 @@ export default function AdminShoppingDetailPage() {
             <button
               type="button"
               onClick={() => setLogModalOpen(true)}
-              className="rounded-lg bg-[#007BFF] px-4 py-1.5 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#0069D9]"
+              className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
             >
               Add
             </button>
@@ -835,7 +835,7 @@ export default function AdminShoppingDetailPage() {
                   required
                   value={modalPriceInput}
                   onChange={(e) => setModalPriceInput(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-[14px] text-slate-900 focus:border-[#5E5CE6] focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 px-3.5 py-2.5 text-[14px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-slate-400">Unit price in dollar($)</p>
               </div>
@@ -844,14 +844,14 @@ export default function AdminShoppingDetailPage() {
                   type="checkbox"
                   checked={modalAvailableInput}
                   onChange={(e) => setModalAvailableInput(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 accent-[#5E5CE6]"
+                  className="h-4 w-4 rounded border-slate-300 accent-[#0f172a]"
                 />
                 Available?
               </label>
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#5E5CE6] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#4F46E5]"
+                  className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   Save
                 </button>
@@ -903,12 +903,12 @@ export default function AdminShoppingDetailPage() {
                 placeholder="Write internal action log..."
                 value={logInput}
                 onChange={(e) => setLogInput(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 p-3 text-[13px] text-slate-900 focus:border-[#007BFF] focus:outline-none"
+                className="w-full rounded-md border border-slate-300 p-3 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
               />
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#007BFF] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#0069D9]"
+                  className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   Save Log
                 </button>
@@ -952,7 +952,7 @@ export default function AdminShoppingDetailPage() {
               <button
                 type="submit"
                 disabled={searchingPkg}
-                className="rounded-lg bg-[#007BFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0069D9] disabled:opacity-60"
+                className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer"
               >
                 {searchingPkg ? "Searching..." : "Search"}
               </button>
@@ -979,7 +979,7 @@ export default function AdminShoppingDetailPage() {
                     type="checkbox"
                     checked={itemChecked}
                     onChange={(e) => setItemChecked(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#EC4899]"
+                    className="mt-0.5 h-4 w-4 accent-[#0f172a]"
                   />
                   <span>
                     <strong className="block text-slate-900">{req.productName}</strong>
@@ -993,7 +993,7 @@ export default function AdminShoppingDetailPage() {
                   type="button"
                   onClick={handleMapConfirm}
                   disabled={!itemChecked || mappingBusy}
-                  className="w-full rounded-lg bg-[#5E5CE6] py-2.5 text-sm font-semibold text-white hover:bg-[#4F46E5] disabled:opacity-50"
+                  className="w-full rounded-md bg-[var(--brand-accent)] py-2.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
                 >
                   {mappingBusy ? "Mapping..." : "Confirm & Map Item"}
                 </button>
