@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { FormEvent, Fragment, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
 import { apiFetch, hasAuthToken, getStoredAuth, API_BASE_URL } from "@/lib/api-client";
@@ -22,8 +22,8 @@ import {
   Eye,
   Filter,
   HeartHandshake,
-  MoreVertical,
   PackageCheck,
+  Pencil,
   PlaneTakeoff,
   Plus,
   Printer,
@@ -84,15 +84,12 @@ const INITIAL_EXPORTS: ExportBatchRow[] = [
 ];
 
 export default function AdminShipmentsPage() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [shipments, setShipments] = useState<ExtendedShipmentRow[]>(ADMIN_SHIPMENTS);
   const [exportsList, setExportsList] = useState<ExportBatchRow[]>(INITIAL_EXPORTS);
 
   const tab: "shipments" | "export" =
     searchParams.get("tab") === "export" ? "export" : "shipments";
-  const setTab = (next: "shipments" | "export") =>
-    router.replace(next === "shipments" ? "/admin/shipments" : "/admin/shipments?tab=export");
 
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [exportDateFilter, setExportDateFilter] = useState("");
@@ -107,15 +104,54 @@ export default function AdminShipmentsPage() {
   const [newCountry, setNewCountry] = useState("Maldives");
 
   const [createExportOpen, setCreateExportOpen] = useState(false);
+  const [newBoxCount, setNewBoxCount] = useState("1");
   const [newMawb, setNewMawb] = useState("126-99012411");
+  const [editingMawb, setEditingMawb] = useState<{
+    id: string;
+    serial: string;
+    mawb: string;
+  } | null>(null);
   const [viewExport, setViewExport] = useState<ExportBatchRow | null>(null);
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: ExtendedShipmentRow[] }>("/admin/shipments")
+    apiFetch<{
+      shipments?: Array<{
+        id: string;
+        shipmentNo: string;
+        trackingCode: string;
+        courier: CourierCode;
+        courierAwb: string;
+        customerName: string;
+        suiteNo: string;
+        toCountry: string;
+        createdAt: string;
+        status: string;
+        packagesCount: number;
+        payment: string;
+      }>;
+    }>("/admin/shipments")
       .then((res) => {
-        if (Array.isArray(res.items)) {
-          setShipments(res.items);
+        if (Array.isArray(res.shipments) && res.shipments.length > 0) {
+          setShipments(
+            res.shipments.map((s) => ({
+              id: s.id,
+              shipmentNo: s.shipmentNo,
+              courier: s.courier,
+              trackingNo: s.courierAwb || s.trackingCode,
+              customerName: s.customerName,
+              suiteNo: s.suiteNo,
+              toCountry: s.toCountry,
+              createdAt: new Date(s.createdAt).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              }),
+              status: s.status.replace(/_/g, " ") as ExtendedShipmentStatus,
+              packagesCount: s.packagesCount,
+              payment: s.payment === "PAID" ? "PAID" : "UNPAID",
+            }))
+          );
         }
       })
       .catch(() => {});
@@ -155,26 +191,6 @@ export default function AdminShipmentsPage() {
   const filteredShipments = shipments.filter(
     (s) => statusFilter === "ALL" || s.status === statusFilter
   );
-
-  async function dispatchShipment(id: string) {
-    if (hasAuthToken()) {
-      try {
-        await apiFetch(`/admin/shipments/${id}/events`, {
-          method: "POST",
-          body: JSON.stringify({
-            status: "SHIPPED",
-            location: "Jakarta Gateway",
-            description: "Dispatched from Tangerang warehouse",
-          }),
-        });
-      } catch {
-        // Keep local fallback
-      }
-    }
-    setShipments((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: "SHIPPED" } : s))
-    );
-  }
 
   function handleDownloadUnshippedReport() {
     const unshipped = shipments.filter((s) => s.status !== "SHIPPED");
@@ -219,16 +235,15 @@ export default function AdminShipmentsPage() {
     e.preventDefault();
     const seq = exportsList.length + 10;
     const readyCount = shipments.filter((s) => s.status === "READY TO SHIP").length || 1;
-    const defaultBoxes: ExportBox[] = [
-      {
-        id: `bx-${seq}`,
-        label: "Box 1",
-        dimensions: "50 × 40 × 35 cm",
-        volWeightKg: 14.0,
-        massWeightKg: 12.5,
-        shipmentCount: readyCount,
-      },
-    ];
+    const boxQty = Math.max(1, Math.min(20, Math.floor(Number(newBoxCount) || 1)));
+    const defaultBoxes: ExportBox[] = Array.from({ length: boxQty }, (_, idx) => ({
+      id: `bx-${seq}-${idx + 1}`,
+      label: `Box ${idx + 1}`,
+      dimensions: "0 x 0 x 0",
+      volWeightKg: 0,
+      massWeightKg: 0,
+      shipmentCount: idx === 0 ? readyCount : 0,
+    }));
     const mawb = newMawb.trim() || "126-00000000";
     let createdId = `exp-${seq}`;
     let createdSerial = `MS/ID/2611-${seq}`;
@@ -345,89 +360,55 @@ export default function AdminShipmentsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2 text-xs font-semibold">
-        <button
-          type="button"
-          onClick={() => setTab("shipments")}
-          className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
-            tab === "shipments"
-              ? "bg-[var(--brand-accent)] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
-          }`}
-        >
-          Shipments / All
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("export")}
-          className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
-            tab === "export"
-              ? "bg-[var(--brand-accent)] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
-          }`}
-        >
-          Shipment / Export
-        </button>
-      </div>
-
       {tab === "shipments" ? (
         <>
-          {/* Top Summary Cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-medium text-slate-500">Ship Request</p>
-              <div className="mt-3 flex items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
+          {/* Top 3 Compact Summary Cards (matching Shopme) */}
+          <div className="flex flex-wrap gap-4">
+            <div className="flex min-w-[205px] flex-1 sm:flex-none items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+              <div>
+                <p className="text-xs font-medium text-slate-500">Ship Request</p>
+                <span className="mt-1 block tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {shipments.filter((s) => s.status === "SHIP REQUEST").length + 9}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                  <HeartHandshake className="h-4 w-4" />
-                </span>
               </div>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <HeartHandshake className="h-5 w-5" />
+              </span>
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-medium text-slate-500">Ready to Ship</p>
-              <div className="mt-3 flex items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
+            <div className="flex min-w-[205px] flex-1 sm:flex-none items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+              <div>
+                <p className="text-xs font-medium text-slate-500">Ready to Ship</p>
+                <span className="mt-1 block tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {shipments.filter((s) => s.status === "READY TO SHIP").length}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]">
-                  <PackageCheck className="h-4 w-4" />
-                </span>
               </div>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]">
+                <PackageCheck className="h-5 w-5" />
+              </span>
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-medium text-slate-500">Shipped</p>
-              <div className="mt-3 flex items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
+            <div className="flex min-w-[205px] flex-1 sm:flex-none items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+              <div>
+                <p className="text-xs font-medium text-slate-500">Shipped</p>
+                <span className="mt-1 block tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {shipments.filter((s) => s.status === "SHIPPED").length + 182}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[var(--dark-main)]">
-                  <PlaneTakeoff className="h-4 w-4" />
-                </span>
               </div>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-[var(--dark-main)]">
+                <PlaneTakeoff className="h-5 w-5" />
+              </span>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[var(--dark-main)] p-4 text-white shadow-sm transition-colors hover:bg-[var(--brand-accent)] cursor-pointer"
-            >
-              <Plus className="h-5 w-5" />
-              <span className="text-sm font-bold">Create Shipment</span>
-            </button>
           </div>
 
           {/* Filter & Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-slate-500" />
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
+                className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
               >
                 <option value="ALL">Status: All</option>
                 <option value="SHIP REQUEST">Status: Ship Request</option>
@@ -438,33 +419,42 @@ export default function AdminShipmentsPage() {
                 <option value="SHIPPED">Status: Shipped</option>
                 <option value="DISCARDED">Status: Discarded</option>
               </select>
-              {statusFilter !== "ALL" && (
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter("ALL")}
-                  className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
-                  aria-label="Clear filter"
-                >
-                  <XCircle className="h-5 w-5" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setStatusFilter("ALL")}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[var(--dark-main)] cursor-pointer"
+                title="Clear filter"
+                aria-label="Clear filter"
+              >
+                <XCircle className="h-4 w-4" />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handleDownloadUnshippedReport}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
-              Ship Requested Report
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadUnshippedReport}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Ship Requested Report
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-3.5 text-xs font-semibold text-white cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create Shipment
+              </button>
+            </div>
           </div>
 
           {/* Shipments Table */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left">
-                <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500">
+                <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500 whitespace-nowrap">
                   <tr>
                     <th className="w-8 px-3 py-3" />
                     <th className="px-4 py-3">Shipment No.</th>
@@ -474,7 +464,7 @@ export default function AdminShipmentsPage() {
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Pkgs Count</th>
                     <th className="px-4 py-3">Invoice</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3 text-right" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -511,10 +501,12 @@ export default function AdminShipmentsPage() {
                           <td className="px-4 py-3.5 text-slate-500">{sh.createdAt}</td>
                           <td className="px-4 py-3.5">
                             <span
-                              className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                                sh.status === "SHIPPED"
-                                  ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
-                                  : "border-sky-200 bg-sky-50 text-sky-700"
+                              className={`inline-block rounded border px-2 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap ${
+                                sh.status === "SHIPPED" || sh.status === "READY TO SHIP"
+                                  ? "border-emerald-400 bg-white text-emerald-700"
+                                  : sh.status === "PENDING PAYMENT"
+                                  ? "border-purple-400 bg-white text-purple-700"
+                                  : "border-sky-400 bg-white text-sky-700"
                               }`}
                             >
                               {sh.status === "SHIPPED" ? "DEPARTED FROM ORIGIN" : sh.status}
@@ -523,10 +515,10 @@ export default function AdminShipmentsPage() {
                           <td className="px-4 py-3.5 text-slate-700">{sh.packagesCount}</td>
                           <td className="px-4 py-3.5">
                             <span
-                              className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                              className={`inline-block rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${
                                 sh.payment === "PAID"
-                                  ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
-                                  : "border-red-200 bg-red-50 text-red-600"
+                                  ? "border-emerald-400 bg-white text-emerald-700"
+                                  : "border-yellow-300 bg-[#fef08a] text-yellow-900"
                               }`}
                             >
                               {sh.payment}
@@ -538,27 +530,9 @@ export default function AdminShipmentsPage() {
                                 <button
                                   type="button"
                                   onClick={() => setGooritaModal(sh)}
-                                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
+                                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
                                 >
                                   Update
-                                </button>
-                              )}
-                              {sh.status !== "SHIPPED" ? (
-                                <button
-                                  type="button"
-                                  onClick={() => dispatchShipment(sh.id)}
-                                  className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
-                                >
-                                  Dispatch
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  title="Print Shipment Slip"
-                                  onClick={() => window.print()}
-                                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--dark-main)] text-white cursor-pointer"
-                                >
-                                  <Printer className="h-3.5 w-3.5" />
                                 </button>
                               )}
                               <Link
@@ -568,42 +542,68 @@ export default function AdminShipmentsPage() {
                               >
                                 <Eye className="h-3.5 w-3.5" />
                               </Link>
-                              <button
-                                type="button"
-                                className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 cursor-pointer"
-                              >
-                                <MoreVertical className="h-3.5 w-3.5" />
-                              </button>
+                              {sh.status === "SHIPPED" && (
+                                <button
+                                  type="button"
+                                  title="Print Shipment Slip"
+                                  onClick={() => window.print()}
+                                  className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer"
+                                >
+                                  <Printer className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
                         {isExpanded && (
                           <tr className="bg-[#f9f9ff]">
-                            <td colSpan={9} className="px-8 py-3">
-                              <p className="mb-2 text-[11px] font-bold uppercase text-slate-500">
-                                Packages inside {sh.shipmentNo}
-                              </p>
-                              <div className="space-y-1.5">
-                                {ADMIN_PACKAGES.slice(0, sh.packagesCount).map((p) => (
-                                  <div
-                                    key={p.id}
-                                    className="flex flex-wrap items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[11px]"
-                                  >
-                                    <span className="tabular-nums font-semibold text-[var(--dark-main)]">
-                                      {p.packageNo} (Rack: {p.rack})
-                                    </span>
-                                    <span className="text-slate-500">{p.trackingNo}</span>
-                                    <span className="text-slate-700">
-                                      {p.weightKg} kg / Vol: {p.volWeightKg} kg
-                                    </span>
-                                    <Link
-                                      href={`/admin/packages/${p.id}`}
-                                      className="font-semibold text-[var(--brand-accent)] hover:underline"
-                                    >
-                                      View Package
-                                    </Link>
-                                  </div>
-                                ))}
+                            <td colSpan={9} className="px-6 py-4">
+                              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                                <table className="w-full text-left text-[11px]">
+                                  <thead className="border-b border-slate-100 bg-slate-50 text-slate-500">
+                                    <tr>
+                                      <th className="px-3 py-2">#</th>
+                                      <th className="px-3 py-2">Package No.</th>
+                                      <th className="px-3 py-2">Rack</th>
+                                      <th className="px-3 py-2">Tracking No.</th>
+                                      <th className="px-3 py-2">Received At</th>
+                                      <th className="px-3 py-2">Weight</th>
+                                      <th className="px-3 py-2">Vol. Weight</th>
+                                      <th className="px-3 py-2 text-right">Action</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100">
+                                    {ADMIN_PACKAGES.slice(0, sh.packagesCount).map((p, idx) => (
+                                      <Fragment key={p.id}>
+                                        <tr>
+                                          <td className="px-3 py-2 text-slate-500">{idx + 1}</td>
+                                          <td className="px-3 py-2 font-semibold text-[var(--dark-main)]">
+                                            {p.packageNo}
+                                          </td>
+                                          <td className="px-3 py-2 text-slate-600">{p.rack}</td>
+                                          <td className="px-3 py-2 text-slate-600">{p.trackingNo}</td>
+                                          <td className="px-3 py-2 text-slate-500">{p.receivedAt}</td>
+                                          <td className="px-3 py-2 text-slate-700">{p.weightKg} KG</td>
+                                          <td className="px-3 py-2 text-slate-700">{p.volWeightKg} KG</td>
+                                          <td className="px-3 py-2 text-right">
+                                            <Link
+                                              href={`/admin/packages/${p.id}`}
+                                              className="inline-flex items-center gap-1 font-semibold text-[var(--brand-accent)] hover:underline"
+                                            >
+                                              <Eye className="h-3.5 w-3.5" />
+                                              View Package
+                                            </Link>
+                                          </td>
+                                        </tr>
+                                        <tr className="bg-slate-50/60">
+                                          <td colSpan={8} className="px-4 py-2 text-[11px] text-slate-500">
+                                            Remarks: Ready for export manifest
+                                          </td>
+                                        </tr>
+                                      </Fragment>
+                                    ))}
+                                  </tbody>
+                                </table>
                               </div>
                             </td>
                           </tr>
@@ -621,37 +621,39 @@ export default function AdminShipmentsPage() {
         /* Shipment Export */
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-slate-500" />
-              <input
-                type="date"
-                value={exportDateFilter}
-                onChange={(e) => setExportDateFilter(e.target.value)}
-                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
-              />
-              {exportDateFilter && (
-                <button
-                  type="button"
-                  onClick={() => setExportDateFilter("")}
-                  className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
-                >
-                  <XCircle className="h-5 w-5" />
-                </button>
-              )}
+              <label className="relative inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:border-slate-300 cursor-pointer">
+                <span>{exportDateFilter || "Select Date"}</span>
+                <input
+                  type="date"
+                  value={exportDateFilter}
+                  onChange={(e) => setExportDateFilter(e.target.value)}
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setExportDateFilter("")}
+                title="Clear filter"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[var(--dark-main)] cursor-pointer"
+              >
+                <XCircle className="h-4 w-4" />
+              </button>
             </div>
             <button
               type="button"
               onClick={() => setCreateExportOpen(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 text-xs font-semibold text-white cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-3.5 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               Create Export
             </button>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full text-left">
-              <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500">
+              <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500 whitespace-nowrap">
                 <tr>
                   <th className="px-4 py-3">Serial #</th>
                   <th className="px-4 py-3">Date</th>
@@ -659,7 +661,7 @@ export default function AdminShipmentsPage() {
                   <th className="px-4 py-3">Count</th>
                   <th className="px-4 py-3">Created By</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3 text-right" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -671,19 +673,38 @@ export default function AdminShipmentsPage() {
                     <td className="px-4 py-3.5 text-slate-700">{ex.count}</td>
                     <td className="px-4 py-3.5 text-slate-600">{ex.createdBy}</td>
                     <td className="px-4 py-3.5">
-                      <span className="inline-block rounded-full border border-slate-300 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-slate-700">
+                      <span
+                        className={`inline-block rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          ex.status === "SHIPMENTS DEPARTED"
+                            ? "border-emerald-400 bg-white text-emerald-700"
+                            : "border-sky-400 bg-white text-sky-700"
+                        }`}
+                      >
                         {ex.status}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
-                      <button
-                        type="button"
-                        title="View Export Boxes"
-                        onClick={() => setViewExport(ex)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white cursor-pointer"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Link
+                          href={`/admin/shipments/export/${ex.id}`}
+                          title="View Export"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                        </Link>
+                        {ex.status === "EXPORT GENERATED" && (
+                          <button
+                            type="button"
+                            title="Update MAWB"
+                            onClick={() =>
+                              setEditingMawb({ id: ex.id, serial: ex.serial, mawb: ex.mawb })
+                            }
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)] hover:text-[var(--dark-main)] cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -831,7 +852,7 @@ export default function AdminShipmentsPage() {
             className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[var(--dark-main)]">Create Export Batch</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Create Export</h2>
               <button
                 type="button"
                 onClick={() => setCreateExportOpen(false)}
@@ -840,15 +861,32 @@ export default function AdminShipmentsPage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="text-xs">
-              <label className="mb-1 block font-medium text-slate-600">MAWB Number *</label>
-              <input
-                type="text"
-                required
-                value={newMawb}
-                onChange={(e) => setNewMawb(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-              />
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="mb-1 block font-medium text-slate-600">No of Boxes *</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  required
+                  value={newBoxCount}
+                  onChange={(e) => setNewBoxCount(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                />
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Note: Later you can edit no of boxes
+                </p>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-600">MAWB Number *</label>
+                <input
+                  type="text"
+                  required
+                  value={newMawb}
+                  onChange={(e) => setNewMawb(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2">
               <button
@@ -862,7 +900,75 @@ export default function AdminShipmentsPage() {
                 type="submit"
                 className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
               >
-                Generate Export
+                Save
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal: Update MAWB */}
+      {editingMawb && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const nextMawb = editingMawb.mawb.trim();
+              if (!nextMawb) return;
+              if (hasAuthToken()) {
+                try {
+                  await apiFetch(`/admin/exports/${editingMawb.id}`, {
+                    method: "PUT",
+                    body: JSON.stringify({ mawb: nextMawb }),
+                  });
+                } catch {
+                  // ignore
+                }
+              }
+              setExportsList((prev) =>
+                prev.map((item) =>
+                  item.id === editingMawb.id ? { ...item, mawb: nextMawb } : item
+                )
+              );
+              setEditingMawb(null);
+            }}
+            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-base font-bold text-[var(--dark-main)]">
+                Update MAWB ({editingMawb.serial})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditingMawb(null)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="text-xs">
+              <label className="mb-1 block font-medium text-slate-600">MAWB *</label>
+              <input
+                type="text"
+                required
+                value={editingMawb.mawb}
+                onChange={(e) => setEditingMawb({ ...editingMawb, mawb: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingMawb(null)}
+                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+              >
+                Save
               </button>
             </div>
           </form>

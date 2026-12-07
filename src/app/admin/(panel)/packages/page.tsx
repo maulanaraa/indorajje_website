@@ -52,13 +52,13 @@ interface PieceInput {
 }
 
 const STATUS_PILL: Record<ExtendedPackageStatus, string> = {
-  "READY TO SEND": "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]",
-  "SHIP REQUESTED": "border-sky-200 bg-sky-50 text-sky-700",
-  SHIPPED: "border-slate-200 bg-slate-100 text-slate-700",
-  "ACTION REQUIRED": "border-red-200 bg-red-50 text-red-700",
-  "IN REVIEW": "border-amber-200 bg-amber-50 text-amber-700",
-  DRAFT: "border-amber-200 bg-amber-50 text-amber-700",
-  DISCARDED: "border-slate-200 bg-slate-100 text-slate-500",
+  "READY TO SEND": "border-emerald-400 bg-white text-emerald-700",
+  "SHIP REQUESTED": "border-emerald-400 bg-white text-emerald-700",
+  SHIPPED: "border-emerald-400 bg-white text-emerald-700",
+  "ACTION REQUIRED": "border-red-400 bg-white text-red-700",
+  "IN REVIEW": "border-slate-400 bg-white text-slate-700",
+  DRAFT: "border-amber-400 bg-white text-amber-700",
+  DISCARDED: "border-slate-300 bg-white text-slate-500",
 };
 
 const INITIAL_PRE_ARRIVALS: PreArrivalRow[] = [
@@ -95,12 +95,16 @@ const INITIAL_VENDORS = ["Shopee", "Tokopedia", "Lazada", "Blibli", "JNE", "J&T 
 export default function AdminPackagesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
   const tab: "packages" | "pre_arrivals" =
-    searchParams.get("tab") === "pre_arrivals" ? "pre_arrivals" : "packages";
+    tabParam === "pre_arrivals" || tabParam === "pre-arrival" ? "pre_arrivals" : "packages";
   const setTab = (next: "packages" | "pre_arrivals") =>
     router.replace(next === "packages" ? "/admin/packages" : "/admin/packages?tab=pre_arrivals");
 
   const [packages, setPackages] = useState<ExtendedPackageRow[]>(ADMIN_PACKAGES);
+  const [customersList, setCustomersList] = useState(
+    ADMIN_CUSTOMERS.map((c) => ({ id: c.id, name: c.name, suiteNo: c.suiteNo }))
+  );
   const [preArrivals, setPreArrivals] = useState<PreArrivalRow[]>(INITIAL_PRE_ARRIVALS);
 
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -128,10 +132,57 @@ export default function AdminPackagesPage() {
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: ExtendedPackageRow[] }>("/admin/packages")
+    apiFetch<{
+      packages?: Array<{
+        id: string;
+        packageNo: string;
+        rack: string;
+        trackingNo: string;
+        courierLocal: string;
+        customerName: string;
+        suiteNo: string;
+        receivedAt: string;
+        weightKg: number;
+        volWeightKg: number;
+        invoiceVerifyStatus: string;
+        status: string;
+      }>;
+    }>("/admin/packages")
       .then((res) => {
-        if (Array.isArray(res.items)) {
-          setPackages(res.items);
+        if (Array.isArray(res.packages) && res.packages.length > 0) {
+          setPackages(
+            res.packages.map((p) => ({
+              id: p.id,
+              packageNo: p.packageNo,
+              rack: p.rack,
+              trackingNo: p.trackingNo,
+              courierLocal: p.courierLocal,
+              customerName: p.customerName,
+              suiteNo: p.suiteNo,
+              receivedAt: new Date(p.receivedAt).toLocaleString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+              weightKg: p.weightKg,
+              volWeightKg: p.volWeightKg,
+              invoiceReceived: p.invoiceVerifyStatus === "APPROVED",
+              status: p.status.replace(/_/g, " ") as ExtendedPackageStatus,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+
+    apiFetch<{
+      customers?: Array<{ id: string; name: string; suiteNo: string }>;
+    }>("/admin/customers?limit=100")
+      .then((res) => {
+        if (Array.isArray(res.customers) && res.customers.length > 0) {
+          setCustomersList(res.customers);
+          setCustomerId(res.customers[0].id);
         }
       })
       .catch(() => {});
@@ -205,29 +256,56 @@ export default function AdminPackagesPage() {
 
   async function handleRegister(e: FormEvent) {
     e.preventDefault();
-    const cust = ADMIN_CUSTOMERS.find((c) => c.id === customerId) ?? ADMIN_CUSTOMERS[0];
+    const cust = customersList.find((c) => c.id === customerId) ?? customersList[0];
+    const tracking = refTracking.trim() || "LOCAL-NEW";
+    const weight = Number(totalActualWeight.toFixed(2)) || 1;
+    const firstPiece = pieces[0];
     if (hasAuthToken()) {
       try {
-        const res = await apiFetch<{ item: ExtendedPackageRow }>("/admin/packages", {
-          method: "POST",
-          body: JSON.stringify({
-            customerId,
-            rack,
-            trackingNo: refTracking.trim() || "LOCAL-NEW",
-            courierLocal: vendor.toUpperCase(),
-            weightKg: Number(totalActualWeight.toFixed(2)) || 1,
-            volWeightKg: totalVolWeight,
-            invoiceReceived,
-            remarks: remarks.trim(),
+        const res = await apiFetch<{ id?: string; packageNo?: string; status?: string }>(
+          "/admin/packages",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              suiteNo: cust.suiteNo,
+              rackCode: rack,
+              localTrackingNo: tracking,
+              courierLocal: vendor.toUpperCase(),
+              description: remarks.trim() || `${vendor} Inbound Package`,
+              actualWeightKg: weight,
+              lengthCm: Number(firstPiece?.lengthCm) || 0,
+              widthCm: Number(firstPiece?.widthCm) || 0,
+              heightCm: Number(firstPiece?.heightCm) || 0,
+            }),
+          }
+        );
+        const nextSeq = packages.length + 1;
+        const created: ExtendedPackageRow = {
+          id: res.id || `pkg-${nextSeq}`,
+          packageNo: res.packageNo || `PKG-${nextSeq}`,
+          rack,
+          trackingNo: tracking,
+          courierLocal: vendor.toUpperCase(),
+          customerName: cust.name,
+          suiteNo: cust.suiteNo,
+          receivedAt: new Date().toLocaleString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
           }),
-        });
-        if (res.item) {
-          setPackages((prev) => [res.item, ...prev]);
-        }
+          weightKg: weight,
+          volWeightKg: totalVolWeight,
+          invoiceReceived,
+          status: (res.status?.replace(/_/g, " ") || "ACTION REQUIRED") as ExtendedPackageStatus,
+          remarks: remarks.trim() || undefined,
+        };
+        setPackages((prev) => [created, ...prev]);
         setRefTracking("");
         setRemarks("");
         setModalOpen(false);
-        showToast(`Package ${res.item?.packageNo || ""} registered to rack ${rack}.`);
+        showToast(`Package ${created.packageNo} registered to rack ${rack}.`);
         return;
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to register package.");
@@ -290,58 +368,32 @@ export default function AdminPackagesPage() {
         </div>
       )}
 
-      {/* Sub-view Switcher */}
-      <div className="flex items-center gap-2 text-xs font-semibold">
-        <button
-          type="button"
-          onClick={() => setTab("packages")}
-          className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
-            tab === "packages"
-              ? "bg-[var(--brand-accent)] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
-          }`}
-        >
-          Packages / All
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("pre_arrivals")}
-          className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
-            tab === "pre_arrivals"
-              ? "bg-[var(--brand-accent)] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
-          }`}
-        >
-          Pre Arrivals / All
-        </button>
-      </div>
-
       {tab === "packages" ? (
         <>
-          {/* Top 4 Cards */}
+          {/* Top 4 Cards (matching Shopme) */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[var(--dark-main)] p-5 text-white shadow-sm transition-colors hover:bg-[var(--brand-accent)] cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--dark-main)] p-5 text-white shadow-sm transition-colors hover:bg-slate-800 cursor-pointer"
             >
-              <Plus className="h-6 w-6" />
+              <Plus className="h-5 w-5" />
               <span className="text-sm font-bold">Register Package</span>
             </button>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-slate-500">Draft</p>
               <div className="mt-3 flex items-end justify-between">
                 <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {packages.filter((p) => p.status === "DRAFT").length}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-pink-50 text-pink-600">
                   <Info className="h-4 w-4" />
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-medium text-slate-500">Action Required</p>
               <div className="mt-3 flex items-end justify-between">
                 <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
@@ -356,14 +408,14 @@ export default function AdminPackagesPage() {
             <button
               type="button"
               onClick={() => setTab("pre_arrivals")}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-[var(--brand-accent)] transition-colors cursor-pointer"
+              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-slate-300 transition-colors cursor-pointer"
             >
               <p className="text-xs font-medium text-slate-500">Pre Arrivals</p>
               <div className="mt-3 flex w-full items-end justify-between">
                 <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
                   {preArrivals.filter((p) => p.status === "PENDING").length}
                 </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
                   <Truck className="h-4 w-4" />
                 </span>
               </div>
@@ -371,47 +423,46 @@ export default function AdminPackagesPage() {
           </div>
 
           {/* Filter Bar */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Filter className="h-4 w-4 text-slate-500" />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
+              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
             >
               <option value="ALL">Status: All</option>
+              <option value="DISCARDED">Status: Discarded</option>
               <option value="DRAFT">Status: Draft</option>
               <option value="ACTION REQUIRED">Status: Action Required</option>
               <option value="IN REVIEW">Status: In Review</option>
               <option value="READY TO SEND">Status: Ready to Send</option>
-              <option value="SHIP REQUESTED">Status: Ship Requested</option>
+              <option value="SHIP REQUESTED">Status: Request Ship</option>
               <option value="SHIPPED">Status: Shipped</option>
-              <option value="DISCARDED">Status: Discarded</option>
             </select>
-            {statusFilter !== "ALL" && (
-              <button
-                type="button"
-                onClick={() => setStatusFilter("ALL")}
-                className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
-                aria-label="Clear filters"
-              >
-                <XCircle className="h-5 w-5" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setStatusFilter("ALL")}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[var(--dark-main)] cursor-pointer"
+              title="Clear filter"
+              aria-label="Clear filter"
+            >
+              <XCircle className="h-4 w-4" />
+            </button>
           </div>
 
           {/* Table */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left">
-                <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500">
+                <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500 whitespace-nowrap">
                   <tr>
-                    <th className="px-4 py-3">#</th>
+                    <th className="w-10 px-4 py-3" />
                     <th className="px-4 py-3">Package No.</th>
                     <th className="px-4 py-3">Tracking No.</th>
                     <th className="px-4 py-3">Customer</th>
                     <th className="px-4 py-3">Received At</th>
                     <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3 text-right" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -450,7 +501,7 @@ export default function AdminPackagesPage() {
                       <td className="px-4 py-3.5 text-slate-500">{pkg.receivedAt}</td>
                       <td className="px-4 py-3.5">
                         <span
-                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${STATUS_PILL[pkg.status]}`}
+                          className={`inline-block rounded border px-2 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap ${STATUS_PILL[pkg.status]}`}
                         >
                           {pkg.status}
                         </span>
@@ -472,16 +523,18 @@ export default function AdminPackagesPage() {
                           >
                             <Printer className="h-3.5 w-3.5" />
                           </button>
-                          <button
-                            type="button"
-                            title="More Options"
-                            onClick={() =>
-                              setMenuOpenId((prev) => (prev === pkg.id ? null : pkg.id))
-                            }
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)] cursor-pointer"
-                          >
-                            <MoreVertical className="h-3.5 w-3.5" />
-                          </button>
+                          {pkg.status !== "SHIP REQUESTED" && pkg.status !== "SHIPPED" && (
+                            <button
+                              type="button"
+                              title="More Options"
+                              onClick={() =>
+                                setMenuOpenId((prev) => (prev === pkg.id ? null : pkg.id))
+                              }
+                              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-slate-300 cursor-pointer"
+                            >
+                              <MoreVertical className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
 
                         {menuOpenId === pkg.id && (
@@ -555,55 +608,52 @@ export default function AdminPackagesPage() {
       ) : (
         /* Pre Arrivals Tab */
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Filter className="h-4 w-4 text-slate-500" />
             <select
               value={paStatusFilter}
               onChange={(e) => setPaStatusFilter(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
+              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
             >
               <option value="ALL">Status: All</option>
               <option value="PENDING">Status: Pending</option>
               <option value="RECEIVED">Status: Received</option>
             </select>
-            {paStatusFilter !== "ALL" && (
-              <button
-                type="button"
-                onClick={() => setPaStatusFilter("ALL")}
-                className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
-                aria-label="Clear filter"
-              >
-                <XCircle className="h-5 w-5" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setPaStatusFilter("ALL")}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[var(--dark-main)] cursor-pointer"
+              title="Clear filter"
+              aria-label="Clear filter"
+            >
+              <XCircle className="h-4 w-4" />
+            </button>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left">
-                <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500">
+                <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500 whitespace-nowrap">
                   <tr>
                     <th className="px-4 py-3">OTP / Tracking No</th>
                     <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">Vendor</th>
                     <th className="px-4 py-3">ETA</th>
                     <th className="px-4 py-3">Created At</th>
                     <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3 text-right" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {filteredPreArrivals.map((pa) => (
                     <tr key={pa.id} className="hover:bg-[#f9f9ff]">
                       <td className="px-4 py-3.5">
-                        <p className="text-[11px] text-slate-400">{pa.otp}</p>
-                        <p className="font-semibold text-[var(--dark-main)]">{pa.trackingNo}</p>
+                        <p className="font-semibold text-[var(--dark-main)]">{pa.otp}</p>
+                        <p className="text-[11px] text-slate-500">{pa.trackingNo}</p>
                       </td>
                       <td className="px-4 py-3.5">
                         <p className="font-medium text-[var(--dark-main)]">{pa.customer}</p>
                         <p className="text-[11px] text-slate-400">{pa.suiteNo}</p>
                       </td>
-                      <td className="px-4 py-3.5 text-slate-600">{pa.vendor}</td>
                       <td className="px-4 py-3.5 text-slate-600">{pa.eta}</td>
                       <td className="px-4 py-3.5">
                         <p className="text-slate-700">{pa.createdAt}</p>
@@ -611,24 +661,36 @@ export default function AdminPackagesPage() {
                       </td>
                       <td className="px-4 py-3.5">
                         <span
-                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                          className={`inline-block rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${
                             pa.status === "RECEIVED"
-                              ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
-                              : "border-amber-200 bg-amber-50 text-amber-700"
+                              ? "border-emerald-400 bg-white text-emerald-700"
+                              : "border-yellow-300 bg-[#fef08a] text-yellow-900"
                           }`}
                         >
                           {pa.status}
                         </span>
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <button
-                          type="button"
-                          title="View & Receive"
-                          onClick={() => setReceiveTarget(pa)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white cursor-pointer"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            title="View & Receive"
+                            onClick={() => setReceiveTarget(pa)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white cursor-pointer"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </button>
+                          {pa.status === "PENDING" && (
+                            <button
+                              type="button"
+                              title="More Options"
+                              onClick={() => setReceiveTarget(pa)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-slate-300 cursor-pointer"
+                            >
+                              <MoreVertical className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -666,7 +728,7 @@ export default function AdminPackagesPage() {
                     onChange={(e) => setCustomerId(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   >
-                    {ADMIN_CUSTOMERS.map((c) => (
+                    {customersList.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name} ({c.suiteNo})
                       </option>

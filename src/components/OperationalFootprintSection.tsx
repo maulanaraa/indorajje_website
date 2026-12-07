@@ -133,7 +133,7 @@ export default function OperationalFootprintSection() {
                   >
                     <Icon className="h-5 w-5 text-[#f9f9ff]/60 mb-3" />
                     <div>
-                      <p className="text-3xl font-bold tracking-tight tabular-nums text-[var(--brand-accent)]">
+                      <p className="text-3xl font-bold tracking-tight tabular-nums text-[#f9f9ff]">
                         <CountUpStat target={target} suffix={suffix} started={hasStarted} />
                       </p>
                       <h3 className="mt-1 text-sm font-semibold text-[#f9f9ff]">
@@ -156,6 +156,7 @@ export default function OperationalFootprintSection() {
               <img
                 src={ASSETS.worldMap}
                 alt="IndoRaajje Global Footprint Map"
+                style={{ filter: "grayscale(100%) brightness(0.95)" }}
                 className="w-full h-full object-contain"
               />
 

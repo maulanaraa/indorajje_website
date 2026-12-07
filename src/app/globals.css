@@ -7,13 +7,13 @@
   --deep-blue: #0f172a;
   --white: #f9f9ff;
   --white-bg: #f0f0f0;
-  --main-green: #2cac66;
-  /* Brand accent (original green: #2cac66, hover: #259658, dark: #1c7c48, glow: #00ff51, rgb: 44, 172, 102) */
-  --brand-accent: #2cac66;
-  --brand-accent-hover: #259658;
-  --brand-accent-dark: #1c7c48;
-  --brand-accent-glow: #00ff51;
-  --brand-accent-rgb: 44, 172, 102;
+  --main-green: #d02126;
+  /* Brand accent (crimson red: #d02126, hover: #b51b20, dark: #8f1418, glow: #ff4d52, rgb: 208, 33, 38) */
+  --brand-accent: #d02126;
+  --brand-accent-hover: #b51b20;
+  --brand-accent-dark: #8f1418;
+  --brand-accent-glow: #ff4d52;
+  --brand-accent-rgb: 208, 33, 38;
   --map: #1e293b;
   --glass-bg: rgba(255, 255, 255, 0.06);
   --glass-border: rgba(255, 255, 255, 0.24);
@@ -196,14 +196,14 @@ body {
   }
 }
 
-/* Char-by-char neon green flash keyframes */
+/* Char-by-char brand accent flash keyframes */
 @keyframes color-transition-white {
   0% {
     color: #f9f9ff;
   }
   25%,
   45% {
-    color: #00ff51;
+    color: var(--brand-accent-glow);
   }
   100% {
     color: #f9f9ff;
@@ -216,7 +216,7 @@ body {
   }
   25%,
   45% {
-    color: #2cac66;
+    color: var(--brand-accent);
   }
   100% {
     color: var(--dark-main);
@@ -402,6 +402,27 @@ body {
 
 .animate-divider-glow {
   animation: divider-glow 4.5s ease-in-out infinite;
+}
+
+/* Portal (Customer & Admin) action buttons use Deep Slate instead of Brand Red
+   so primary Save/Submit/Create actions are distinct from Delete/Danger actions,
+   while active nav, badges, focus rings, and brand highlights remain Brand Red. */
+.portal-theme :is(button, main a, [role="dialog"] a).bg-\[var\(--brand-accent\)\] {
+  background-color: var(--deep-blue);
+}
+
+.portal-theme :is(button, main a, [role="dialog"] a).bg-\[var\(--brand-accent\)\]:hover {
+  background-color: #1e293b;
+}
+
+/* Admin panel keeps its red sidebar & slate action buttons while restoring
+   all other admin icons, links, borders, and highlights to original #2cac66. */
+.admin-portal {
+  --brand-accent: #2cac66;
+  --brand-accent-hover: #259658;
+  --brand-accent-dark: #1c7c48;
+  --brand-accent-glow: #00ff51;
+  --brand-accent-rgb: 44, 172, 102;
 }
 
 /* Global accessible focus ring for keyboard navigation */

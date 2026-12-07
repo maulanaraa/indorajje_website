@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, useSyncExternalStore } from "react";
 import {
   apiFetch,
   clearStoredAuth,
@@ -70,7 +70,7 @@ const ADMIN_NAV: NavGroup[] = [
     icon: ShoppingCart,
     subItems: [
       { label: "Shopping Requests", href: "/admin/shopping" },
-      { label: "Pickup Requests", href: "/admin/shopping?tab=pickup" },
+      { label: "Pickup Requests", href: "/admin/shopping/pickup" },
     ],
   },
   {
@@ -115,6 +115,90 @@ interface AdminNotification {
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [exportTabOverride, setExportTabOverride] = useState<boolean | null>(null);
+  const [preArrivalsOverride, setPreArrivalsOverride] = useState<boolean | null>(null);
+  const urlSearch = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("popstate", cb);
+      return () => window.removeEventListener("popstate", cb);
+    },
+    () => (typeof window !== "undefined" ? window.location.search : ""),
+    () => ""
+  );
+  const isExportTab =
+    pathname === "/admin/shipments" && exportTabOverride !== null
+      ? exportTabOverride
+      : urlSearch.includes("tab=export");
+  const isPreArrivalsTab =
+    pathname === "/admin/packages" && preArrivalsOverride !== null
+      ? preArrivalsOverride
+      : urlSearch.includes("tab=pre_arrivals") || urlSearch.includes("tab=pre-arrival");
+
+  const isExportRoute = pathname.startsWith("/admin/shipments/export") || isExportTab;
+  const isPreArrivalsRoute = pathname.startsWith("/admin/packages") && isPreArrivalsTab;
+  const isDetailPage =
+    pathname.startsWith("/admin/shipments/export/") ||
+    pathname.startsWith("/admin/shopping/pickup/") ||
+    (pathname !== "/admin/shopping/pickup" &&
+      /^\/admin\/(shipments|packages|shopping)\/[^/]+$/.test(pathname));
+
+  const breadcrumbTrail: Array<{ label: string; href?: string }> = (() => {
+    if (pathname === "/admin/shopping/pickup") {
+      return [{ label: "Pickup Request", href: "/admin/shopping/pickup" }, { label: "All" }];
+    }
+    if (pathname.startsWith("/admin/shopping/pickup/")) {
+      return [
+        { label: "Pickup Requests", href: "/admin/shopping/pickup" },
+        { label: pathname.split("/").pop() || "View" },
+      ];
+    }
+    if (pathname === "/admin/shopping") {
+      return [{ label: "Shopping Request", href: "/admin/shopping" }, { label: "All" }];
+    }
+    if (pathname.startsWith("/admin/shopping/")) {
+      return [
+        { label: "Shopping Requests", href: "/admin/shopping" },
+        { label: pathname.split("/").pop() || "View" },
+      ];
+    }
+    if (pathname.startsWith("/admin/shipments/export/")) {
+      return [
+        { label: "Shipment", href: "/admin/shipments" },
+        { label: "Export", href: "/admin/shipments?tab=export" },
+        { label: "View" },
+      ];
+    }
+    if (isExportRoute) {
+      return [{ label: "Shipment", href: "/admin/shipments" }, { label: "Export" }];
+    }
+    if (pathname === "/admin/shipments") {
+      return [{ label: "Shipments", href: "/admin/shipments" }, { label: "All" }];
+    }
+    if (pathname.startsWith("/admin/shipments/")) {
+      return [
+        { label: "Shipments", href: "/admin/shipments" },
+        { label: pathname.split("/").pop() || "View" },
+      ];
+    }
+    if (isPreArrivalsRoute) {
+      return [{ label: "Pre Arrivals", href: "/admin/packages?tab=pre_arrivals" }, { label: "All" }];
+    }
+    if (pathname === "/admin/packages") {
+      return [{ label: "Packages", href: "/admin/packages" }, { label: "All" }];
+    }
+    if (pathname.startsWith("/admin/packages/")) {
+      return [
+        { label: "Packages", href: "/admin/packages" },
+        { label: pathname.split("/").pop() || "View" },
+      ];
+    }
+    const fallbackLabel =
+      (
+        ADMIN_NAV.find((g) => (g.href !== "/admin" ? pathname.startsWith(g.href) : pathname === "/admin")) ||
+        ADMIN_NAV[0]
+      ).label;
+    return [{ label: "Admin" }, { label: fallbackLabel }];
+  })();
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [openMenu, setOpenMenu] = useState<"notifications" | "profile" | null>(null);
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
@@ -232,20 +316,18 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f9f9ff] text-[var(--dark-main)] tracking-[-0.02em]">
-      {/* Primary Dark var(--dark-main) Icon + Label Rail */}
-      <aside className="sticky top-0 h-screen overflow-y-auto flex w-[88px] shrink-0 flex-col items-center bg-[var(--dark-main)] py-5 text-[#f9f9ff]">
-        <Link href="/" title="Back to Home" className="mb-6 flex flex-col items-center">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 border border-white/10 transition-colors hover:border-[var(--brand-accent)]/60">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/indoraajje-icon-transparent.png"
-              alt="IndoRaajje"
-              width={24}
-              height={24}
-              className="h-6 w-6 rounded-[4px] object-contain"
-            />
-          </span>
+    <div className="portal-theme admin-portal flex min-h-screen bg-[#f9f9ff] text-[var(--dark-main)] tracking-[-0.02em]">
+      {/* Primary Deep Crimson Icon + Label Rail */}
+      <aside className="sticky top-0 h-screen overflow-y-auto flex w-[88px] shrink-0 flex-col items-center bg-[#8f1418] py-5 text-white">
+        <Link href="/" title="Back to Home" className="mb-6 flex flex-col items-center transition-transform hover:scale-105">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/indoraajje-icon-transparent.png"
+            alt="IndoRaajje"
+            width={32}
+            height={32}
+            className="h-8 w-8 rounded-[6px] object-contain"
+          />
         </Link>
 
         <nav className="flex w-full flex-col gap-1.5 px-2">
@@ -258,13 +340,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-[11px] transition-colors ${
                   isActive
-                    ? "bg-[var(--brand-accent)]/20 font-semibold text-[var(--brand-accent)]"
-                    : "font-normal text-[#f9f9ff]/65 hover:bg-white/10 hover:text-white"
+                    ? "bg-white/30 font-semibold text-white shadow-sm"
+                    : "font-normal text-white/85 hover:bg-white/15 hover:text-white"
                 }`}
               >
                 <Icon
                   className={`h-[19px] w-[19px] ${
-                    isActive ? "text-[var(--brand-accent)]" : "text-[#f9f9ff]/65"
+                    isActive ? "text-white" : "text-white/85"
                   }`}
                   strokeWidth={1.75}
                 />
@@ -280,20 +362,39 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <aside className="sticky top-0 hidden h-screen overflow-y-auto w-56 shrink-0 border-r border-slate-200 bg-white px-4 py-5 md:block">
           <p className="px-2 text-sm font-bold text-[var(--dark-main)]">{activeGroup.label}</p>
           <ul className="mt-4 space-y-1">
-            {activeGroup.subItems.map((sub, idx) => (
-              <li key={sub.label}>
-                <Link
-                  href={sub.href}
-                  className={`block rounded-xl px-3 py-2.5 text-[13px] transition-colors ${
-                    idx === 0
-                      ? "bg-[var(--brand-accent)]/10 font-semibold text-[var(--brand-accent-dark)]"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-[var(--dark-main)]"
-                  }`}
-                >
-                  {sub.label}
-                </Link>
-              </li>
-            ))}
+            {activeGroup.subItems.map((sub, idx) => {
+              const subActive =
+                activeGroup.key === "shipments"
+                  ? sub.href.includes("tab=export")
+                    ? isExportRoute
+                    : !isExportRoute
+                  : activeGroup.key === "packages"
+                  ? sub.href.includes("tab=pre_arrivals")
+                    ? isPreArrivalsRoute
+                    : !isPreArrivalsRoute
+                  : idx === 0;
+              return (
+                <li key={sub.label}>
+                  <Link
+                    href={sub.href}
+                    onClick={() => {
+                      if (activeGroup.key === "shipments") {
+                        setExportTabOverride(sub.href.includes("tab=export"));
+                      } else if (activeGroup.key === "packages") {
+                        setPreArrivalsOverride(sub.href.includes("tab=pre_arrivals"));
+                      }
+                    }}
+                    className={`block rounded-xl px-3 py-2.5 text-[13px] transition-colors ${
+                      subActive
+                        ? "bg-[var(--brand-accent)]/10 font-semibold text-[var(--brand-accent-dark)]"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-[var(--dark-main)]"
+                    }`}
+                  >
+                    {sub.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="mt-10 rounded-xl border border-slate-200 bg-[#f9f9ff] p-3.5 text-xs">
@@ -315,24 +416,44 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-sm font-medium text-slate-500">
-              Admin <span className="mx-1 opacity-40">/</span>{" "}
-              <span className="font-semibold text-[var(--dark-main)]">
-                {activeGroup.label}
-              </span>
-            </span>
+            <nav aria-label="Breadcrumb" className="flex items-center text-sm font-medium text-slate-500">
+              {breadcrumbTrail.map((crumb, i) => (
+                <span key={crumb.label} className="inline-flex items-center">
+                  {i > 0 && <span className="mx-1.5 opacity-40">/</span>}
+                  {crumb.href && i < breadcrumbTrail.length - 1 ? (
+                    <Link href={crumb.href} className="hover:text-[var(--dark-main)]">
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-[var(--dark-main)]">{crumb.label}</span>
+                  )}
+                </span>
+              ))}
+            </nav>
           </div>
 
-          <div className="hidden max-w-md flex-1 sm:block">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                placeholder="Search package, shipment, suite no..."
-                className="w-full rounded-full border border-slate-200 bg-[#f9f9ff] py-2 pl-10 pr-4 text-sm text-[var(--dark-main)] placeholder:text-slate-400 focus:border-[var(--brand-accent)] focus:outline-none"
-              />
+          {!isDetailPage && (
+            <div className="hidden max-w-md flex-1 sm:block">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  placeholder={
+                    isExportRoute
+                      ? "Search"
+                      : pathname.startsWith("/admin/shipments")
+                      ? "Search by shipment no, tracking or suite no"
+                      : isPreArrivalsRoute
+                      ? "Search by otp no, tracking or suite no"
+                      : pathname.startsWith("/admin/packages")
+                      ? "Search by package no, tracking or suite no"
+                      : "Search package, shipment, suite no..."
+                  }
+                  className="w-full rounded-md bg-slate-100 py-2 pl-9 pr-4 text-sm text-[var(--dark-main)] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)]"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="relative z-50 flex items-center gap-3">
             {/* Notifications Dropdown */}

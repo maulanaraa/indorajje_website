@@ -936,7 +936,7 @@ export default function AdminMySuitePage() {
                               onClick={() => toggleTariffActive(tariff.id)}
                               className={`rounded-full px-3 py-0.5 text-[11px] font-bold uppercase cursor-pointer ${
                                 tariff.active
-                                  ? "bg-[var(--brand-accent)]/15 text-[var(--brand-accent-dark)]"
+                                  ? "bg-emerald-50 text-emerald-700"
                                   : "bg-slate-100 text-slate-500"
                               }`}
                             >
@@ -1207,7 +1207,7 @@ export default function AdminMySuitePage() {
                         }
                         className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase cursor-pointer ${
                           u.active
-                            ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                             : "border-slate-200 bg-slate-100 text-slate-500"
                         }`}
                       >

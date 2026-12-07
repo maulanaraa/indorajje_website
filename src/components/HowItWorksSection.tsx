@@ -142,13 +142,13 @@ export default function HowItWorksSection() {
                         clipPath: "polygon(0 18%, 100% 0, 100% 100%, 0 82%)",
                       }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#071a2b] via-[var(--dark-main)] to-[#0b2a1c]" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#0a1220] via-[var(--dark-main)] to-[#3b0b0e]" />
 
                     <div className="relative z-10 flex items-center justify-between pr-3">
-                      <span className="text-xs text-[var(--brand-accent)] font-semibold uppercase tracking-wider">
+                      <span className="text-xs text-[#f9f9ff] font-semibold uppercase tracking-wider">
                         {item.step}
                       </span>
-                      <Icon className="w-5 h-5 text-[var(--brand-accent)]" />
+                      <Icon className="w-5 h-5 text-[#f9f9ff]" />
                     </div>
 
                     <div className="relative z-10 flex flex-col gap-3 pr-3">

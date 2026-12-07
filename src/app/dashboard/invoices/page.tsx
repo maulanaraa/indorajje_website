@@ -152,7 +152,7 @@ export default function CustomerInvoicesPage() {
                   <div className="inline-flex flex-wrap items-center justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         const user = getStoredAuth().user;
                         const d = new Date(inv.createdAt || Date.now());
                         const due = new Date(d.getTime() + 7 * 86400000);
@@ -193,7 +193,7 @@ export default function CustomerInvoicesPage() {
                           ],
                           totalMvrOverride: (inv as CustomerInvoice & { amountMvr?: number }).amountMvr,
                         };
-                        const url = createFreightInvoicePreviewUrl(data);
+                        const url = await createFreightInvoicePreviewUrl(data);
                         setInvoicePreview({
                           url,
                           data,

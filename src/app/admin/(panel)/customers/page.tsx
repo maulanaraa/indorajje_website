@@ -262,7 +262,7 @@ export default function AdminCustomersPage() {
                     <span
                       className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                         c.verified
-                          ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                           : "border-amber-200 bg-amber-50 text-amber-700"
                       }`}
                     >
@@ -273,7 +273,7 @@ export default function AdminCustomersPage() {
                     <span
                       className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                         c.active
-                          ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                           : "border-slate-200 bg-slate-100 text-slate-500"
                       }`}
                     >

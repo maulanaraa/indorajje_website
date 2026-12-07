@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, ReactNode } from "react";
-import { ASSETS } from "@/data/indoraajjeData";
 
 interface SpotlightGridOverlayProps {
   children: ReactNode;
@@ -38,15 +37,17 @@ export default function SpotlightGridOverlay({
       onMouseMove={handleMouseMove}
       className={className}
     >
-      <img
-        src={ASSETS.quickAccessLines}
-        alt=""
+      <div
+        aria-hidden="true"
         style={{
           opacity: spotlight.active ? 1 : 0,
           maskImage: maskValue,
           WebkitMaskImage: maskValue,
+          backgroundImage:
+            "linear-gradient(to right, rgba(var(--brand-accent-rgb), 0.38) 1px, transparent 1px), linear-gradient(to bottom, rgba(var(--brand-accent-rgb), 0.38) 1px, transparent 1px)",
+          backgroundSize: "52px 52px",
         }}
-        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none z-[2] transition-opacity duration-600 ease-out"
+        className="absolute inset-0 w-full h-full pointer-events-none z-[2] transition-opacity duration-600 ease-out"
       />
       {children}
     </section>

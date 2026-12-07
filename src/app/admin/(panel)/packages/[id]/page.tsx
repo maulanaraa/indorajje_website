@@ -11,10 +11,10 @@ import {
 } from "@/lib/api-client";
 import { ADMIN_PACKAGES, ADMIN_RACKS, AdminPackageRow } from "@/data/mock-admin";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   FileText,
+  Pencil,
   Plus,
   Printer,
   RotateCcw,
@@ -185,22 +185,34 @@ export default function AdminPackageDetailPage() {
     setChargeModalOpen(false);
   }
 
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const bulkInputRef = useRef<HTMLInputElement>(null);
+
+  const isLocked = status === "SHIP REQUESTED" || status === "SHIPPED";
+  const needsItemsAlert = status === "IN REVIEW" || status === "ACTION REQUIRED";
+  const statusBadgeClass =
+    status === "READY TO SEND" || status === "SHIP REQUESTED" || status === "SHIPPED"
+      ? "border-emerald-400 bg-white text-emerald-700"
+      : status === "ACTION REQUIRED" || status === "DISCARDED"
+      ? "border-red-400 bg-white text-red-700"
+      : "border-slate-400 bg-white text-slate-700";
+
   return (
     <div className="space-y-5">
-      <Link
-        href="/admin/packages"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[var(--brand-accent)]"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Packages
-      </Link>
+      {needsItemsAlert && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+          Please enter package items below.
+        </div>
+      )}
 
-      {/* Top Header Card */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      {/* Top Header Card (matching Shopme) */}
+      <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-lg font-bold text-[var(--dark-main)]">Package #: {pkg.packageNo}</h1>
-            <span className="rounded-full border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[var(--brand-accent-dark)]">
+            <span
+              className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${statusBadgeClass}`}
+            >
               {status}
             </span>
           </div>
@@ -211,359 +223,473 @@ export default function AdminPackageDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/admin/shipments"
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)]"
-          >
-            View Shipment
-          </Link>
+          {isLocked && (
+            <Link
+              href="/admin/shipments"
+              className="rounded-md border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300"
+            >
+              View Shipment
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" />
             Print Label
           </button>
-          <button
-            type="button"
-            onClick={() => setStatus("DISCARDED")}
-            className="rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 cursor-pointer"
-          >
-            Discard
-          </button>
+          {!isLocked && (
+            <button
+              type="button"
+              onClick={() => setStatus("DISCARDED")}
+              className="rounded-md border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+            >
+              Discard
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Package Details Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[var(--dark-main)]">Package Details</h2>
-          <button
-            type="button"
-            onClick={() => setEditModalOpen(true)}
-            className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
-          >
-            Update Information
-          </button>
-        </div>
+      {/* 2-Column Main Layout (matching Shopme) */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        {/* Left Column (~58%) */}
+        <div className="space-y-5 lg:col-span-7">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[var(--dark-main)]">Package Details</h2>
+              {!isLocked && (
+                <button
+                  type="button"
+                  onClick={() => setEditModalOpen(true)}
+                  className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
+                >
+                  Update Information
+                </button>
+              )}
+            </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <p className="text-[11px] text-slate-400">{pkg.courierLocal} Tracking No.</p>
-            <p className="mt-0.5 tabular-nums text-xs font-semibold text-[var(--dark-main)]">
-              {pkg.trackingNo}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-400">Weight</p>
-            <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">{pkg.weightKg} kg</p>
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-400">Volumetric Weight</p>
-            <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">{pkg.volWeightKg} kg</p>
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-400">Dangerous Good</p>
-            <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-[var(--dark-main)]">
-              <Skull className="h-3.5 w-3.5 text-slate-500" /> {dangerousGood ? "Yes" : "No"}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between rounded-xl border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 px-4 py-3 text-xs">
-          <div>
-            <p className="font-bold text-[var(--brand-accent-dark)]">Rack Slot: {rack}</p>
-            <p className="text-[11px] text-emerald-700">Slot has 14 pkgs</p>
-          </div>
-          <Link
-            href="/admin/my-suite"
-            className="inline-flex items-center gap-1 font-semibold text-[var(--brand-accent-dark)]"
-          >
-            Move Rack <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        {/* Piece Measurements Sub-table */}
-        <div className="mt-5">
-          <p className="text-xs font-semibold text-slate-700">1 Piece Measurements</p>
-          <table className="mt-2 w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
-              <tr>
-                <th className="px-3 py-2">#</th>
-                <th className="px-3 py-2">Weight</th>
-                <th className="px-3 py-2">Volumetric Weight (LxWxH)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-slate-100">
-                <td className="px-3 py-2">1</td>
-                <td className="px-3 py-2 font-semibold">{pkg.weightKg} kg</td>
-                <td className="px-3 py-2">{pkg.volWeightKg} kg (30cm x 22cm x 18cm)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <p className="mt-4 text-[11px] text-slate-400">
-          Remarks: {remarks} · Created By: Admin Indo on {pkg.receivedAt}
-        </p>
-      </div>
-
-      {/* Package Items Section */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-          <h2 className="text-sm font-bold text-[var(--dark-main)]">Package Items</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleDownloadFormat}
-              className="rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[var(--brand-accent)] cursor-pointer"
-            >
-              Download format (.csv)
-            </button>
-            <button
-              type="button"
-              onClick={() => setAddingItem((p) => !p)}
-              className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Item
-            </button>
-          </div>
-        </div>
-
-        {addingItem && (
-          <div className="mb-3 flex flex-wrap items-end gap-2 rounded-xl bg-[#f9f9ff] p-3 text-xs">
-            <input
-              type="text"
-              placeholder="Item Name"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
-            />
-            <input
-              type="number"
-              placeholder="Qty"
-              value={newQty}
-              onChange={(e) => setNewQty(e.target.value)}
-              className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5"
-            />
-            <input
-              type="number"
-              placeholder="Amount ($)"
-              value={newAmt}
-              onChange={(e) => setNewAmt(e.target.value)}
-              className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1.5"
-            />
-            <button
-              type="button"
-              onClick={handleAddItem}
-              className="rounded-full bg-[var(--brand-accent)] px-4 py-1.5 font-semibold text-white cursor-pointer"
-            >
-              Save
-            </button>
-          </div>
-        )}
-
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
-            <tr>
-              <th className="px-3 py-2.5">Name</th>
-              <th className="px-3 py-2.5">Quantity</th>
-              <th className="px-3 py-2.5">Amount</th>
-              <th className="px-3 py-2.5">Total</th>
-              <th className="px-3 py-2.5 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td className="px-3 py-2.5 font-medium text-[var(--dark-main)]">{item.name}</td>
-                <td className="px-3 py-2.5">{item.qty}</td>
-                <td className="px-3 py-2.5 tabular-nums">${item.amount.toFixed(2)}</td>
-                <td className="px-3 py-2.5 tabular-nums font-semibold">
-                  ${(item.qty * item.amount).toFixed(2)}
-                </td>
-                <td className="px-3 py-2.5 text-right">
-                  <button
-                    type="button"
-                    onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
-                    className="rounded-full bg-red-500 p-1.5 text-white cursor-pointer"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Action Logs + Photos/Documents + Package Charges */}
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[var(--dark-main)]">Action Logs</h3>
-            <button
-              type="button"
-              onClick={async () => {
-                if (hasAuthToken()) {
-                  try {
-                    await apiFetch(`/admin/packages/${params.id}/logs`, {
-                      method: "POST",
-                      body: JSON.stringify({
-                        title: "Verified",
-                        message: "Invoice matched with package items",
-                      }),
-                    });
-                  } catch {}
-                }
-                setLogs([
-                  {
-                    id: `l-${Date.now()}`,
-                    title: "Verified",
-                    message: "Invoice matched with package items",
-                    user: "Admin Indo",
-                    at: "Just now",
-                    resolved: true,
-                  },
-                  ...logs,
-                ]);
-              }}
-              className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
-            >
-              Add
-            </button>
-          </div>
-          <div className="mt-3 space-y-2.5 text-xs">
-            {logs.map((log) => (
-              <div key={log.id} className="rounded-xl border border-slate-100 bg-[#f9f9ff] p-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--dark-main)]">{log.title}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLogs((prev) =>
-                        prev.map((l) => (l.id === log.id ? { ...l, resolved: !l.resolved } : l))
-                      )
-                    }
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--brand-accent)] cursor-pointer"
-                  >
-                    {log.resolved ? (
-                      <>
-                        <RotateCcw className="h-3 w-3" /> Revert
-                      </>
-                    ) : (
-                      <>
-                        <Check className="h-3 w-3" /> Resolve
-                      </>
-                    )}
-                  </button>
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="space-y-2.5 text-xs">
+                  <div>
+                    <p className="text-[11px] text-slate-400">{pkg.courierLocal} Tracking No.</p>
+                    <p className="mt-0.5 tabular-nums font-semibold text-[var(--dark-main)]">
+                      {pkg.trackingNo}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-400">Weight</p>
+                    <p className="mt-0.5 font-semibold text-[var(--dark-main)]">{pkg.weightKg}Kg</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-400">Volumetric Weight</p>
+                    <p className="mt-0.5 font-semibold text-[var(--dark-main)]">
+                      {pkg.volWeightKg} Kg
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-400">Dangerous Good</p>
+                    <p className="mt-0.5 inline-flex items-center gap-1 font-semibold text-[var(--dark-main)]">
+                      <Skull className="h-3.5 w-3.5 text-slate-500" />
+                      {dangerousGood ? "Yes" : "No"}
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-0.5 text-slate-600">{log.message}</p>
-                <p className="mt-1 text-[10px] text-slate-400">
-                  {log.user} · {log.at}
+
+                <Link
+                  href="/admin/my-suite"
+                  className={`flex min-w-[135px] flex-col justify-between rounded-md border px-3.5 py-3 text-xs transition-colors ${
+                    needsItemsAlert
+                      ? "border-red-300 bg-red-50/40 hover:border-red-400"
+                      : "border-pink-300 bg-pink-50/30 hover:border-pink-400"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[var(--dark-main)]">{rack}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500">Slot has 14 pkgs</p>
+                </Link>
+              </div>
+
+              {/* 1 Piece Measurements */}
+              <div className="mt-5">
+                <p className="text-xs font-semibold text-[var(--dark-main)]">1 Piece Measurements</p>
+                <table className="mt-2 w-full border border-slate-200 text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
+                    <tr>
+                      <th className="px-3 py-2">#</th>
+                      <th className="px-3 py-2">Weight</th>
+                      <th className="px-3 py-2">Volumetric Weight (LxWxH)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="px-3 py-2">1</td>
+                      <td className="px-3 py-2 font-semibold">{pkg.weightKg} kg</td>
+                      <td className="px-3 py-2">{pkg.volWeightKg} kg (30cm x 22cm x 18cm)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-4 space-y-1 text-[11px] text-slate-500">
+                <p>Remarks: {remarks}</p>
+                <p className="text-slate-400">
+                  Created By Admin Indo on {pkg.receivedAt}
                 </p>
               </div>
-            ))}
+            </div>
+          </div>
+
+          {/* Package Items */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[var(--dark-main)]">Package Items</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadFormat}
+                  className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 cursor-pointer"
+                >
+                  Download format
+                </button>
+                <input
+                  ref={bulkInputRef}
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    const txt = await file.text();
+                    const lines = txt.split(/\r?\n/).slice(1).filter(Boolean);
+                    const imported: PkgItem[] = [];
+                    for (const line of lines) {
+                      const [nm, qStr, aStr] = line.split(",");
+                      if (nm?.trim()) {
+                        imported.push({
+                          id: `i-${Date.now()}-${imported.length}`,
+                          name: nm.trim(),
+                          qty: Number(qStr) || 1,
+                          amount: Number(aStr) || 0,
+                        });
+                      }
+                    }
+                    if (imported.length > 0) {
+                      setItems((prev) => [...prev, ...imported]);
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => bulkInputRef.current?.click()}
+                  className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 cursor-pointer"
+                >
+                  Bulk Upload
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingItemId(null);
+                    setNewName("");
+                    setNewQty("1");
+                    setNewAmt("10");
+                    setAddingItem((p) => !p);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Item
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              {addingItem && (
+                <div className="mb-3 flex flex-wrap items-end gap-2 rounded-lg bg-[#f9f9ff] p-3 text-xs">
+                  <input
+                    type="text"
+                    placeholder="Item Name"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Qty"
+                    value={newQty}
+                    onChange={(e) => setNewQty(e.target.value)}
+                    className="w-16 rounded-md border border-slate-200 bg-white px-2 py-1.5"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Amount ($)"
+                    value={newAmt}
+                    onChange={(e) => setNewAmt(e.target.value)}
+                    className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (editingItemId) {
+                        setItems((prev) =>
+                          prev.map((it) =>
+                            it.id === editingItemId
+                              ? {
+                                  ...it,
+                                  name: newName.trim() || it.name,
+                                  qty: Number(newQty) || 1,
+                                  amount: Number(newAmt) || 0,
+                                }
+                              : it
+                          )
+                        );
+                        setEditingItemId(null);
+                        setAddingItem(false);
+                      } else {
+                        handleAddItem();
+                      }
+                    }}
+                    className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 font-semibold text-white cursor-pointer"
+                  >
+                    Save
+                  </button>
+                </div>
+              )}
+
+              {items.length === 0 ? (
+                <p className="py-6 text-center text-xs text-slate-400">No item found</p>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
+                    <tr>
+                      <th className="px-3 py-2.5">Name.</th>
+                      <th className="px-3 py-2.5">Quantity</th>
+                      <th className="px-3 py-2.5">Amount</th>
+                      <th className="px-3 py-2.5">Total</th>
+                      <th className="px-3 py-2.5 text-right" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {items.map((item) => (
+                      <tr key={item.id}>
+                        <td className="px-3 py-2.5">
+                          <p className="font-medium text-[var(--dark-main)]">{item.name}</p>
+                          <p className="text-[10px] text-slate-400">NA, NA</p>
+                        </td>
+                        <td className="px-3 py-2.5">{item.qty}</td>
+                        <td className="px-3 py-2.5 tabular-nums">${item.amount.toFixed(2)}</td>
+                        <td className="px-3 py-2.5 tabular-nums font-semibold">
+                          ${(item.qty * item.amount).toFixed(2)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              title="Edit Item"
+                              onClick={() => {
+                                setEditingItemId(item.id);
+                                setNewName(item.name);
+                                setNewQty(String(item.qty));
+                                setNewAmt(String(item.amount));
+                                setAddingItem(true);
+                              }}
+                              className="rounded-full bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200 cursor-pointer"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Delete Item"
+                              onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
+                              className="rounded-full bg-red-500 p-1.5 text-white cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[var(--dark-main)]">Photos / Documents</h3>
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                setPhotoError("");
-                if (!hasAuthToken()) {
-                  setDocuments((prev) => [...prev, file.name]);
-                  return;
-                }
-                setUploadingPhoto(true);
-                try {
-                  const objectKey = await uploadPackagePhotoToPresignedUrl(file);
-                  const res = await apiFetch<{ photoKeys: string[] }>(`/admin/packages/${params.id}/photos`, {
-                    method: "POST",
-                    body: JSON.stringify({ objectKey }),
-                  });
-                  setDocuments(res.photoKeys ?? []);
-                } catch (err) {
-                  setPhotoError(err instanceof Error ? err.message : "Upload failed");
-                } finally {
-                  setUploadingPhoto(false);
-                }
-              }}
-            />
-            <button
-              type="button"
-              disabled={uploadingPhoto}
-              onClick={() => photoInputRef.current?.click()}
-              className="inline-flex items-center gap-1 rounded-full bg-[var(--dark-main)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
-            >
-              <Upload className="h-3 w-3" /> {uploadingPhoto ? "Uploading..." : "Upload"}
-            </button>
-          </div>
-          {photoError && <p className="mt-2 text-[11px] font-medium text-red-600">{photoError}</p>}
-          <div className="mt-3 space-y-2 text-xs">
-            {documents.length === 0 ? (
-              <p className="text-slate-400">No invoice or photo uploaded yet</p>
-            ) : (
-              documents.map((doc) => (
-                <button
-                  key={doc}
-                  type="button"
-                  onClick={async () => {
-                    if (!hasAuthToken() || !doc.includes("/")) return;
+        {/* Right Column (~42%): Action Logs -> Photos / Documents -> Package Charges */}
+        <div className="space-y-5 lg:col-span-5">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[var(--dark-main)]">Action Logs</h3>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (hasAuthToken()) {
                     try {
-                      const url = await getPresignedViewUrl(doc);
-                      if (url) window.open(url, "_blank", "noopener,noreferrer");
+                      await apiFetch(`/admin/packages/${params.id}/logs`, {
+                        method: "POST",
+                        body: JSON.stringify({
+                          title: "Verified",
+                          message: "Invoice matched with package items",
+                        }),
+                      });
                     } catch {}
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl border border-slate-200 p-2.5 text-left hover:border-[var(--brand-accent)] cursor-pointer"
-                >
-                  <FileText className="h-4 w-4 shrink-0 text-[var(--brand-accent)]" />
-                  <span className="truncate tabular-nums text-slate-700">{doc.split("/").pop() || doc}</span>
-                </button>
-              ))
+                  }
+                  setLogs([
+                    {
+                      id: `l-${Date.now()}`,
+                      title: "Verified",
+                      message: "Invoice matched with package items",
+                      user: "Admin Indo",
+                      at: "Just now",
+                      resolved: true,
+                    },
+                    ...logs,
+                  ]);
+                }}
+                className="rounded-md bg-[var(--brand-accent)] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+              >
+                Add
+              </button>
+            </div>
+            <div className="mt-3 space-y-2.5 text-xs">
+              {logs.length === 0 ? (
+                <p className="py-3 text-center text-slate-400">No Log found</p>
+              ) : (
+                logs.map((log) => (
+                  <div key={log.id} className="rounded-xl border border-slate-100 bg-[#f9f9ff] p-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[var(--dark-main)]">{log.title}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLogs((prev) =>
+                            prev.map((l) => (l.id === log.id ? { ...l, resolved: !l.resolved } : l))
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--brand-accent)] cursor-pointer"
+                      >
+                        {log.resolved ? (
+                          <>
+                            <RotateCcw className="h-3 w-3" /> Revert
+                          </>
+                        ) : (
+                          <>
+                            <Check className="h-3 w-3" /> Resolve
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="mt-0.5 text-slate-600">{log.message}</p>
+                    <p className="mt-1 text-[10px] text-slate-400">
+                      {log.user} · {log.at}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[var(--dark-main)]">Photos / Documents</h3>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  setPhotoError("");
+                  if (!hasAuthToken()) {
+                    setDocuments((prev) => [...prev, file.name]);
+                    return;
+                  }
+                  setUploadingPhoto(true);
+                  try {
+                    const objectKey = await uploadPackagePhotoToPresignedUrl(file);
+                    const res = await apiFetch<{ photoKeys: string[] }>(`/admin/packages/${params.id}/photos`, {
+                      method: "POST",
+                      body: JSON.stringify({ objectKey }),
+                    });
+                    setDocuments(res.photoKeys ?? []);
+                  } catch (err) {
+                    setPhotoError(err instanceof Error ? err.message : "Upload failed");
+                  } finally {
+                    setUploadingPhoto(false);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => photoInputRef.current?.click()}
+                className="inline-flex items-center gap-1 rounded-md bg-[var(--brand-accent)] px-3 py-1 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+              >
+                <Upload className="h-3 w-3" /> {uploadingPhoto ? "Uploading..." : "Upload"}
+              </button>
+            </div>
+            {photoError && <p className="mt-2 text-[11px] font-medium text-red-600">{photoError}</p>}
+            <div className="mt-3 space-y-2 text-xs">
+              {documents.length === 0 ? (
+                <p className="py-3 text-center text-slate-400">No photo / document found</p>
+              ) : (
+                documents.map((doc) => (
+                  <button
+                    key={doc}
+                    type="button"
+                    onClick={async () => {
+                      if (!hasAuthToken() || !doc.includes("/")) return;
+                      try {
+                        const url = await getPresignedViewUrl(doc);
+                        if (url) window.open(url, "_blank", "noopener,noreferrer");
+                      } catch {}
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl border border-slate-200 p-2.5 text-left hover:border-[var(--brand-accent)] cursor-pointer"
+                  >
+                    <FileText className="h-4 w-4 shrink-0 text-[var(--brand-accent)]" />
+                    <span className="truncate tabular-nums text-slate-700">{doc.split("/").pop() || doc}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[var(--dark-main)]">Package Charges</h3>
+              <button
+                type="button"
+                disabled={isLocked}
+                onClick={() => setChargeModalOpen(true)}
+                className="rounded-md bg-[var(--brand-accent)] px-3 py-1 text-xs font-semibold text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Add New Charge
+              </button>
+            </div>
+            {charges.length === 0 ? (
+              <p className="mt-4 py-2 text-center text-xs text-slate-400">No charges</p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-xs">
+                {charges.map((c) => (
+                  <li
+                    key={c.id}
+                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#f9f9ff] px-3 py-2"
+                  >
+                    <span className="font-medium text-[var(--dark-main)]">{c.label}</span>
+                    <span className="tabular-nums font-bold text-[var(--brand-accent)]">
+                      ${c.amountUsd.toFixed(2)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[var(--dark-main)]">Package Charges</h3>
-            <button
-              type="button"
-              onClick={() => setChargeModalOpen(true)}
-              className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
-            >
-              Add New Charge
-            </button>
-          </div>
-          {charges.length === 0 ? (
-            <p className="mt-4 text-xs text-slate-400">No extra charges</p>
-          ) : (
-            <ul className="mt-3 space-y-2 text-xs">
-              {charges.map((c) => (
-                <li
-                  key={c.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#f9f9ff] px-3 py-2"
-                >
-                  <span className="font-medium text-[var(--dark-main)]">{c.label}</span>
-                  <span className="tabular-nums font-bold text-[var(--brand-accent)]">
-                    ${c.amountUsd.toFixed(2)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
       </div>
 

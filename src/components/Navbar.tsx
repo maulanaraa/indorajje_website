@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, User } from "lucide-react";
 import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
 import { COMPANY_LINKS, SERVICES } from "@/data/indoraajjeData";
 import { getStoredAuth } from "@/lib/api-client";
@@ -248,16 +248,33 @@ export default function Navbar() {
 
           {/* Right: Single Pill CTA (Login) + Mobile 2-line Hamburger */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <Link
-              href={isCustomerLoggedIn ? "/dashboard" : "/login"}
-              onClick={() => {
-                setMobileOpen(false);
-                setServicesOpen(false);
-              }}
-              className="button-primary inline-flex items-center justify-center rounded-full px-5 min-h-[40px] lg:min-h-[34px] text-sm font-medium tracking-[-0.02em] active:scale-[0.98]"
-            >
-              <span>{isCustomerLoggedIn ? "Dashboard" : "Login"}</span>
-            </Link>
+            {isCustomerLoggedIn ? (
+              <Link
+                href="/dashboard"
+                aria-label="Customer Account"
+                title="Customer Portal"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setServicesOpen(false);
+                }}
+                className="button-primary inline-flex items-center justify-center rounded-full w-10 h-10 lg:w-9 lg:h-9 p-0 leading-none active:scale-[0.98]"
+              >
+                <span className="flex items-center justify-center">
+                  <User className="h-[17px] w-[17px] block -translate-y-[0.5px]" />
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setServicesOpen(false);
+                }}
+                className="button-primary inline-flex items-center justify-center rounded-full px-5 min-h-[40px] lg:min-h-[34px] text-sm font-medium tracking-[-0.02em] active:scale-[0.98]"
+              >
+                <span>Login</span>
+              </Link>
+            )}
 
             <button
               type="button"
@@ -421,10 +438,11 @@ export default function Navbar() {
               </Link>
               <Link
                 href={isCustomerLoggedIn ? "/dashboard" : "/login"}
+                aria-label={isCustomerLoggedIn ? "Customer Account" : "Login"}
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-6 py-3 text-sm font-medium"
+                className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-5 py-3 text-sm font-medium"
               >
-                {isCustomerLoggedIn ? "Dashboard" : "Login"}
+                {isCustomerLoggedIn ? <User className="h-4 w-4" /> : "Login"}
               </Link>
             </div>
           </div>

@@ -4,31 +4,125 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
-import { ADMIN_PACKAGES, ADMIN_SHOPPING, AdminShoppingRow } from "@/data/mock-admin";
-import { ArrowLeft, CheckCircle2, ExternalLink, MoreVertical, PackageCheck, Search, X } from "lucide-react";
+import { ADMIN_PACKAGES, ADMIN_SHOPPING } from "@/data/mock-admin";
+import {
+  Check,
+  ChevronRight,
+  Info,
+  Mail,
+  MessageSquare,
+  MoreVertical,
+  PackageCheck,
+  Phone,
+  Printer,
+  ReceiptText,
+  Search,
+  User,
+  X,
+} from "lucide-react";
+
+interface ShoppingDetail {
+  id: string;
+  orderNo: string;
+  requestedAt: string;
+  time?: string;
+  customerName: string;
+  suiteNo: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  productName: string;
+  productUrl?: string;
+  qty: number;
+  notes?: string;
+  status: string;
+  itemPriceUsd?: number;
+  marginUsd?: number;
+  totalQuoteUsd?: number;
+  mappedPackageId?: string;
+  mappedPackageNo?: string;
+  itemStatus?: string;
+}
+
+interface ActionLogItem {
+  id: string;
+  actor: string;
+  note: string;
+  createdAt: string;
+}
 
 const QUOTE_STEPS = [
-  "Requested",
-  "Quotation Ready",
-  "Quotation Confirmed",
-  "Invoiced",
-  "Pending Payment Approval",
-  "Payment Approved",
-  "Order placed",
+  { title: "Requested", pendingText: "Waiting for request" },
+  { title: "Quotation Ready", pendingText: "Quotation is not ready yet!" },
+  { title: "Quotation Confirmed", pendingText: "Quotation is not confirmed yet!" },
+  { title: "Invoiced", pendingText: "Waiting for raise invoice" },
+  { title: "Pending Payment Approval", pendingText: "Waiting for upload payment slip" },
+  { title: "Payment Approved", pendingText: "Waiting for payment approval" },
+  { title: "Order placed", pendingText: "Waiting for complete" },
 ];
+
+function getStatusMeta(status: string): { label: string; cls: string } {
+  const s = (status || "").toUpperCase();
+  if (s === "PENDING_QUOTE" || s === "REQUESTED") {
+    return { label: "REQUESTED", cls: "border-amber-400 bg-amber-50 text-amber-700" };
+  }
+  if (s === "QUOTED" || s === "QUOTATION READY") {
+    return { label: "QUOTATION READY", cls: "border-emerald-500 bg-emerald-50 text-emerald-700" };
+  }
+  if (s === "INVOICED") {
+    return { label: "INVOICED", cls: "border-purple-400 bg-purple-50 text-purple-700" };
+  }
+  if (s === "PURCHASED" || s === "ORDER PLACED") {
+    return { label: "ORDER PLACED", cls: "border-emerald-500 bg-emerald-50 text-emerald-700" };
+  }
+  if (s === "PAID" || s === "IN_WAREHOUSE" || s === "COMPLETED") {
+    return {
+      label: s === "IN_WAREHOUSE" ? "COMPLETED" : s,
+      cls: "border-emerald-500 bg-emerald-50 text-emerald-700",
+    };
+  }
+  if (s === "REJECTED" || s === "CANCELLED") {
+    return { label: "CANCELLED", cls: "border-rose-400 bg-rose-50 text-rose-600" };
+  }
+  return { label: s || "REQUESTED", cls: "border-slate-300 bg-slate-50 text-slate-700" };
+}
+
+function getCompletedStepCount(status: string): number {
+  const s = (status || "").toUpperCase();
+  if (s === "IN_WAREHOUSE" || s === "COMPLETED" || s === "PURCHASED" || s === "ORDER PLACED") return 7;
+  if (s === "PAID") return 6;
+  if (s === "INVOICED") return 4;
+  if (s === "QUOTED" || s === "QUOTATION READY") return 2;
+  return 1;
+}
 
 export default function AdminShoppingDetailPage() {
   const params = useParams<{ id: string }>();
-  const [req, setReq] = useState<
-    AdminShoppingRow & {
-      mappedPackageId?: string;
-      mappedPackageNo?: string;
-      itemStatus?: string;
-    }
-  >(() => ADMIN_SHOPPING.find((r) => r.id === params.id) ?? ADMIN_SHOPPING[0]);
+  const [req, setReq] = useState<ShoppingDetail>(() => {
+    const found = ADMIN_SHOPPING.find((r) => r.id === params.id) ?? ADMIN_SHOPPING[0];
+    return {
+      ...found,
+      customerEmail: "customer@indoraajje.demo",
+      customerPhone: "+960 778-1000",
+      notes: "-",
+    };
+  });
 
-  const [unitPrice, setUnitPrice] = useState(req.itemPriceUsd ? req.itemPriceUsd / req.qty : 15);
-  const [available, setAvailable] = useState(true);
+  const [unitPrice, setUnitPrice] = useState<number>(
+    req.itemPriceUsd && req.qty > 0 ? req.itemPriceUsd / req.qty : 0
+  );
+  const [available, setAvailable] = useState<boolean>(true);
+  const [status, setStatus] = useState<string>(req.status);
+  const [commissionPct, setCommissionPct] = useState<number>(8);
+  const [editingCommission, setEditingCommission] = useState(false);
+  const [commissionInput, setCommissionInput] = useState("8");
+
+  const [itemChecked, setItemChecked] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editItemModalOpen, setEditItemModalOpen] = useState(false);
+  const [modalPriceInput, setModalPriceInput] = useState("0");
+  const [modalAvailableInput, setModalAvailableInput] = useState(true);
+  const [remarksModalOpen, setRemarksModalOpen] = useState(false);
+
   const [mapped, setMapped] = useState(false);
   const [mappedPackageId, setMappedPackageId] = useState<string | null>(null);
   const [mappedPackageNo, setMappedPackageNo] = useState<string | null>(null);
@@ -42,29 +136,29 @@ export default function AdminShoppingDetailPage() {
     packageNo: string;
     trackingNo: string;
   } | null>(null);
-  const [itemChecked, setItemChecked] = useState(true);
   const [mappingBusy, setMappingBusy] = useState(false);
+
+  const [invoiceExpanded, setInvoiceExpanded] = useState(false);
+  const [logs, setLogs] = useState<ActionLogItem[]>([]);
+  const [logModalOpen, setLogModalOpen] = useState(false);
+  const [logInput, setLogInput] = useState("");
+
+  const [busyAction, setBusyAction] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [commissionPct, setCommissionPct] = useState(8);
-  const [status, setStatus] = useState<string>(req.status);
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{
-      items: Array<
-        AdminShoppingRow & {
-          mappedPackageId?: string;
-          mappedPackageNo?: string;
-          itemStatus?: string;
-        }
-      >;
-    }>("/admin/shopping")
+    apiFetch<{ request: ShoppingDetail }>(`/admin/shopping/${params.id}`)
       .then((res) => {
-        const found = res.items?.find((r) => r.id === params.id);
+        const found = res.request;
         if (found) {
           setReq(found);
           setStatus(found.status);
-          if (found.itemPriceUsd) setUnitPrice(found.itemPriceUsd / Math.max(1, found.qty));
+          if (found.itemPriceUsd && found.qty > 0) {
+            setUnitPrice(found.itemPriceUsd / found.qty);
+          } else {
+            setUnitPrice(0);
+          }
           if (found.mappedPackageId) {
             setMapped(true);
             setMappedPackageId(found.mappedPackageId);
@@ -75,6 +169,11 @@ export default function AdminShoppingDetailPage() {
       })
       .catch(() => {});
   }, [params.id]);
+
+  function showToast(msg: string) {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3500);
+  }
 
   async function handleSearchPackage(e: FormEvent) {
     e.preventDefault();
@@ -120,6 +219,7 @@ export default function AdminShoppingDetailPage() {
       setMappingBusy(true);
       try {
         const res = await apiFetch<{
+          ok: boolean;
           mappedPackageId: string;
           mappedPackageNo: string;
           itemStatus: string;
@@ -127,422 +227,778 @@ export default function AdminShoppingDetailPage() {
           method: "POST",
           body: JSON.stringify({ packageId: foundPkg.id }),
         });
+        setMapped(true);
         setMappedPackageId(res.mappedPackageId);
         setMappedPackageNo(res.mappedPackageNo);
-        setItemStatus(res.itemStatus || "RECEIVED");
+        setItemStatus(res.itemStatus);
+        setStatus("IN_WAREHOUSE");
+        setMapDrawerOpen(false);
+        showToast(`Mapped to ${res.mappedPackageNo}`);
       } catch (err) {
-        setSearchError(err instanceof Error ? err.message : "Failed mapping item");
-        setMappingBusy(false);
-        return;
+        setSearchError(err instanceof Error ? err.message : "Failed mapping items");
       } finally {
         setMappingBusy(false);
       }
-    } else {
-      setMappedPackageId(foundPkg.id);
-      setMappedPackageNo(foundPkg.packageNo);
-      setItemStatus("RECEIVED");
+      return;
     }
     setMapped(true);
+    setMappedPackageId(foundPkg.id);
+    setMappedPackageNo(foundPkg.packageNo);
+    setItemStatus("RECEIVED");
+    setStatus("IN_WAREHOUSE");
     setMapDrawerOpen(false);
-    setToastMsg("Items mapped successfully");
-    setTimeout(() => setToastMsg(null), 3000);
+    showToast(`Mapped to ${foundPkg.packageNo}`);
   }
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [logs, setLogs] = useState([
-    { id: "al-1", text: "Customer submitted shopping link", at: req.requestedAt },
-  ]);
 
   const subTotal = unitPrice * req.qty;
-  const commission = Number(((subTotal * commissionPct) / 100).toFixed(2));
-  const gst = Number(((subTotal + commission) * 0.08).toFixed(2));
-  const totalUsd = Number((subTotal + commission + gst).toFixed(2));
+  const commissionUsd = Number(((subTotal * commissionPct) / 100).toFixed(2));
+  const gstUsd = Number((((subTotal + commissionUsd) * 0.08) / 10).toFixed(2));
+  const totalUsd = Number((subTotal + commissionUsd + gstUsd).toFixed(2));
+  const totalMvr = (totalUsd * 15.42).toFixed(2);
+
+  async function handleSendQuotation() {
+    const itemPriceToSave = subTotal > 0 ? subTotal : 1;
+    setBusyAction(true);
+    if (hasAuthToken()) {
+      try {
+        await apiFetch(`/admin/shopping/${req.id}/quote`, {
+          method: "POST",
+          body: JSON.stringify({
+            itemPriceUsd: itemPriceToSave,
+            marginUsd: Number((commissionUsd + gstUsd).toFixed(2)),
+          }),
+        });
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to send quotation");
+        setBusyAction(false);
+        return;
+      }
+    }
+    if (subTotal <= 0) {
+      setUnitPrice(Number((itemPriceToSave / Math.max(1, req.qty)).toFixed(2)));
+    }
+    setStatus("QUOTED");
+    setBusyAction(false);
+    showToast("Quotation sent to customer");
+  }
+
+  async function handleReject() {
+    setBusyAction(true);
+    if (hasAuthToken()) {
+      try {
+        await apiFetch(`/admin/shopping/${req.id}/reject`, { method: "POST" });
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to reject request");
+        setBusyAction(false);
+        return;
+      }
+    }
+    setStatus("REJECTED");
+    setBusyAction(false);
+    showToast("Shopping request rejected");
+  }
+
+  async function handleComplete() {
+    setBusyAction(true);
+    if (hasAuthToken()) {
+      try {
+        await apiFetch(`/admin/shopping/${req.id}/complete`, { method: "POST" });
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to complete request");
+        setBusyAction(false);
+        return;
+      }
+    }
+    setStatus("IN_WAREHOUSE");
+    setBusyAction(false);
+    showToast("Shopping request marked as completed");
+  }
+
+  function openEditItemModal() {
+    setModalPriceInput(String(unitPrice));
+    setModalAvailableInput(available);
+    setMenuOpen(false);
+    setEditItemModalOpen(true);
+  }
+
+  function handleSaveItemModal(e: FormEvent) {
+    e.preventDefault();
+    const parsed = parseFloat(modalPriceInput);
+    setUnitPrice(Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
+    setAvailable(modalAvailableInput);
+    setEditItemModalOpen(false);
+    showToast("Item price updated");
+  }
+
+  function handleAddActionLog(e: FormEvent) {
+    e.preventDefault();
+    if (!logInput.trim()) return;
+    setLogs((prev) => [
+      {
+        id: `log-${Date.now()}`,
+        actor: "Admin",
+        note: logInput.trim(),
+        createdAt: new Date().toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+      },
+      ...prev,
+    ]);
+    setLogInput("");
+    setLogModalOpen(false);
+  }
+
+  const badge = getStatusMeta(status);
+  const completedSteps = getCompletedStepCount(status);
+  const showOrderStatusCol = status === "PAID" || status === "PURCHASED" || status === "IN_WAREHOUSE";
+  const showInvoicesSection =
+    status === "PAID" || status === "PURCHASED" || status === "IN_WAREHOUSE" || status === "INVOICED";
+  const isRequestedOrQuoted = status === "PENDING_QUOTE" || status === "QUOTED";
 
   return (
-    <div className="space-y-5">
-      <Link
-        href="/admin/shopping"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[var(--brand-accent)]"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Shopping Requests
-      </Link>
+    <div className="space-y-6">
+      {toastMsg && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700">
+          {toastMsg}
+        </div>
+      )}
 
-      {/* Top Header Card */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-lg font-bold text-[var(--dark-main)]">Shopping Request #: {req.orderNo}</h1>
+      {/* Top Header Summary Card */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-white px-6 py-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[20px] font-bold tracking-tight text-slate-900">
+              Shopping Request #: {req.orderNo}
+            </h1>
             <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                status === "CANCELLED"
-                  ? "border-red-200 bg-red-50 text-red-600"
-                  : "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
-              }`}
+              className={`inline-flex items-center rounded border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${badge.cls}`}
             >
-              {status}
+              {badge.label}
             </span>
           </div>
-          <p className="mt-1.5 text-xs text-slate-600">
-            <strong className="text-[var(--dark-main)]">{req.customerName}</strong> ({req.suiteNo}) ·
-            Requested at {req.requestedAt}
-          </p>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-slate-700">
+            <span className="inline-flex items-center gap-1.5">
+              <User className="h-3.5 w-3.5 text-slate-400" />
+              {req.customerName}({req.suiteNo})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Mail className="h-3.5 w-3.5 text-slate-400" />
+              {req.customerEmail || "customer@indoraajje.demo"}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[13px] text-slate-700">
+            <Phone className="h-3.5 w-3.5 text-slate-400" />
+            {req.customerPhone || "+960 778-1000"}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {status === "SHOPPING REQUESTED" && (
-            <button
-              type="button"
-              onClick={async () => {
-                if (hasAuthToken()) {
-                  try {
-                    await apiFetch(`/admin/shopping/${req.id}/quote`, {
-                      method: "POST",
-                      body: JSON.stringify({
-                        itemPriceUsd: subTotal,
-                        marginUsd: commission,
-                      }),
-                    });
-                  } catch {
-                    return;
-                  }
-                }
-                setStatus("QUOTATION CONFIRMED");
-              }}
-              className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
-            >
-              Send Quotation
-            </button>
+        <div className="flex items-center gap-2.5">
+          {isRequestedOrQuoted && (
+            <>
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={handleSendQuotation}
+                className="rounded-lg bg-[#5E5CE6] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#4F46E5] disabled:opacity-60"
+              >
+                Send Quotation
+              </button>
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={handleReject}
+                className="rounded-lg bg-[#E06D53] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#D15A40] disabled:opacity-60"
+              >
+                Reject
+              </button>
+            </>
           )}
-          {status !== "CANCELLED" && (
+          {showOrderStatusCol && status !== "IN_WAREHOUSE" && (
             <button
               type="button"
-              onClick={() => setStatus("CANCELLED")}
-              className="rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 cursor-pointer"
+              disabled={busyAction}
+              onClick={handleComplete}
+              className="rounded-lg bg-[#5E5CE6] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#4F46E5] disabled:opacity-60"
             >
-              Reject
+              Complete
             </button>
           )}
         </div>
       </div>
 
-      {/* Links / Items Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-          <h2 className="text-sm font-bold text-[var(--dark-main)]">Links / Items</h2>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchError(null);
-              setMapDrawerOpen(true);
-            }}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              mapped
-                ? "bg-[var(--brand-accent)]/15 text-[var(--brand-accent-dark)]"
-                : "bg-[var(--dark-main)] text-white hover:bg-[var(--brand-accent)]"
-            }`}
-          >
-            Map Items
-          </button>
+      {/* Section 1: Links / Items */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[18px] font-semibold text-slate-800">Links / Items</h2>
+          <div className="flex items-center gap-2">
+            {mapped && mappedPackageId && (
+              <Link
+                href={`/admin/packages/${mappedPackageId}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+              >
+                <PackageCheck className="h-3.5 w-3.5" />
+                Mapped: {mappedPackageNo}
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setSearchError(null);
+                setFoundPkg(null);
+                setMapDrawerOpen(true);
+              }}
+              className="rounded-lg bg-[#007BFF] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#0069D9]"
+            >
+              Map Items
+            </button>
+          </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
-              <tr>
-                <th className="px-4 py-3">#</th>
-                <th className="px-4 py-3">Item Name</th>
-                <th className="px-4 py-3">Color/Size</th>
-                <th className="px-4 py-3">Available</th>
-                <th className="px-4 py-3">Quantity</th>
-                <th className="px-4 py-3">Unit Price</th>
-                <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3 text-right">Options</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="hover:bg-[#f9f9ff]">
-                <td className="px-4 py-3.5">1</td>
-                <td className="px-4 py-3.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold text-[var(--dark-main)]">{req.productName}</p>
-                    {mapped && (
-                      <span className="rounded-full bg-[var(--brand-accent)]/15 px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--brand-accent-dark)]">
-                        {itemStatus}
+        <div className="overflow-visible rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead className="border-b border-slate-200/80 bg-white text-[12px] font-medium text-slate-500">
+                <tr>
+                  <th className="w-10 px-4 py-3.5" />
+                  <th className="px-4 py-3.5">Item Name</th>
+                  <th className="px-4 py-3.5">Color/Size</th>
+                  <th className="px-4 py-3.5">Available</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5">Quantity</th>
+                  <th className="px-4 py-3.5">Unit Price</th>
+                  <th className="px-4 py-3.5">Total</th>
+                  {showOrderStatusCol && <th className="px-4 py-3.5">Order Status</th>}
+                  <th className="w-14 px-4 py-3.5 text-right" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                <tr className="align-top">
+                  <td className="px-4 py-4">
+                    <input
+                      type="checkbox"
+                      checked={itemChecked}
+                      onChange={(e) => setItemChecked(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded accent-[#EC4899]"
+                    />
+                  </td>
+                  <td className="px-4 py-4">
+                    <div className="flex items-start gap-2">
+                      <span className="font-medium text-slate-700">1.</span>
+                      <div className="space-y-0.5">
+                        <p className="font-medium text-slate-900">{req.productName}</p>
+                        <a
+                          href={req.productUrl || "#"}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block text-[12px] font-medium text-[#007BFF] hover:underline"
+                        >
+                          View link
+                        </a>
+                        <div className="flex items-start gap-1.5 pt-0.5 text-[12px] text-slate-500">
+                          <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          <span>{req.notes || "-"}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-4 text-[12px] text-slate-700">
+                    <div>Color: -</div>
+                    <div>Size: -</div>
+                  </td>
+                  <td className="px-4 py-4">
+                    {(status !== "PENDING_QUOTE" || unitPrice > 0) && (
+                      <span
+                        className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                          available
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                            : "border-rose-400 bg-rose-50 text-rose-600"
+                        }`}
+                      >
+                        {available ? "YES" : "NO"}
                       </span>
                     )}
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px]">
-                    <span className="inline-flex items-center gap-1 text-[var(--brand-accent)]">
-                      View link <ExternalLink className="h-3 w-3" />
-                    </span>
-                    {mapped && mappedPackageId && (
-                      <Link
-                        href={`/admin/packages/${mappedPackageId}`}
-                        className="inline-flex items-center gap-1 font-semibold text-[var(--dark-main)] underline hover:text-[var(--brand-accent)]"
-                      >
-                        <PackageCheck className="h-3 w-3 text-[var(--brand-accent)]" />
-                        View Mapped Package ({mappedPackageNo || mappedPackageId})
-                      </Link>
+                  </td>
+                  <td className="px-4 py-4">
+                    {status !== "PENDING_QUOTE" && (
+                      <span className="inline-flex rounded border border-emerald-500 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-700">
+                        {itemStatus || "APPROVED"}
+                      </span>
                     )}
-                  </div>
-                </td>
-                <td className="px-4 py-3.5 text-slate-600">Standard</td>
-                <td className="px-4 py-3.5">
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                      available
-                        ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
-                        : "border-red-200 bg-red-50 text-red-600"
-                    }`}
-                  >
-                    {available ? "YES" : "NO"}
-                  </span>
-                </td>
-                <td className="px-4 py-3.5">{req.qty}</td>
-                <td className="px-4 py-3.5 tabular-nums">${unitPrice.toFixed(2)}</td>
-                <td className="px-4 py-3.5 tabular-nums font-semibold">${subTotal.toFixed(2)}</td>
-                <td className="px-4 py-3.5 text-right">
-                  <button
-                    type="button"
-                    onClick={() => setEditModalOpen(true)}
-                    title="Update Item/Link"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--dark-main)] hover:bg-[var(--brand-accent)] text-white cursor-pointer"
-                  >
-                    <MoreVertical className="h-3.5 w-3.5" />
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  </td>
+                  <td className="px-4 py-4 text-slate-800">{req.qty}</td>
+                  <td className="px-4 py-4 text-slate-800">
+                    {unitPrice > 0 ? `$${unitPrice.toFixed(2)}` : ""}
+                  </td>
+                  <td className="px-4 py-4 text-slate-800">
+                    {subTotal > 0 ? `$${subTotal.toFixed(2)}` : ""}
+                  </td>
+                  {showOrderStatusCol && (
+                    <td className="px-4 py-4">
+                      <span className="inline-flex items-center gap-1 rounded border border-amber-400 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-amber-700">
+                        {status === "IN_WAREHOUSE" ? "RECEIVED" : "ORDERED"}
+                      </span>
+                    </td>
+                  )}
+                  <td className="relative px-4 py-4 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setMenuOpen((o) => !o)}
+                      aria-label="More Options"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0284C7] text-white shadow-xs transition hover:bg-[#0369A1]"
+                    >
+                      <MoreVertical className="h-4 w-4" />
+                    </button>
+                    {menuOpen && (
+                      <div className="absolute right-4 top-14 z-30 w-36 rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg">
+                        <button
+                          type="button"
+                          onClick={openEditItemModal}
+                          className="block w-full px-3.5 py-2 text-[13px] text-slate-700 hover:bg-slate-50"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setRemarksModalOpen(true);
+                          }}
+                          className="block w-full px-3.5 py-2 text-[13px] text-slate-700 hover:bg-slate-50"
+                        >
+                          View Remarks
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Totals Footer matching bottom-right alignment */}
+          <div className="border-t border-slate-100 px-6 py-4">
+            <div className="ml-auto max-w-[260px] space-y-2 text-[13px]">
+              <div className="flex items-center justify-between text-slate-700">
+                <span>Sub Total</span>
+                <span className="font-medium text-slate-900">${subTotal.toFixed(2)}</span>
+              </div>
+              <div className="flex items-center justify-between text-slate-700">
+                <span className="inline-flex items-center gap-1.5">
+                  Commission ({commissionPct}%)
+                  {!editingCommission ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCommissionInput(String(commissionPct));
+                        setEditingCommission(true);
+                      }}
+                      className="text-[12px] font-medium text-[#007BFF] hover:underline"
+                    >
+                      Edit
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1">
+                      <input
+                        type="number"
+                        min="0"
+                        max="50"
+                        value={commissionInput}
+                        onChange={(e) => setCommissionInput(e.target.value)}
+                        className="w-12 rounded border border-slate-300 px-1 py-0.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const v = parseFloat(commissionInput);
+                          if (Number.isFinite(v) && v >= 0) setCommissionPct(v);
+                          setEditingCommission(false);
+                        }}
+                        className="text-[11px] font-semibold text-emerald-600"
+                      >
+                        OK
+                      </button>
+                    </span>
+                  )}
+                </span>
+                <span className="font-medium text-slate-900">${commissionUsd.toFixed(2)}</span>
+              </div>
+              <div className="flex items-center justify-between text-slate-700">
+                <span className="inline-flex items-center gap-1">
+                  GST (8%)
+                  <Info className="h-3.5 w-3.5 text-[#5E5CE6]" />
+                </span>
+                <span className="font-medium text-slate-900">${gstUsd.toFixed(2)}</span>
+              </div>
+              <div className="flex items-center justify-between pt-1 text-[14px] font-bold text-slate-900">
+                <span>Total</span>
+                <span>${totalUsd.toFixed(2)}</span>
+              </div>
+              {status !== "PENDING_QUOTE" && (
+                <div className="flex items-center justify-between text-[14px] font-bold text-slate-900">
+                  <span>Total (MVR)</span>
+                  <span>{totalMvr}</span>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Pricing Summary + Tracking Timeline */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-[var(--dark-main)]">Pricing Summary</h2>
-          <div className="mt-4 space-y-2.5 text-xs">
-            <div className="flex justify-between">
-              <span className="text-slate-500">Sub Total</span>
-              <span className="tabular-nums font-semibold text-[var(--dark-main)]">
-                ${subTotal.toFixed(2)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500">
-                Commission ({commissionPct}%){" "}
-                <button
-                  type="button"
-                  onClick={() => setCommissionPct((p) => (p === 8 ? 10 : 8))}
-                  className="ml-1 font-semibold text-[var(--brand-accent)] underline cursor-pointer"
-                >
-                  Edit
-                </button>
-              </span>
-              <span className="tabular-nums font-semibold text-[var(--dark-main)]">
-                ${commission.toFixed(2)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">GST (8%)</span>
-              <span className="tabular-nums font-semibold text-[var(--dark-main)]">${gst.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between border-t border-slate-100 pt-2.5 text-sm">
-              <span className="font-bold text-[var(--dark-main)]">Total (USD)</span>
-              <span className="tabular-nums font-bold text-[var(--brand-accent)]">${totalUsd.toFixed(2)}</span>
+      {/* Section 2: Invoices (visible when invoiced/paid/order placed) */}
+      {showInvoicesSection && (
+        <div className="space-y-3">
+          <h2 className="text-[18px] font-semibold text-slate-800">Invoices</h2>
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+            <table className="w-full text-left text-[13px]">
+              <thead className="border-b border-slate-200/80 bg-white text-[12px] font-medium text-slate-500">
+                <tr>
+                  <th className="w-10 px-4 py-3.5" />
+                  <th className="px-4 py-3.5">Invoice No.</th>
+                  <th className="px-4 py-3.5">Amount</th>
+                  <th className="px-4 py-3.5">Gst</th>
+                  <th className="px-4 py-3.5">Total</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right" />
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="px-4 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => setInvoiceExpanded((e) => !e)}
+                      className="text-slate-500 hover:text-slate-800"
+                    >
+                      <ChevronRight
+                        className={`h-4 w-4 transition-transform ${invoiceExpanded ? "rotate-90" : ""}`}
+                      />
+                    </button>
+                  </td>
+                  <td className="px-4 py-3.5 font-medium text-slate-800">
+                    INV/{req.orderNo.replace(/^SR\//, "")}
+                  </td>
+                  <td className="px-4 py-3.5 text-slate-700">{(subTotal + commissionUsd).toFixed(2)}</td>
+                  <td className="px-4 py-3.5 text-slate-700">{gstUsd.toFixed(2)}</td>
+                  <td className="px-4 py-3.5 font-bold text-slate-900">${totalUsd.toFixed(2)}</td>
+                  <td className="px-4 py-3.5">
+                    <span className="inline-flex rounded border border-emerald-500 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-emerald-700">
+                      {status === "INVOICED" ? "UNPAID" : "PAID"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5 text-right">
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        title="Print Invoice"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0284C7] text-white hover:bg-[#0369A1]"
+                      >
+                        <Printer className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => showToast("Payment receipt verified")}
+                        title="View Receipt"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#5E5CE6] text-white hover:bg-[#4F46E5]"
+                      >
+                        <ReceiptText className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                {invoiceExpanded && (
+                  <tr className="bg-slate-50/70">
+                    <td colSpan={7} className="px-10 py-3">
+                      <div className="flex items-center justify-between text-xs text-slate-600">
+                        <span>{req.productName}</span>
+                        <span className="font-semibold text-slate-900">${totalUsd.toFixed(2)}</span>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Section 3: Tracking (left) + Action Logs (right) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-3 lg:col-span-7">
+          <h2 className="text-[18px] font-semibold text-slate-800">Tracking</h2>
+          <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+            <div className="space-y-0">
+              {QUOTE_STEPS.map((step, idx) => {
+                const done = idx < completedSteps;
+                const isLast = idx === QUOTE_STEPS.length - 1;
+                let subtitle = step.pendingText;
+                let timeLabel = "";
+                if (idx === 0) {
+                  subtitle = `Requested by ${req.customerName}`;
+                  timeLabel = `${req.requestedAt}${req.time ? `, ${req.time}` : ""}`;
+                } else if (done && idx === 1) {
+                  subtitle = "Quotation ready by Admin";
+                } else if (done) {
+                  subtitle = `${step.title} completed`;
+                }
+
+                return (
+                  <div key={step.title} className="relative flex gap-4 pb-6 last:pb-0">
+                    {!isLast && (
+                      <span
+                        className={`absolute left-[11px] top-7 bottom-1 w-[2px] ${
+                          done ? "bg-emerald-500" : "bg-slate-300"
+                        }`}
+                      />
+                    )}
+                    <div className="relative z-10 mt-0.5 shrink-0">
+                      {done ? (
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white">
+                          <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                        </span>
+                      ) : (
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-slate-400 bg-white">
+                          <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-semibold text-slate-900">{step.title}</p>
+                      <p className="mt-0.5 text-[12px] text-slate-400">{subtitle}</p>
+                      {timeLabel && <p className="text-[12px] text-slate-400">{timeLabel}</p>}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-[var(--dark-main)]">Tracking Timeline</h2>
-          <ol className="mt-4 space-y-2.5 text-xs">
-            {QUOTE_STEPS.map((step, idx) => {
-              const activeLimit = status === "QUOTATION CONFIRMED" ? 2 : 0;
-              const done = status !== "CANCELLED" && idx <= activeLimit;
-              return (
-                <li key={step} className="flex items-center gap-2">
-                  <CheckCircle2
-                    className={`h-4 w-4 ${done ? "text-[var(--brand-accent)]" : "text-slate-300"}`}
-                  />
-                  <span className={done ? "font-semibold text-[var(--dark-main)]" : "text-slate-400"}>
-                    {step}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </div>
-
-      {/* Action Logs Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[var(--dark-main)]">Action Logs</h3>
-          <button
-            type="button"
-            onClick={() =>
-              setLogs((prev) => [
-                { id: `al-${prev.length + 1}`, text: "Quotation checked by Admin", at: "Just now" },
-                ...prev,
-              ])
-            }
-            className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
-          >
-            Add
-          </button>
-        </div>
-        <div className="mt-3 space-y-2 text-xs">
-          {logs.map((l) => (
-            <div key={l.id} className="rounded-xl border border-slate-100 bg-[#f9f9ff] p-2.5">
-              <p className="font-medium text-[var(--dark-main)]">{l.text}</p>
-              <p className="mt-0.5 text-[10px] text-slate-400">{l.at}</p>
-            </div>
-          ))}
+        <div className="space-y-3 lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[18px] font-semibold text-slate-800">Action Logs</h2>
+            <button
+              type="button"
+              onClick={() => setLogModalOpen(true)}
+              className="rounded-lg bg-[#007BFF] px-4 py-1.5 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#0069D9]"
+            >
+              Add
+            </button>
+          </div>
+          <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+            {logs.length === 0 ? (
+              <p className="text-[13px] text-slate-500">No action logs found</p>
+            ) : (
+              <div className="space-y-3">
+                {logs.map((l) => (
+                  <div key={l.id} className="border-b border-slate-100 pb-3 last:border-none last:pb-0">
+                    <p className="text-[13px] font-medium text-slate-800">{l.note}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      {l.actor} · {l.createdAt}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Update Item/Link Modal */}
-      {editModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-[var(--dark-main)]">Update Item/Link</h3>
+      {editItemModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[18px] font-semibold text-slate-900">Update Item/Link</h3>
               <button
                 type="button"
-                onClick={() => setEditModalOpen(false)}
-                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                onClick={() => setEditItemModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-4 space-y-3 text-xs">
+            <form onSubmit={handleSaveItemModal} className="mt-5 space-y-4">
               <div>
-                <label className="block font-medium text-slate-700">Unit Price ($)</label>
+                <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                  Unit Price ($) *
+                </label>
                 <input
                   type="number"
-                  step="0.5"
-                  value={unitPrice}
-                  onChange={(e) => setUnitPrice(Number(e.target.value) || 0)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={modalPriceInput}
+                  onChange={(e) => setModalPriceInput(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-[14px] text-slate-900 focus:border-[#5E5CE6] focus:outline-none"
                 />
-                <p className="mt-1 text-[11px] text-slate-400">Unit price in dollar ($)</p>
+                <p className="mt-1 text-[11px] text-slate-400">Unit price in dollar($)</p>
               </div>
-              <label className="flex items-center gap-2 text-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2 text-[13px] text-slate-700">
                 <input
                   type="checkbox"
-                  checked={available}
-                  onChange={(e) => setAvailable(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--brand-accent)]"
+                  checked={modalAvailableInput}
+                  onChange={(e) => setModalAvailableInput(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 accent-[#5E5CE6]"
                 />
                 Available?
               </label>
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex justify-end pt-2">
                 <button
-                  type="button"
-                  onClick={() => setEditModalOpen(false)}
-                  className="rounded-full bg-[var(--brand-accent)] px-5 py-2 font-semibold text-white cursor-pointer"
+                  type="submit"
+                  className="rounded-lg bg-[#5E5CE6] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#4F46E5]"
                 >
                   Save
                 </button>
               </div>
-            </div>
+            </form>
           </div>
         </div>
       )}
 
-      {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[var(--dark-main)] px-4 py-3 text-xs font-semibold text-white shadow-xl">
-          <CheckCircle2 className="h-4 w-4 text-[var(--brand-accent)]" />
-          <span>{toastMsg}</span>
+      {/* View Remarks Modal */}
+      {remarksModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[18px] font-semibold text-slate-900">Item Remarks</h3>
+              <button
+                type="button"
+                onClick={() => setRemarksModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-4 rounded-lg bg-slate-50 p-4 text-[13px] text-slate-700">
+              {req.notes || "No remarks provided by customer."}
+            </p>
+          </div>
         </div>
       )}
 
+      {/* Add Action Log Modal */}
+      {logModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[18px] font-semibold text-slate-900">Add Action Log</h3>
+              <button
+                type="button"
+                onClick={() => setLogModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleAddActionLog} className="mt-4 space-y-4">
+              <textarea
+                rows={3}
+                required
+                placeholder="Write internal action log..."
+                value={logInput}
+                onChange={(e) => setLogInput(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-3 text-[13px] text-slate-900 focus:border-[#007BFF] focus:outline-none"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#007BFF] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#0069D9]"
+                >
+                  Save Log
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Map Items Drawer */}
       {mapDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/45">
-          <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h2 className="text-base font-bold text-[var(--dark-main)]">Map Items</h2>
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40">
+          <div className="flex h-full w-full max-w-md flex-col bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Map Items to Package</h2>
+                <p className="text-xs text-slate-500">
+                  Search warehouse package by local tracking no. or package no.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setMapDrawerOpen(false)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
-              <form onSubmit={handleSearchPackage} className="space-y-2">
-                <label className="block font-medium text-slate-600">
-                  Search package by tracking
-                </label>
-                <div className="flex gap-2">
+            <form onSubmit={handleSearchPackage} className="mt-4 flex gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  required
+                  value={trackingQuery}
+                  onChange={(e) => setTrackingQuery(e.target.value)}
+                  placeholder="e.g. JNE-889201412 or PKG-ID-2026-0041"
+                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={searchingPkg}
+                className="rounded-lg bg-[#007BFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0069D9] disabled:opacity-60"
+              >
+                {searchingPkg ? "Searching..." : "Search"}
+              </button>
+            </form>
+
+            {searchError && (
+              <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {searchError}
+              </div>
+            )}
+
+            {foundPkg && (
+              <div className="mt-5 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Matched Warehouse Package
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-slate-900">{foundPkg.packageNo}</p>
+                  <p className="text-xs text-slate-600">Tracking: {foundPkg.trackingNo}</p>
+                </div>
+
+                <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs">
                   <input
-                    type="text"
-                    required
-                    value={trackingQuery}
-                    onChange={(e) => setTrackingQuery(e.target.value)}
-                    placeholder="e.g. JP8821049120 or ID20261129"
-                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+                    type="checkbox"
+                    checked={itemChecked}
+                    onChange={(e) => setItemChecked(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[#EC4899]"
                   />
-                  <button
-                    type="submit"
-                    disabled={searchingPkg}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--dark-main)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-accent)] cursor-pointer disabled:opacity-60"
-                  >
-                    <Search className="h-3.5 w-3.5" />
-                    {searchingPkg ? "..." : "Search"}
-                  </button>
-                </div>
-                {searchError && <p className="text-red-600">{searchError}</p>}
-              </form>
+                  <span>
+                    <strong className="block text-slate-900">{req.productName}</strong>
+                    <span className="text-slate-500">
+                      Qty: {req.qty} · Unit Price: ${unitPrice.toFixed(2)}
+                    </span>
+                  </span>
+                </label>
 
-              {foundPkg && (
-                <div className="space-y-4">
-                  <div className="rounded-xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/5 p-3.5">
-                    <p className="font-bold text-[var(--dark-main)]">Package #{foundPkg.packageNo}</p>
-                    <p className="mt-0.5 text-slate-600">Tracking: {foundPkg.trackingNo}</p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <p className="font-semibold text-[var(--dark-main)]">Shopping Items</p>
-                    <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer hover:border-[var(--brand-accent)]">
-                      <input
-                        type="checkbox"
-                        checked={itemChecked}
-                        onChange={(e) => setItemChecked(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 accent-[var(--brand-accent)]"
-                      />
-                      <div>
-                        <p className="font-semibold text-[var(--dark-main)]">{req.productName}</p>
-                        <p className="mt-0.5 text-slate-500">
-                          Qty: {req.qty} · ${subTotal.toFixed(2)} USD
-                        </p>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4 text-xs">
-              <button
-                type="button"
-                onClick={() => setMapDrawerOpen(false)}
-                className="rounded-full border border-slate-200 px-4 py-2 font-semibold text-slate-600 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={!foundPkg || !itemChecked || mappingBusy}
-                onClick={handleMapConfirm}
-                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 font-semibold text-white hover:bg-[var(--brand-accent-hover)] cursor-pointer disabled:opacity-50"
-              >
-                {mappingBusy ? "Mapping..." : "Map"}
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={handleMapConfirm}
+                  disabled={!itemChecked || mappingBusy}
+                  className="w-full rounded-lg bg-[#5E5CE6] py-2.5 text-sm font-semibold text-white hover:bg-[#4F46E5] disabled:opacity-50"
+                >
+                  {mappingBusy ? "Mapping..." : "Confirm & Map Item"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

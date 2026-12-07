@@ -14,7 +14,6 @@ import {
   type AuthUser,
 } from "@/lib/api-client";
 import {
-  ArrowUpRight,
   Boxes,
   FileUp,
   LayoutDashboard,
@@ -76,7 +75,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const displaySuite = user?.suiteNo || DEMO_CUSTOMER.suiteId;
 
   return (
-    <div className="min-h-screen bg-[#f9f9ff] text-[var(--dark-main)]">
+    <div className="portal-theme min-h-screen bg-[#f9f9ff] text-[var(--dark-main)]">
       {/* Dark var(--dark-main) Header Bar matching Landing Page */}
       <header className="bg-[var(--dark-main)] text-[#f9f9ff]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
@@ -124,12 +123,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 <span className="hidden sm:inline">Log Out</span>
               </button>
             )}
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-medium text-[#f9f9ff]/80 hover:border-white/35 hover:text-white transition-colors"
-            >
-              Website <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
           </div>
         </div>
       </header>
@@ -147,11 +140,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                       active
-                        ? "bg-[var(--dark-main)] text-[#f9f9ff]"
+                        ? "bg-[var(--brand-accent)] text-white shadow-sm"
                         : "text-slate-600 hover:bg-slate-100 hover:text-[var(--dark-main)]"
                     }`}
                   >
-                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[var(--brand-accent)]" : ""}`} />
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white" : ""}`} />
                     <span>{item.label}</span>
                   </Link>
                 );

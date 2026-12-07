@@ -50,24 +50,63 @@ export function computeFreightInvoiceTotals(data: FreightInvoiceData) {
   return { totalUsd, totalMvr };
 }
 
-function buildFreightInvoiceDoc(data: FreightInvoiceData): jsPDF {
+let cachedLogoDataUrl: string | null | undefined;
+
+async function loadIndoRaajjeLogoDataUrl(): Promise<string | null> {
+  if (cachedLogoDataUrl !== undefined) return cachedLogoDataUrl;
+  if (typeof window === "undefined" || typeof fetch === "undefined") {
+    cachedLogoDataUrl = null;
+    return null;
+  }
+  try {
+    const res = await fetch("/indoraajje-icon-transparent.png");
+    if (!res.ok) {
+      cachedLogoDataUrl = null;
+      return null;
+    }
+    const blob = await res.blob();
+    const dataUrl = await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () =>
+        resolve(typeof reader.result === "string" ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+    cachedLogoDataUrl = dataUrl;
+    return dataUrl;
+  } catch {
+    cachedLogoDataUrl = null;
+    return null;
+  }
+}
+
+function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | null): jsPDF {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 12;
-  const accent: [number, number, number] = [126, 34, 146];
+  const accent: [number, number, number] = [208, 33, 38];
 
-  // Header
+  // Header Logo + Company Info
+  const textX = logoDataUrl ? margin + 19 : margin;
+  if (logoDataUrl) {
+    try {
+      doc.addImage(logoDataUrl, "PNG", margin, 12, 16, 16);
+    } catch {
+      // Ignore logo decode error in headless environments
+    }
+  }
+
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.setTextColor(15, 23, 42);
-  doc.text("INDORAAJJE EXPRESS", margin, 16);
+  doc.text("INDORAAJJE EXPRESS", textX, 16);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(51, 65, 85);
-  doc.text("Bizpoint Citra Raya Blok R3. No. 33", margin, 21);
-  doc.text("Kel. Suka Mulya, Kec. Cikupa, Kab. Tangerang 15710", margin, 25);
-  doc.text("Telp: +62 21 5964 7369 | Email: Info@indoraajje.id", margin, 29);
+  doc.text("Bizpoint Citra Raya Blok R3. No. 33", textX, 21);
+  doc.text("Kel. Suka Mulya, Kec. Cikupa, Kab. Tangerang 15710", textX, 25);
+  doc.text("Telp: +62 21 5964 7369 | Email: Info@indoraajje.id", textX, 29);
 
   // Right title box: INVOICE
   doc.setDrawColor(...accent);
@@ -219,13 +258,18 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData): jsPDF {
   return doc;
 }
 
-export function createFreightInvoicePreviewUrl(data: FreightInvoiceData): string {
-  const doc = buildFreightInvoiceDoc(data);
+export async function createFreightInvoicePreviewUrl(data: FreightInvoiceData): Promise<string> {
+  const logo = await loadIndoRaajjeLogoDataUrl();
+  const doc = buildFreightInvoiceDoc(data, logo);
   return URL.createObjectURL(doc.output("blob"));
 }
 
-export function generateFreightInvoicePdf(data: FreightInvoiceData, fileName?: string): void {
-  const doc = buildFreightInvoiceDoc(data);
+export async function generateFreightInvoicePdf(
+  data: FreightInvoiceData,
+  fileName?: string
+): Promise<void> {
+  const logo = await loadIndoRaajjeLogoDataUrl();
+  const doc = buildFreightInvoiceDoc(data, logo);
   const safeName = (fileName || `Freight_Invoice_${data.invoiceNo || "INDORAAJJE"}`)
     .replace(/[^a-zA-Z0-9_-]+/g, "_")
     .replace(/^_+|_+$/g, "");

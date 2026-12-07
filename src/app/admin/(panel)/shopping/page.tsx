@@ -7,511 +7,316 @@ import { AdminPaginator } from "@/components/AdminPaginator";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_SHOPPING, AdminShoppingRow } from "@/data/mock-admin";
 import {
-  CheckCircle2,
+  ChevronDown,
   Eye,
   Filter,
-  HeartHandshake,
   PackageCheck,
+  PackageOpen,
   PlaneTakeoff,
-  X,
-  XCircle,
 } from "lucide-react";
 
-interface PickupRow {
+const STATUS_OPTIONS = [
+  { value: "ALL", label: "All" },
+  { value: "REJECTED", label: "Cancelled" },
+  { value: "PENDING_QUOTE", label: "Requested" },
+  { value: "QUOTED", label: "Quoted" },
+  { value: "INVOICED", label: "Invoiced" },
+  { value: "CONFIRMED", label: "Quotation Confirmed" },
+  { value: "PAID", label: "Paid" },
+  { value: "PURCHASED", label: "Order Placed" },
+  { value: "IN_WAREHOUSE", label: "Completed" },
+];
+
+function formatDateAndTime(iso?: string, fallbackDate?: string, fallbackTime?: string) {
+  if (!iso) {
+    return { date: fallbackDate || "-", time: fallbackTime || "-" };
+  }
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) {
+    return { date: fallbackDate || iso, time: fallbackTime || "-" };
+  }
+  return {
+    date: d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+    time: d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true }),
+  };
+}
+
+function getShoppingStatusMeta(status: string): { label: string; cls: string } {
+  const s = (status || "").toUpperCase();
+  if (s === "PENDING_QUOTE" || s === "REQUESTED") {
+    return {
+      label: "REQUESTED",
+      cls: "border-amber-400 bg-amber-50 text-amber-700",
+    };
+  }
+  if (s === "QUOTED" || s === "QUOTATION READY") {
+    return {
+      label: "QUOTATION READY",
+      cls: "border-emerald-500 bg-emerald-50 text-emerald-700",
+    };
+  }
+  if (s === "INVOICED") {
+    return {
+      label: "INVOICED",
+      cls: "border-purple-400 bg-purple-50 text-purple-700",
+    };
+  }
+  if (s === "PURCHASED" || s === "ORDER PLACED") {
+    return {
+      label: "ORDER PLACED",
+      cls: "border-purple-400 bg-purple-50 text-purple-700",
+    };
+  }
+  if (s === "PAID" || s === "CONFIRMED" || s === "IN_WAREHOUSE" || s === "COMPLETED") {
+    return {
+      label: s === "IN_WAREHOUSE" ? "COMPLETED" : s,
+      cls: "border-emerald-500 bg-emerald-50 text-emerald-700",
+    };
+  }
+  if (s === "REJECTED" || s === "CANCELLED") {
+    return {
+      label: "CANCELLED",
+      cls: "border-rose-400 bg-rose-50 text-rose-600",
+    };
+  }
+  return {
+    label: s || "REQUESTED",
+    cls: "border-slate-300 bg-slate-50 text-slate-700",
+  };
+}
+
+interface ShoppingRow {
   id: string;
   orderNo: string;
   requestedAt: string;
   time: string;
-  customer: string;
+  customerName: string;
   suiteNo: string;
-  location: string;
-  supplier: string;
-  supplierContact: string;
-  pcs: number;
-  estWeight: string;
-  details: string;
-  status: "REQUESTED" | "CONFIRMED" | "PICKED" | "CANCELLED";
+  productName: string;
+  productUrl: string;
+  qty: number;
+  status: string;
+  itemPriceUsd?: number;
+  marginUsd?: number;
+  totalQuoteUsd?: number;
 }
 
-const INITIAL_PICKUPS: PickupRow[] = [
-  {
-    id: "pr-1",
-    orderNo: "PR/ID/2611-04",
-    requestedAt: "26 Nov 2026",
-    time: "09:40 AM",
-    customer: "Aishath Mohamed",
-    suiteNo: "SUITE RB-1042",
-    location: "Tanah Abang Blok A, Jakarta",
-    supplier: "Toko Batik Nusantara",
-    supplierContact: "+62 812-3344-5566",
-    pcs: 2,
-    estWeight: "3.5 kg",
-    details: "2 boxes of traditional batik shirts",
-    status: "REQUESTED",
-  },
-];
+const FALLBACK_SHOPPING: ShoppingRow[] = ADMIN_SHOPPING.map((r) => ({
+  ...r,
+  time: "-",
+  productUrl: "https://www.tokopedia.com",
+}));
 
 export default function AdminShoppingPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const tab: "shopping" | "pickup" =
-    searchParams.get("tab") === "pickup" ? "pickup" : "shopping";
-  const setTab = (next: "shopping" | "pickup") =>
-    router.replace(next === "shopping" ? "/admin/shopping" : "/admin/shopping?tab=pickup");
+  const [rows, setRows] = useState<ShoppingRow[]>(FALLBACK_SHOPPING);
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [filterOpen, setFilterOpen] = useState(false);
 
-  const [rows, setRows] = useState<AdminShoppingRow[]>(ADMIN_SHOPPING);
-  const [pickups, setPickups] = useState<PickupRow[]>(INITIAL_PICKUPS);
-
-  const [shoppingFilter, setShoppingFilter] = useState("ALL");
-  const [pickupFilter, setPickupFilter] = useState("ALL");
-
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [price, setPrice] = useState("45");
-  const [margin, setMargin] = useState("7");
-  const [viewPickup, setViewPickup] = useState<PickupRow | null>(null);
+  useEffect(() => {
+    if (searchParams.get("tab") === "pickup") {
+      router.replace("/admin/shopping/pickup");
+    }
+  }, [router, searchParams]);
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ items: AdminShoppingRow[] }>("/admin/shopping")
-      .then((res) => {
-        if (Array.isArray(res.items)) {
-          setRows(res.items);
-        }
-      })
-      .catch(() => {});
-
     apiFetch<{
-      pickups: Array<{
+      items: Array<{
         id: string;
         orderNo: string;
+        requestedAt: string;
         customerName: string;
-        vendor: string;
-        location: string;
-        status: PickupRow["status"];
+        suiteNo: string;
+        productName: string;
+        productUrl: string;
+        qty: number;
+        status: string;
+        itemPriceUsd?: number;
+        marginUsd?: number;
+        totalQuoteUsd?: number;
+        mappedPackageId?: string;
+        mappedPackageNo?: string;
+        itemStatus?: string;
       }>;
-    }>("/admin/pickups")
+    }>("/admin/shopping?limit=100")
       .then((res) => {
-        if (Array.isArray(res.pickups) && res.pickups.length > 0) {
-          setPickups(
-            res.pickups.map((p) => ({
-              id: p.id,
-              orderNo: p.orderNo,
-              requestedAt: "Today",
-              time: "-",
-              customer: p.customerName,
-              suiteNo: "-",
-              location: p.location,
-              supplier: p.vendor || "-",
-              supplierContact: "-",
-              pcs: 1,
-              estWeight: "-",
-              details: p.vendor || "-",
-              status: p.status === ("PICKED UP" as string) ? "PICKED" : p.status,
-            }))
+        if (Array.isArray(res.items)) {
+          setRows(
+            res.items.map((r) => {
+              const dt = formatDateAndTime(r.requestedAt);
+              return {
+                id: r.id,
+                orderNo: r.orderNo,
+                requestedAt: dt.date,
+                time: dt.time,
+                customerName: r.customerName,
+                suiteNo: r.suiteNo,
+                productName: r.productName,
+                productUrl: r.productUrl,
+                qty: r.qty,
+                status: r.status,
+                itemPriceUsd: r.itemPriceUsd,
+                marginUsd: r.marginUsd,
+                totalQuoteUsd: r.totalQuoteUsd,
+              };
+            })
           );
         }
       })
       .catch(() => {});
   }, []);
 
-  const filteredShopping = rows.filter(
-    (r) => shoppingFilter === "ALL" || r.status === shoppingFilter
-  );
-  const filteredPickups = pickups.filter(
-    (p) => pickupFilter === "ALL" || p.status === pickupFilter
-  );
+  const filtered = rows.filter((r) => statusFilter === "ALL" || r.status === statusFilter);
+  const paginated = filtered.slice(0, 15);
 
-  async function sendQuotation(id: string) {
-    const itemPriceUsd = Number(price) || 0;
-    const marginUsd = Number(margin) || 0;
-    if (hasAuthToken()) {
-      try {
-        await apiFetch(`/admin/shopping/${id}/quote`, {
-          method: "POST",
-          body: JSON.stringify({ itemPriceUsd, marginUsd }),
-        });
-      } catch {
-        // Keep local fallback
-      }
-    }
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              status: "QUOTATION CONFIRMED",
-              itemPriceUsd,
-              marginUsd,
-            }
-          : r
-      )
-    );
-    setEditingId(null);
-  }
+  const pendingAcceptedCount = rows.filter((r) => r.status === "PENDING_QUOTE").length;
+  const quotationConfirmedCount = rows.filter((r) => r.status === "QUOTED").length;
+  const paymentPendingCount = rows.filter((r) => r.status === "PAID" || r.status === "PURCHASED").length;
 
-  async function updatePickupStatus(id: string, nextStatus: PickupRow["status"]) {
-    if (hasAuthToken() && nextStatus === "PICKED") {
-      try {
-        await apiFetch(`/admin/pickups/${id}/complete`, { method: "POST" });
-      } catch {}
-    }
-    setPickups((prev) => prev.map((p) => (p.id === id ? { ...p, status: nextStatus } : p)));
-    setViewPickup((prev) => (prev && prev.id === id ? { ...prev, status: nextStatus } : prev));
-  }
+  const activeFilterLabel =
+    STATUS_OPTIONS.find((opt) => opt.value === statusFilter)?.label || "All";
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-2 text-xs font-semibold">
-        <button
-          type="button"
-          onClick={() => setTab("shopping")}
-          className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
-            tab === "shopping"
-              ? "bg-[var(--brand-accent)] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
-          }`}
-        >
-          Shopping Request / All
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("pickup")}
-          className={`rounded-full px-4 py-2 transition-colors cursor-pointer ${
-            tab === "pickup"
-              ? "bg-[var(--brand-accent)] text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:border-[var(--brand-accent)]"
-          }`}
-        >
-          Pickup Request / All
-        </button>
-      </div>
-
-      {/* Top 3 Cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">
-            {tab === "shopping" ? "Pending Accepted" : "Requested"}
-          </p>
-          <div className="mt-3 flex items-end justify-between">
-            <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
-              {tab === "shopping"
-                ? rows.filter((r) => r.status === "SHOPPING REQUESTED").length
-                : pickups.filter((p) => p.status === "REQUESTED").length}
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <HeartHandshake className="h-4 w-4" />
-            </span>
+      {/* Top 3 Stat Cards matching admin.shopme.mv/shopping */}
+      <div className="grid max-w-[740px] grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+          <div>
+            <p className="text-[13px] font-medium text-slate-600">Pending Accepted</p>
+            <p className="mt-2 text-[28px] font-bold leading-none text-slate-900">
+              {pendingAcceptedCount}
+            </p>
+          </div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-[#E05A47]">
+            <PackageOpen className="h-6 w-6" strokeWidth={1.8} />
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">
-            {tab === "shopping" ? "Quotation Confirmed" : "Confirmed"}
-          </p>
-          <div className="mt-3 flex items-end justify-between">
-            <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
-              {tab === "shopping"
-                ? rows.filter((r) => r.status === "QUOTATION CONFIRMED").length
-                : pickups.filter((p) => p.status === "CONFIRMED").length}
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]">
-              <PackageCheck className="h-4 w-4" />
-            </span>
+        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+          <div>
+            <p className="text-[13px] font-medium text-slate-600">Quotation Confirmed</p>
+            <p className="mt-2 text-[28px] font-bold leading-none text-slate-900">
+              {quotationConfirmedCount}
+            </p>
+          </div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-pink-50 text-[#EC4899]">
+            <PackageCheck className="h-6 w-6" strokeWidth={1.8} />
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">
-            {tab === "shopping" ? "Payment Pending" : "Picked"}
-          </p>
-          <div className="mt-3 flex items-end justify-between">
-            <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
-              {tab === "shopping"
-                ? rows.filter((r) => r.status === "PAYMENT PENDING").length
-                : pickups.filter((p) => p.status === "PICKED").length}
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[var(--dark-main)]">
-              <PlaneTakeoff className="h-4 w-4" />
-            </span>
+        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+          <div>
+            <p className="text-[13px] font-medium text-slate-600">Payment Pending</p>
+            <p className="mt-2 text-[28px] font-bold leading-none text-slate-900">
+              {paymentPendingCount}
+            </p>
+          </div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-[#8B5CF6]">
+            <PlaneTakeoff className="h-6 w-6" strokeWidth={1.8} />
           </div>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex items-center gap-2.5">
+      <div className="relative flex items-center gap-2.5">
         <Filter className="h-4 w-4 text-slate-500" />
-        {tab === "shopping" ? (
-          <>
-            <select
-              value={shoppingFilter}
-              onChange={(e) => setShoppingFilter(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
-            >
-              <option value="ALL">Status: All</option>
-              <option value="SHOPPING REQUESTED">Status: Requested</option>
-              <option value="QUOTATION CONFIRMED">Status: Quotation Confirmed</option>
-              <option value="PAYMENT PENDING">Status: Payment Pending</option>
-              <option value="PURCHASED">Status: Order Placed</option>
-            </select>
-            {shoppingFilter !== "ALL" && (
-              <button
-                type="button"
-                onClick={() => setShoppingFilter("ALL")}
-                className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
-              >
-                <XCircle className="h-5 w-5" />
-              </button>
-            )}
-          </>
-        ) : (
-          <>
-            <select
-              value={pickupFilter}
-              onChange={(e) => setPickupFilter(e.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
-            >
-              <option value="ALL">Status: All</option>
-              <option value="REQUESTED">Status: Requested</option>
-              <option value="CONFIRMED">Status: Confirmed</option>
-              <option value="PICKED">Status: Picked</option>
-              <option value="CANCELLED">Status: Cancelled</option>
-            </select>
-            {pickupFilter !== "ALL" && (
-              <button
-                type="button"
-                onClick={() => setPickupFilter("ALL")}
-                className="text-slate-500 hover:text-[var(--dark-main)] cursor-pointer"
-              >
-                <XCircle className="h-5 w-5" />
-              </button>
-            )}
-          </>
-        )}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setFilterOpen((o) => !o)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 shadow-xs hover:bg-slate-50"
+          >
+            <span>Status: {activeFilterLabel}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+          </button>
+          {filterOpen && (
+            <div className="absolute left-0 top-full z-20 mt-1 w-48 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+              {STATUS_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(opt.value);
+                    setFilterOpen(false);
+                  }}
+                  className={`flex w-full items-center px-3.5 py-2 text-left text-[13px] hover:bg-slate-50 ${
+                    statusFilter === opt.value
+                      ? "bg-slate-50 font-semibold text-slate-900"
+                      : "text-slate-700"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      {tab === "shopping" ? (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Order No.</th>
-                  <th className="px-4 py-3">Requested At</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">No. of items</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {filteredShopping.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#f9f9ff]">
-                    <td className="px-4 py-3.5 font-semibold text-[var(--dark-main)]">{row.orderNo}</td>
-                    <td className="px-4 py-3.5 text-slate-500">{row.requestedAt}</td>
-                    <td className="px-4 py-3.5">
-                      <p className="font-medium text-[var(--dark-main)]">{row.customerName}</p>
-                      <p className="text-[11px] text-slate-400">{row.suiteNo}</p>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                          row.status === "QUOTATION CONFIRMED"
-                            ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
-                            : "border-amber-200 bg-amber-50 text-amber-700"
-                        }`}
-                      >
-                        {row.status === "QUOTATION CONFIRMED" ? "QUOTATION READY" : row.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-slate-700">{row.qty}</td>
-                    <td className="px-4 py-3.5 text-right">
-                      {editingId === row.id ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <input
-                            type="number"
-                            value={price}
-                            onChange={(e) => setPrice(e.target.value)}
-                            className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-xs"
-                            placeholder="Price"
-                          />
-                          <input
-                            type="number"
-                            value={margin}
-                            onChange={(e) => setMargin(e.target.value)}
-                            className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-xs"
-                            placeholder="Fee"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => sendQuotation(row.id)}
-                            className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
-                          >
-                            Send
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="inline-flex items-center gap-1.5">
-                          {row.status === "SHOPPING REQUESTED" && (
-                            <button
-                              type="button"
-                              onClick={() => setEditingId(row.id)}
-                              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
-                            >
-                              Quote
-                            </button>
-                          )}
-                          <Link
-                            href={`/admin/shopping/${row.id}`}
-                            title="View Shopping Request"
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </Link>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <AdminPaginator total={filteredShopping.length} />
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full text-left">
-            <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500">
+      {/* Shopping Requests Table */}
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-slate-200/80 bg-white text-[12px] font-medium text-slate-500">
               <tr>
-                <th className="px-4 py-3">Order No.</th>
-                <th className="px-4 py-3">Requested At</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Pickup Location</th>
-                <th className="px-4 py-3">Supplier</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-5 py-3.5">Order No.</th>
+                <th className="px-5 py-3.5">Requested At</th>
+                <th className="px-5 py-3.5">Customer</th>
+                <th className="px-5 py-3.5">Status</th>
+                <th className="px-5 py-3.5">No. of items</th>
+                <th className="px-5 py-3.5 text-right" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
-              {filteredPickups.map((pr) => (
-                <tr key={pr.id} className="hover:bg-[#f9f9ff]">
-                  <td className="px-4 py-3.5 font-semibold text-[var(--dark-main)]">{pr.orderNo}</td>
-                  <td className="px-4 py-3.5">
-                    <p className="text-slate-700">{pr.requestedAt}</p>
-                    <p className="text-[11px] text-slate-400">{pr.time}</p>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <p className="font-medium text-[var(--dark-main)]">{pr.customer}</p>
-                    <p className="text-[11px] text-slate-400">{pr.suiteNo}</p>
-                  </td>
-                  <td className="px-4 py-3.5 text-slate-600">{pr.location}</td>
-                  <td className="px-4 py-3.5 text-slate-600">{pr.supplier}</td>
-                  <td className="px-4 py-3.5">
-                    <span
-                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                        pr.status === "PICKED" || pr.status === "CONFIRMED"
-                          ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
-                          : pr.status === "CANCELLED"
-                          ? "border-red-200 bg-red-50 text-red-600"
-                          : "border-amber-200 bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {pr.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3.5 text-right">
-                    <button
-                      type="button"
-                      title="View Pickup Request"
-                      onClick={() => setViewPickup(pr)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white cursor-pointer"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                    </button>
+            <tbody className="divide-y divide-slate-100">
+              {paginated.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-10 text-center text-slate-400">
+                    No shopping requests found.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                paginated.map((row) => {
+                  const badge = getShoppingStatusMeta(row.status);
+                  return (
+                    <tr key={row.id} className="transition hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5 font-medium text-slate-800">{row.orderNo}</td>
+                      <td className="px-5 py-3.5">
+                        <div className="text-slate-800">{row.requestedAt}</div>
+                        <div className="text-[11px] text-slate-400">{row.time}</div>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div className="text-slate-800">{row.customerName}</div>
+                        <div className="text-[11px] text-slate-400">{row.suiteNo}</div>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span
+                          className={`inline-flex items-center rounded border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${badge.cls}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-slate-800">{row.qty}</td>
+                      <td className="px-5 py-3.5 text-right">
+                        <Link
+                          href={`/admin/shopping/${row.id}`}
+                          title="View Shopping Request"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#5E5CE6] text-white shadow-xs transition hover:bg-[#4F46E5]"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
-          <AdminPaginator total={filteredPickups.length} />
         </div>
-      )}
 
-      {/* Modal: Pickup Request Detail */}
-      {viewPickup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-base font-bold text-[var(--dark-main)]">
-                  Pickup Request #: {viewPickup.orderNo}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {viewPickup.customer} ({viewPickup.suiteNo}) · {viewPickup.status}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setViewPickup(null)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <p className="text-slate-400">Pickup Location</p>
-                <p className="font-semibold text-[var(--dark-main)]">{viewPickup.location}</p>
-              </div>
-              <div>
-                <p className="text-slate-400">Supplier &amp; Contact</p>
-                <p className="font-semibold text-[var(--dark-main)]">{viewPickup.supplier}</p>
-                <p className="text-[11px] text-slate-500">{viewPickup.supplierContact}</p>
-              </div>
-              <div>
-                <p className="text-slate-400">No. of PCS / Est. Weight</p>
-                <p className="font-semibold text-[var(--dark-main)]">
-                  {viewPickup.pcs} pcs · {viewPickup.estWeight}
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-400">Package Details</p>
-                <p className="font-medium text-slate-700">{viewPickup.details}</p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
-              {viewPickup.status === "REQUESTED" && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => updatePickupStatus(viewPickup.id, "CANCELLED")}
-                    className="rounded-full border border-red-200 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
-                  >
-                    Reject
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updatePickupStatus(viewPickup.id, "CONFIRMED")}
-                    className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
-                  >
-                    Send Quotation / Confirm
-                  </button>
-                </>
-              )}
-              {viewPickup.status === "CONFIRMED" && (
-                <button
-                  type="button"
-                  onClick={() => updatePickupStatus(viewPickup.id, "PICKED")}
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Mark Picked
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+        <AdminPaginator total={filtered.length} />
+      </div>
     </div>
   );
 }

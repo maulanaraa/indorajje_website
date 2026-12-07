@@ -27,7 +27,6 @@ import {
   type FreightInvoiceData,
 } from "@/lib/freight-invoice-pdf";
 import {
-  ArrowLeft,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -241,64 +240,71 @@ export default function AdminShipmentDetailPage() {
 
   return (
     <div className="space-y-5">
-      <Link
-        href="/admin/shipments"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[var(--brand-accent)]"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Shipments
-      </Link>
-
-      {/* Top Header Card */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-lg font-bold text-[var(--dark-main)]">Shipment #: {sh.shipmentNo}</h1>
-            <span className="rounded-full border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[var(--brand-accent-dark)]">
-              {sh.status}
-            </span>
-            <button
-              type="button"
-              onClick={() => setLocked((p) => !p)}
-              className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] text-slate-600 hover:bg-slate-200 cursor-pointer"
-            >
-              {locked ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3 text-[var(--brand-accent)]" />}
-              {locked ? "Shipment is locked" : "Unlocked"}
-            </button>
+      {/* Top Header Card (matching Shopme) */}
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-lg font-bold text-[var(--dark-main)]">
+                Shipment #: {sh.shipmentNo}
+              </h1>
+              <span className="rounded border border-purple-400 bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-purple-700">
+                {sh.status}
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs text-slate-600">
+              <strong className="text-[var(--dark-main)]">{sh.customerName}</strong> ({sh.suiteNo}) ·{" "}
+              {detail?.billTo.email || "customer@example.mv"}
+            </p>
           </div>
-          <p className="mt-1.5 text-xs text-slate-600">
-            <strong className="text-[var(--dark-main)]">{sh.customerName}</strong> ({sh.suiteNo}) ·{" "}
-            {detail?.billTo.email || "customer@example.mv"}
-          </p>
+          <button
+            type="button"
+            title={locked ? "Shipment is locked" : "Unlocked"}
+            onClick={() => setLocked((p) => !p)}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 cursor-pointer"
+          >
+            {locked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5 text-[var(--brand-accent)]" />}
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {!approved && (
-            <button
-              type="button"
-              onClick={async () => {
-                if (hasAuthToken() && sh.invoiceId) {
-                  try {
-                    await apiFetch(`/admin/invoices/${sh.invoiceId}/approve`, {
-                      method: "POST",
-                    });
-                  } catch {
-                    return;
-                  }
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3.5">
+          <button
+            type="button"
+            disabled={approved}
+            onClick={async () => {
+              if (approved) return;
+              if (hasAuthToken() && sh.invoiceId) {
+                try {
+                  await apiFetch(`/admin/invoices/${sh.invoiceId}/approve`, {
+                    method: "POST",
+                  });
+                } catch {
+                  return;
                 }
-                setApproved(true);
-              }}
-              className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
-            >
-              Approve Payment
-            </button>
-          )}
+              }
+              setApproved(true);
+            }}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+              approved
+                ? "border border-emerald-200 bg-emerald-50 text-emerald-700 cursor-default"
+                : "bg-[var(--brand-accent)] text-white"
+            }`}
+          >
+            {approved ? "Payment Approved" : "Approve Payment"}
+          </button>
           <button
             type="button"
             onClick={() => void openShippingLabelPreview()}
-            className="inline-flex items-center gap-1 rounded-full bg-[var(--dark-main)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" /> Print Hold Label
+          </button>
+          <button
+            type="button"
+            onClick={() => setLocked(true)}
+            className="rounded-md border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+          >
+            Discard
           </button>
           <button
             type="button"
@@ -352,7 +358,7 @@ export default function AdminShipmentDetailPage() {
                   generateCommercialInvoicePdf(payload, `Commercial_Invoice_${sh.shipmentNo}`),
               });
             }}
-            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
+            className="rounded-md border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
           >
             Commercial Invoice
           </button>
@@ -360,34 +366,53 @@ export default function AdminShipmentDetailPage() {
       </div>
 
       {/* Shipment Details Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-sm font-bold text-[var(--dark-main)]">Shipment Details</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
             <p className="text-[11px] text-slate-400">Carrier / Mode</p>
             <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">
-              {sh.courier} (Air Freight)
+              {sh.courier} (air)
             </p>
             <p className="tabular-nums text-[11px] text-slate-500">{sh.trackingNo}</p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-400">Weight / Vol. Weight</p>
-            <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">{displayWeightKg} kg / 4.2 kg</p>
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-400">Customs Value</p>
-            <p className="mt-0.5 tabular-nums text-xs font-semibold text-[var(--dark-main)]">${customsValueUsd.toFixed(2)} USD</p>
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-400">Packages Count / Manifested</p>
+            <p className="text-[11px] text-slate-400">Weight / Volumetric weight</p>
             <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">
-              {sh.packagesCount} Packages · {sh.status === "SHIPPED" ? "Yes" : "No"}
+              {displayWeightKg}kg / 4.2kg
             </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-400">Customs Value · Dangerous Good</p>
+            <p className="mt-0.5 tabular-nums text-xs font-semibold text-[var(--dark-main)]">
+              ${customsValueUsd.toFixed(2)} · No
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-400">Packages Count</p>
+            <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">
+              {sh.packagesCount}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-400">Manifested</p>
+            <p className="mt-0.5 text-xs font-semibold text-[var(--dark-main)]">
+              {sh.status === "SHIPPED" ? "Yes" : "No"}
+            </p>
+          </div>
+          <div className="flex items-center">
+            <Link
+              href="/admin/my-suite"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300"
+            >
+              Add to rack →
+            </Link>
           </div>
         </div>
 
-        {/* Piece Measurements */}
+        {/* 1 Piece Measurements */}
         <div className="mt-5">
+          <h3 className="mb-2 text-xs font-bold text-[var(--dark-main)]">1 Piece Measurements</h3>
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
               <tr>
@@ -395,27 +420,31 @@ export default function AdminShipmentDetailPage() {
                 <th className="px-3 py-2">Weight</th>
                 <th className="px-3 py-2">Volumetric Weight (LxWxH)</th>
                 <th className="px-3 py-2">Label</th>
-                <th className="px-3 py-2 text-right">Action</th>
+                <th className="px-3 py-2 text-right" />
               </tr>
             </thead>
             <tbody>
               <tr className="border-b border-slate-100">
                 <td className="px-3 py-2.5">1</td>
-                <td className="px-3 py-2.5 font-semibold">4.5 kg</td>
+                <td className="px-3 py-2.5 font-semibold">{displayWeightKg} kg</td>
                 <td className="px-3 py-2.5">4.2 kg (35cm x 28cm x 22cm)</td>
                 <td className="px-3 py-2.5 tabular-nums">2464 - 1A</td>
                 <td className="px-3 py-2.5 text-right">
                   <button
                     type="button"
+                    title="Print Piece Label"
                     onClick={() => void openShippingLabelPreview(1)}
-                    className="rounded-full bg-[var(--dark-main)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-slate-300 cursor-pointer"
                   >
-                    Print Piece Label
+                    <Printer className="h-3.5 w-3.5" />
                   </button>
                 </td>
               </tr>
             </tbody>
           </table>
+          <p className="mt-3 text-[11px] text-slate-400">
+            Requested by {sh.customerName} ({sh.suiteNo}) on {sh.createdAt}
+          </p>
         </div>
       </div>
 
@@ -457,12 +486,23 @@ export default function AdminShipmentDetailPage() {
         </div>
       </div>
 
-      {/* Invoices + Shipping Address + Vertical Tracking Timeline */}
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-          <div className="flex items-center justify-between pb-3">
-            <h2 className="text-sm font-bold text-[var(--dark-main)]">Invoices</h2>
-          </div>
+      {/* Invoices (Full Width) */}
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex items-center justify-between pb-3">
+          <h2 className="text-sm font-bold text-[var(--dark-main)]">Invoices</h2>
+          <button
+            type="button"
+            disabled={approved}
+            onClick={() => !approved && setApproved(true)}
+            className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+              approved
+                ? "border border-emerald-200 bg-emerald-50 text-emerald-700 cursor-default"
+                : "bg-[var(--brand-accent)] text-white cursor-pointer"
+            }`}
+          >
+            {approved ? "Payment Approved" : "Approve Payment"}
+          </button>
+        </div>
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
               <tr>
@@ -499,7 +539,7 @@ export default function AdminShipmentDetailPage() {
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                         approved
-                          ? "border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 text-[var(--brand-accent-dark)]"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                           : "border-red-200 bg-red-50 text-red-600"
                       }`}
                     >
@@ -509,7 +549,7 @@ export default function AdminShipmentDetailPage() {
                   <td className="px-3 py-3 text-right">
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         const created = detail?.shipment.createdAt
                           ? new Date(detail.shipment.createdAt)
                           : new Date();
@@ -551,13 +591,14 @@ export default function AdminShipmentDetailPage() {
                           ],
                         };
 
-                        const url = createFreightInvoicePreviewUrl(freightData);
+                        const url = await createFreightInvoicePreviewUrl(freightData);
                         setPdfPreview({
                           title: `Freight Invoice Preview — ${displayInvoiceNo}`,
                           subtitle: "Tagihan Ongkir Customer (PDF) · Format Billing Invoice IndoRaajje",
                           url,
-                          onDownload: () =>
-                            generateFreightInvoicePdf(freightData, `Freight_Invoice_${displayInvoiceNo}`),
+                          onDownload: () => {
+                            void generateFreightInvoicePdf(freightData, `Freight_Invoice_${displayInvoiceNo}`);
+                          },
                         });
                       }}
                       className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-semibold text-[var(--dark-main)] hover:border-[var(--brand-accent)] cursor-pointer"
@@ -586,35 +627,45 @@ export default function AdminShipmentDetailPage() {
 
           <div className="mt-5 border-t border-slate-100 pt-4">
             <h3 className="text-xs font-bold uppercase text-slate-500">Shipping Address</h3>
-            <p className="mt-1.5 text-xs text-slate-800">
-              {detail?.billTo
-                ? `${detail.billTo.addressLine}, ${detail.billTo.city} ${detail.billTo.postalCode}, ${detail.billTo.country} · ${detail.billTo.name} (${detail.billTo.phone || "-"})`
-                : `H. Orchid Magu, ${sh.toCountry} · ${sh.customerName} (+960 778-9012)`}
-            </p>
+            <div className="mt-1.5 space-y-0.5 text-xs text-slate-700">
+              <p className="font-semibold text-[var(--dark-main)]">
+                {detail?.billTo.addressLine || "H. Orchid Magu"}
+              </p>
+              <p>{detail?.billTo.city || sh.toCountry}</p>
+              <p>{detail?.billTo.country || sh.toCountry}</p>
+              <p className="text-slate-500">POSTAL CODE: {detail?.billTo.postalCode || "20002"}</p>
+              <p className="pt-1 font-medium text-[var(--dark-main)]">
+                {detail?.billTo.name || sh.customerName} ({detail?.billTo.phone || "+960 778-9012"})
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-[var(--dark-main)]">Tracking Timeline</h2>
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-3">
+          <h2 className="text-sm font-bold text-[var(--dark-main)]">Tracking</h2>
           <ol className="mt-4 space-y-3 text-xs">
             {TIMELINE_STEPS.map((step, idx) => {
               const done = idx <= activeIdx;
               return (
-                <li key={step} className="flex items-center gap-2.5">
+                <li key={step} className="flex items-start gap-2.5">
                   <CheckCircle2
-                    className={`h-4 w-4 shrink-0 ${
+                    className={`mt-0.5 h-4 w-4 shrink-0 ${
                       done ? "text-[var(--brand-accent)]" : "text-slate-300"
                     }`}
                   />
-                  <span className={done ? "font-semibold text-[var(--dark-main)]" : "text-slate-400"}>
-                    {step}
-                  </span>
+                  <div>
+                    <p className={done ? "font-semibold text-[var(--dark-main)]" : "text-slate-400"}>
+                      {step}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {done ? `${step} completed · ${sh.createdAt}` : "Pending next checkpoint"}
+                    </p>
+                  </div>
                 </li>
               );
             })}
           </ol>
         </div>
-      </div>
 
       {/* Shipment Photos + Action Logs */}
       <div className="grid gap-5 lg:grid-cols-2">
