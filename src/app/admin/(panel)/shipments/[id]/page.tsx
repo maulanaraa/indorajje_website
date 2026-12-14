@@ -104,6 +104,22 @@ export default function AdminShipmentDetailPage() {
     { id: "sl-1", text: "Shipment created from consolidated packages", at: "26 Nov 2026, 09:20" },
   ]);
   const [photos, setPhotos] = useState<string[]>(["shipment-scale-photo.jpg"]);
+  const [raiseModalOpen, setRaiseModalOpen] = useState(false);
+  const [freightChargeUsd, setFreightChargeUsd] = useState<string>(String(sh.shippingFeeUsd ?? 14.5));
+  const [codEnabled, setCodEnabled] = useState(false);
+  const [consolidationEnabled, setConsolidationEnabled] = useState(false);
+  const [boxSize, setBoxSize] = useState<"SMALL" | "MEDIUM" | "LARGE">("MEDIUM");
+  const [miscEnabled, setMiscEnabled] = useState(false);
+  const [miscAmountIdr, setMiscAmountIdr] = useState("0");
+  const [miscDesc, setMiscDesc] = useState("");
+  const [taxEnabled, setTaxEnabled] = useState(false);
+  const [taxAmountIdr, setTaxAmountIdr] = useState("0");
+  const [discountEnabled, setDiscountEnabled] = useState(false);
+  const [discountPct, setDiscountPct] = useState("0");
+  const [packageContents, setPackageContents] = useState("");
+  const [shipmentDate, setShipmentDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [raisingBusy, setRaisingBusy] = useState(false);
+  const [raiseToast, setRaiseToast] = useState<string | null>(null);
   const [pdfPreview, setPdfPreview] = useState<{
     title: string;
     subtitle: string;
@@ -268,6 +284,16 @@ export default function AdminShipmentDetailPage() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3.5">
+          <button
+            type="button"
+            onClick={() => {
+              setFreightChargeUsd(String(detail?.shipment.shippingFeeUsd ?? sh.shippingFeeUsd ?? 14.5));
+              setRaiseModalOpen(true);
+            }}
+            className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
+          >
+            Raise Invoice
+          </button>
           <button
             type="button"
             disabled={approved}
@@ -490,6 +516,16 @@ export default function AdminShipmentDetailPage() {
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between pb-3">
           <h2 className="text-sm font-bold text-[var(--dark-main)]">Invoices</h2>
+          <button
+            type="button"
+            onClick={() => {
+              setFreightChargeUsd(String(detail?.shipment.shippingFeeUsd ?? sh.shippingFeeUsd ?? 14.5));
+              setRaiseModalOpen(true);
+            }}
+            className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
+          >
+            Raise Invoice
+          </button>
           <button
             type="button"
             disabled={approved}
@@ -806,6 +842,271 @@ export default function AdminShipmentDetailPage() {
           </div>
         </div>
       )}
+
+      {/* Raise Invoice Modal (Redbox-style Additional Fees) */}
+      {raiseModalOpen && (() => {
+        const IDR_PER_USD = 15800;
+        const MVR_PER_USD = 15.42;
+        const freightIdr = Math.round((parseFloat(freightChargeUsd) || 0) * IDR_PER_USD);
+        const boxFeeIdr = consolidationEnabled
+          ? boxSize === "SMALL"
+            ? 25000
+            : boxSize === "MEDIUM"
+            ? 36250
+            : 55000
+          : 0;
+        const codFeeIdr = codEnabled ? Math.round(freightIdr * 0.11) : 0;
+        const miscIdr = miscEnabled ? Math.max(0, parseFloat(miscAmountIdr) || 0) : 0;
+        const taxIdr = taxEnabled ? Math.max(0, parseFloat(taxAmountIdr) || 0) : 0;
+        const subIdr = freightIdr + boxFeeIdr + codFeeIdr + miscIdr + taxIdr;
+        const disc = discountEnabled ? Math.min(100, Math.max(0, parseFloat(discountPct) || 0)) : 0;
+        const totalIdr = Math.round(subIdr * (1 - disc / 100));
+        const totalUsd = Number((totalIdr / IDR_PER_USD).toFixed(2));
+        const totalMvr = Number((totalUsd * MVR_PER_USD).toFixed(2));
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h2 className="text-base font-bold text-[var(--dark-main)]">
+                  Raise Invoice — {sh.shipmentNo}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setRaiseModalOpen(false)}
+                  className="rounded-full p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-4 text-xs">
+                <div>
+                  <label className="block font-medium text-slate-600">Freight Charge (USD)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={freightChargeUsd}
+                    onChange={(e) => setFreightChargeUsd(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums"
+                  />
+                  <p className="mt-1 font-semibold text-slate-700">
+                    IDR {freightIdr.toLocaleString("id-ID")}
+                  </p>
+                </div>
+
+                <div className="space-y-2.5 border-t border-slate-100 pt-3">
+                  <p className="font-semibold text-slate-700">Additional Fee(s)</p>
+
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={codEnabled}
+                      onChange={(e) => setCodEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-[#0f172a]"
+                    />
+                    <span>Cash on Delivery Fee (11%) — IDR {codFeeIdr.toLocaleString("id-ID")}</span>
+                  </label>
+
+                  <div className="space-y-1.5">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={consolidationEnabled}
+                        onChange={(e) => setConsolidationEnabled(e.target.checked)}
+                        className="h-4 w-4 accent-[#0f172a]"
+                      />
+                      <span>Consolidation Charges</span>
+                    </label>
+                    {consolidationEnabled && (
+                      <select
+                        value={boxSize}
+                        onChange={(e) => setBoxSize(e.target.value as "SMALL" | "MEDIUM" | "LARGE")}
+                        className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs"
+                      >
+                        <option value="SMALL">Small box - IDR 25.000</option>
+                        <option value="MEDIUM">Medium box - IDR 36.250</option>
+                        <option value="LARGE">Large box - IDR 55.000</option>
+                      </select>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={miscEnabled}
+                        onChange={(e) => setMiscEnabled(e.target.checked)}
+                        className="h-4 w-4 accent-[#0f172a]"
+                      />
+                      <span>Miscellaneous Charges and Description</span>
+                    </label>
+                    {miscEnabled && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="Amount (IDR)"
+                          value={miscAmountIdr}
+                          onChange={(e) => setMiscAmountIdr(e.target.value)}
+                          className="rounded-md border border-slate-300 px-3 py-1.5"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Description"
+                          value={miscDesc}
+                          onChange={(e) => setMiscDesc(e.target.value)}
+                          className="rounded-md border border-slate-300 px-3 py-1.5"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={taxEnabled}
+                        onChange={(e) => setTaxEnabled(e.target.checked)}
+                        className="h-4 w-4 accent-[#0f172a]"
+                      />
+                      <span>Tax Charges</span>
+                    </label>
+                    {taxEnabled && (
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="Tax Amount (IDR)"
+                        value={taxAmountIdr}
+                        onChange={(e) => setTaxAmountIdr(e.target.value)}
+                        className="w-full rounded-md border border-slate-300 px-3 py-1.5"
+                      />
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={discountEnabled}
+                        onChange={(e) => setDiscountEnabled(e.target.checked)}
+                        className="h-4 w-4 accent-[#0f172a]"
+                      />
+                      <span>Discount (%)</span>
+                    </label>
+                    {discountEnabled && (
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        placeholder="Discount %"
+                        value={discountPct}
+                        onChange={(e) => setDiscountPct(e.target.value)}
+                        className="w-full rounded-md border border-slate-300 px-3 py-1.5"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-slate-50 p-3.5 space-y-1 tabular-nums">
+                  <p className="font-semibold text-slate-600">Total Price</p>
+                  <p className="text-base font-bold text-slate-900">USD {totalUsd.toFixed(2)}</p>
+                  <p className="text-xs font-semibold text-slate-700">
+                    IDR {totalIdr.toLocaleString("id-ID")}
+                  </p>
+                  <p className="text-xs font-semibold text-slate-700">MVR {totalMvr.toFixed(2)}</p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block font-medium text-slate-600">Package Contents</label>
+                    <input
+                      type="text"
+                      placeholder="Package contents"
+                      value={packageContents}
+                      onChange={(e) => setPackageContents(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-slate-600">Shipment Date</label>
+                    <input
+                      type="date"
+                      value={shipmentDate}
+                      onChange={(e) => setShipmentDate(e.target.value)}
+                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                    />
+                  </div>
+                </div>
+
+                {raiseToast && (
+                  <p className="rounded-md bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+                    {raiseToast}
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setRaiseModalOpen(false)}
+                    className="rounded-md border border-slate-200 px-4 py-2 text-[13px] font-medium text-slate-700 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={raisingBusy || totalUsd <= 0}
+                    onClick={async () => {
+                      setRaisingBusy(true);
+                      if (hasAuthToken()) {
+                        try {
+                          const res = await apiFetch<{ invoiceNo: string }>(
+                            `/admin/shipments/${sh.id}/raise-invoice`,
+                            {
+                              method: "POST",
+                              body: JSON.stringify({
+                                totalUsd,
+                                packageContents,
+                                shipmentDate,
+                                additionalFees: {
+                                  codFeeIdr,
+                                  consolidationBox: consolidationEnabled ? boxSize : null,
+                                  boxFeeIdr,
+                                  miscIdr,
+                                  miscDesc,
+                                  taxIdr,
+                                  discountPct: disc,
+                                },
+                              }),
+                            }
+                          );
+                          setSh((prev) => ({
+                            ...prev,
+                            invoiceNo: res.invoiceNo,
+                            shippingFeeUsd: totalUsd,
+                            payment: "UNPAID",
+                          }));
+                          setApproved(false);
+                          setRaiseToast(`Invoice ${res.invoiceNo} raised ($${totalUsd.toFixed(2)})`);
+                          setTimeout(() => setRaiseModalOpen(false), 900);
+                        } catch {}
+                      } else {
+                        setSh((prev) => ({ ...prev, shippingFeeUsd: totalUsd, payment: "UNPAID" }));
+                        setRaiseModalOpen(false);
+                      }
+                      setRaisingBusy(false);
+                    }}
+                    className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white disabled:opacity-50 cursor-pointer"
+                  >
+                    {raisingBusy ? "Raising..." : "Raise Invoice"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

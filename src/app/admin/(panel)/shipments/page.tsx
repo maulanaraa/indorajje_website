@@ -214,9 +214,10 @@ export default function AdminShipmentsPage() {
     e.preventDefault();
     const cust = ADMIN_CUSTOMERS.find((c) => c.id === newCustomerId) ?? ADMIN_CUSTOMERS[0];
     const seq = shipments.length + 1;
+    const prefix = newCourier === "REDBOX" ? "RB" : "IDRJ";
     const next: ExtendedShipmentRow = {
       id: `as-new-${seq}`,
-      shipmentNo: `SHP-2611-${String(100 + seq)}`,
+      shipmentNo: `${prefix}-261-${String(100 + seq).slice(-3)}`,
       courier: newCourier,
       trackingNo: `${newCourier}-${261100 + seq}`,
       customerName: cust.name,

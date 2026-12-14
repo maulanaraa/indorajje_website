@@ -8,8 +8,10 @@ import { ADMIN_PACKAGES, ADMIN_SHOPPING } from "@/data/mock-admin";
 import {
   Check,
   ChevronRight,
+  Copy,
   Info,
   Mail,
+  MessageCircle,
   MessageSquare,
   MoreVertical,
   PackageCheck,
@@ -34,6 +36,10 @@ interface ShoppingDetail {
   productUrl?: string;
   qty: number;
   notes?: string;
+  brand?: string;
+  color?: string;
+  size?: string;
+  rejectReason?: string;
   status: string;
   itemPriceUsd?: number;
   marginUsd?: number;
@@ -119,9 +125,15 @@ export default function AdminShoppingDetailPage() {
   const [itemChecked, setItemChecked] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editItemModalOpen, setEditItemModalOpen] = useState(false);
+  const [modalProductInput, setModalProductInput] = useState("");
+  const [modalBrandInput, setModalBrandInput] = useState("");
+  const [modalColorInput, setModalColorInput] = useState("");
+  const [modalSizeInput, setModalSizeInput] = useState("");
   const [modalPriceInput, setModalPriceInput] = useState("0");
   const [modalAvailableInput, setModalAvailableInput] = useState(true);
   const [remarksModalOpen, setRemarksModalOpen] = useState(false);
+  const [rejectModalOpen, setRejectModalOpen] = useState(false);
+  const [rejectReasonInput, setRejectReasonInput] = useState("");
 
   const [mapped, setMapped] = useState(false);
   const [mappedPackageId, setMappedPackageId] = useState<string | null>(null);
@@ -173,6 +185,13 @@ export default function AdminShoppingDetailPage() {
   function showToast(msg: string) {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3500);
+  }
+
+  async function copyValue(label: string, val: string) {
+    try {
+      await navigator.clipboard.writeText(val);
+      showToast(`Copied ${label}: ${val}`);
+    } catch {}
   }
 
   async function handleSearchPackage(e: FormEvent) {
@@ -266,6 +285,10 @@ export default function AdminShoppingDetailPage() {
           body: JSON.stringify({
             itemPriceUsd: itemPriceToSave,
             marginUsd: Number((commissionUsd + gstUsd).toFixed(2)),
+            productName: req.productName,
+            brand: req.brand || "",
+            color: req.color || "",
+            size: req.size || "",
           }),
         });
       } catch (err) {
@@ -282,18 +305,27 @@ export default function AdminShoppingDetailPage() {
     showToast("Quotation sent to customer");
   }
 
-  async function handleReject() {
+  async function handleRejectSubmit(e: FormEvent) {
+    e.preventDefault();
+    const reason = rejectReasonInput.trim();
+    if (!reason) return;
     setBusyAction(true);
     if (hasAuthToken()) {
       try {
-        await apiFetch(`/admin/shopping/${req.id}/reject`, { method: "POST" });
+        await apiFetch(`/admin/shopping/${req.id}/reject`, {
+          method: "POST",
+          body: JSON.stringify({ reason }),
+        });
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to reject request");
         setBusyAction(false);
         return;
       }
     }
+    setReq((prev) => ({ ...prev, rejectReason: reason }));
     setStatus("REJECTED");
+    setRejectModalOpen(false);
+    setRejectReasonInput("");
     setBusyAction(false);
     showToast("Shopping request rejected");
   }
@@ -315,19 +347,54 @@ export default function AdminShoppingDetailPage() {
   }
 
   function openEditItemModal() {
+    setModalProductInput(req.productName);
+    setModalBrandInput(req.brand || "");
+    setModalColorInput(req.color || "");
+    setModalSizeInput(req.size || "");
     setModalPriceInput(String(unitPrice));
     setModalAvailableInput(available);
     setMenuOpen(false);
     setEditItemModalOpen(true);
   }
 
-  function handleSaveItemModal(e: FormEvent) {
+  async function handleSaveItemModal(e: FormEvent) {
     e.preventDefault();
     const parsed = parseFloat(modalPriceInput);
-    setUnitPrice(Number.isFinite(parsed) && parsed >= 0 ? parsed : 0);
+    const nextUnitPrice = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    const nextSubTotal = nextUnitPrice * req.qty;
+    const nextComm = Number(((nextSubTotal * commissionPct) / 100).toFixed(2));
+    const nextGst = Number((((nextSubTotal + nextComm) * 0.08) / 10).toFixed(2));
+
+    if (hasAuthToken()) {
+      try {
+        await apiFetch(`/admin/shopping/${req.id}/update-item`, {
+          method: "POST",
+          body: JSON.stringify({
+            productName: modalProductInput.trim() || req.productName,
+            brand: modalBrandInput.trim(),
+            color: modalColorInput.trim(),
+            size: modalSizeInput.trim(),
+            itemPriceUsd: nextSubTotal,
+            marginUsd: Number((nextComm + nextGst).toFixed(2)),
+          }),
+        });
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed updating item");
+        return;
+      }
+    }
+
+    setReq((prev) => ({
+      ...prev,
+      productName: modalProductInput.trim() || prev.productName,
+      brand: modalBrandInput.trim(),
+      color: modalColorInput.trim(),
+      size: modalSizeInput.trim(),
+    }));
+    setUnitPrice(nextUnitPrice);
     setAvailable(modalAvailableInput);
     setEditItemModalOpen(false);
-    showToast("Item price updated");
+    showToast("Item details updated");
   }
 
   function handleAddActionLog(e: FormEvent) {
@@ -371,8 +438,16 @@ export default function AdminShoppingDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-white px-6 py-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[20px] font-bold tracking-tight text-slate-900">
-              Shopping Request #: {req.orderNo}
+            <h1 className="inline-flex items-center gap-2 text-[20px] font-bold tracking-tight text-slate-900">
+              <span>Shopping Request #: {req.orderNo}</span>
+              <button
+                type="button"
+                onClick={() => void copyValue("Order No", req.orderNo)}
+                title="Copy Order No."
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </button>
             </h1>
             <span
               className={`inline-flex items-center rounded border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${badge.cls}`}
@@ -384,17 +459,60 @@ export default function AdminShoppingDetailPage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-slate-700">
             <span className="inline-flex items-center gap-1.5">
               <User className="h-3.5 w-3.5 text-slate-400" />
-              {req.customerName}({req.suiteNo})
+              <button
+                type="button"
+                onClick={() => void copyValue("Customer", req.customerName)}
+                title="Copy Customer Name"
+                className="hover:underline cursor-pointer"
+              >
+                {req.customerName}
+              </button>
+              <button
+                type="button"
+                onClick={() => void copyValue("Suite ID", req.suiteNo)}
+                title="Copy Suite ID"
+                className="text-slate-500 hover:underline cursor-pointer"
+              >
+                ({req.suiteNo})
+              </button>
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void copyValue("Email", req.customerEmail || "customer@indoraajje.demo")}
+              title="Copy Email"
+              className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
+            >
               <Mail className="h-3.5 w-3.5 text-slate-400" />
               {req.customerEmail || "customer@indoraajje.demo"}
-            </span>
+              <Copy className="h-3 w-3 text-slate-400" />
+            </button>
           </div>
-          <div className="flex items-center gap-1.5 text-[13px] text-slate-700">
-            <Phone className="h-3.5 w-3.5 text-slate-400" />
-            {req.customerPhone || "+960 778-1000"}
+          <div className="flex flex-wrap items-center gap-3 text-[13px] text-slate-700">
+            <button
+              type="button"
+              onClick={() => void copyValue("Phone", req.customerPhone || "+960 778-1000")}
+              title="Copy Phone"
+              className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
+            >
+              <Phone className="h-3.5 w-3.5 text-slate-400" />
+              {req.customerPhone || "+960 778-1000"}
+              <Copy className="h-3 w-3 text-slate-400" />
+            </button>
+            <a
+              href={`https://wa.me/${(req.customerPhone || "9607781000").replace(/[^0-9]/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp
+            </a>
           </div>
+          {status === "REJECTED" && req.rejectReason && (
+            <p className="text-xs font-medium text-rose-600">
+              Reject Reason: {req.rejectReason}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -411,7 +529,7 @@ export default function AdminShoppingDetailPage() {
               <button
                 type="button"
                 disabled={busyAction}
-                onClick={handleReject}
+                onClick={() => setRejectModalOpen(true)}
                 className="rounded-md bg-[#D02126] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition hover:bg-[#b51b20] disabled:opacity-60 cursor-pointer"
               >
                 Reject
@@ -466,6 +584,7 @@ export default function AdminShoppingDetailPage() {
                 <tr>
                   <th className="w-10 px-4 py-3.5" />
                   <th className="px-4 py-3.5">Item Name</th>
+                  <th className="px-4 py-3.5">Brand</th>
                   <th className="px-4 py-3.5">Color/Size</th>
                   <th className="px-4 py-3.5">Available</th>
                   <th className="px-4 py-3.5">Status</th>
@@ -506,9 +625,12 @@ export default function AdminShoppingDetailPage() {
                       </div>
                     </div>
                   </td>
+                  <td className="px-4 py-4 text-[12px] font-medium text-slate-700">
+                    {req.brand || "-"}
+                  </td>
                   <td className="px-4 py-4 text-[12px] text-slate-700">
-                    <div>Color: -</div>
-                    <div>Size: -</div>
+                    <div>Color: {req.color || "-"}</div>
+                    <div>Size: {req.size || "-"}</div>
                   </td>
                   <td className="px-4 py-4">
                     {(status !== "PENDING_QUOTE" || unitPrice > 0) && (
@@ -826,6 +948,56 @@ export default function AdminShoppingDetailPage() {
             <form onSubmit={handleSaveItemModal} className="mt-5 space-y-4">
               <div>
                 <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={modalProductInput}
+                  onChange={(e) => setModalProductInput(e.target.value)}
+                  className="w-full rounded-md border border-slate-300 px-3.5 py-2 text-[14px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                    Brand
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Nike"
+                    value={modalBrandInput}
+                    onChange={(e) => setModalBrandInput(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                    Color
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Black"
+                    value={modalColorInput}
+                    onChange={(e) => setModalColorInput(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                    Size
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. M"
+                    value={modalSizeInput}
+                    onChange={(e) => setModalSizeInput(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-slate-500">
                   Unit Price ($) *
                 </label>
                 <input
@@ -854,6 +1026,55 @@ export default function AdminShoppingDetailPage() {
                   className="rounded-md bg-[var(--brand-accent)] px-5 py-2 text-[13px] font-medium text-white cursor-pointer"
                 >
                   Save
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Request Modal */}
+      {rejectModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[18px] font-semibold text-slate-900">Reject Shopping Request</h3>
+              <button
+                type="button"
+                onClick={() => setRejectModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleRejectSubmit} className="mt-4 space-y-4">
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                  Reason / Remarks *
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  placeholder="e.g. Dangerous Goods / Prohibited item"
+                  value={rejectReasonInput}
+                  onChange={(e) => setRejectReasonInput(e.target.value)}
+                  className="w-full rounded-md border border-slate-300 p-3 text-[13px] text-slate-900 focus:border-[#D02126] focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRejectModalOpen(false)}
+                  className="rounded-md border border-slate-200 px-4 py-2 text-[13px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyAction}
+                  className="rounded-md bg-[#D02126] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#b51b20] disabled:opacity-60 cursor-pointer"
+                >
+                  Confirm Reject
                 </button>
               </div>
             </form>

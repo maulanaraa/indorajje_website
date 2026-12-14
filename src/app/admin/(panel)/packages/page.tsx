@@ -122,6 +122,7 @@ export default function AdminPackagesPage() {
   const [customerId, setCustomerId] = useState(ADMIN_CUSTOMERS[0].id);
   const [rack, setRack] = useState("R-01");
   const [refTracking, setRefTracking] = useState("");
+  const [categories, setCategories] = useState("GENERAL CARGO");
   const [vendor, setVendor] = useState(INITIAL_VENDORS[0]);
   const [pieces, setPieces] = useState<PieceInput[]>([
     { id: "pc-1", weightKg: "1.5", lengthCm: "25", widthCm: "20", heightCm: "15" },
@@ -270,8 +271,9 @@ export default function AdminPackagesPage() {
               suiteNo: cust.suiteNo,
               rackCode: rack,
               localTrackingNo: tracking,
-              courierLocal: vendor.toUpperCase(),
-              description: remarks.trim() || `${vendor} Inbound Package`,
+              courierLocal: "JNE",
+              categories: categories.trim() || "GENERAL CARGO",
+              description: remarks.trim() || "Inbound Package",
               actualWeightKg: weight,
               lengthCm: Number(firstPiece?.lengthCm) || 0,
               widthCm: Number(firstPiece?.widthCm) || 0,
@@ -285,7 +287,7 @@ export default function AdminPackagesPage() {
           packageNo: res.packageNo || `PKG-${nextSeq}`,
           rack,
           trackingNo: tracking,
-          courierLocal: vendor.toUpperCase(),
+          courierLocal: "JNE",
           customerName: cust.name,
           suiteNo: cust.suiteNo,
           receivedAt: new Date().toLocaleString("en-US", {
@@ -368,10 +370,10 @@ export default function AdminPackagesPage() {
         </div>
       )}
 
-      {tab === "packages" ? (
+      {true ? (
         <>
-          {/* Top 4 Cards (compact row matching Shopme) */}
-          <div className="grid max-w-[820px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Top 3 Cards (Register Package, Draft, Action Required — Pre Arrivals removed per feedback) */}
+          <div className="grid max-w-[620px] grid-cols-1 gap-4 sm:grid-cols-3">
             <button
               type="button"
               onClick={() => setModalOpen(true)}
@@ -404,22 +406,6 @@ export default function AdminPackagesPage() {
                 </span>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setTab("pre_arrivals")}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-slate-300 transition-colors cursor-pointer"
-            >
-              <p className="text-xs font-medium text-slate-500">Pre Arrivals</p>
-              <div className="mt-3 flex w-full items-end justify-between">
-                <span className="tabular-nums text-2xl font-bold text-[var(--dark-main)]">
-                  {preArrivals.filter((p) => p.status === "PENDING").length}
-                </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                  <Truck className="h-4 w-4" />
-                </span>
-              </div>
-            </button>
           </div>
 
           {/* Filter Bar */}
@@ -766,48 +752,20 @@ export default function AdminPackagesPage() {
                   />
                 </div>
                 <div>
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-medium text-slate-600">
-                      Select Vendor / Supplier
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setAddingVendor((prev) => !prev)}
-                      className="text-[11px] font-semibold text-[var(--brand-accent)] hover:underline cursor-pointer"
-                    >
-                      + Add new supplier
-                    </button>
-                  </div>
-                  {addingVendor ? (
-                    <div className="mt-1 flex gap-1.5">
-                      <input
-                        type="text"
-                        value={newVendorName}
-                        onChange={(e) => setNewVendorName(e.target.value)}
-                        placeholder="Supplier name..."
-                        className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddVendor}
-                        className="rounded-xl bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  ) : (
-                    <select
-                      value={vendor}
-                      onChange={(e) => setVendor(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
-                    >
-                      {vendors.map((v) => (
-                        <option key={v} value={v}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  )}
+                  <label className="block text-xs font-medium text-slate-600">
+                    Categories *
+                  </label>
+                  <select
+                    value={categories}
+                    onChange={(e) => setCategories(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
+                  >
+                    <option value="GENERAL CARGO">GENERAL CARGO</option>
+                    <option value="FASHION & APPAREL">FASHION &amp; APPAREL</option>
+                    <option value="COSMETICS & SKINCARE">COSMETICS &amp; SKINCARE</option>
+                    <option value="ELECTRONICS">ELECTRONICS</option>
+                    <option value="FOOD & BEVERAGES">FOOD &amp; BEVERAGES</option>
+                  </select>
                 </div>
               </div>
 

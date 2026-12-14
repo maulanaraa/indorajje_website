@@ -8,6 +8,7 @@ import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_SHOPPING } from "@/data/mock-admin";
 import {
   ChevronDown,
+  Copy,
   Eye,
   Filter,
   PackageCheck,
@@ -113,6 +114,15 @@ export default function AdminShoppingPage() {
   const [rows, setRows] = useState<ShoppingRow[]>(FALLBACK_SHOPPING);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [filterOpen, setFilterOpen] = useState(false);
+  const [copiedText, setCopiedText] = useState<string | null>(null);
+
+  async function copyValue(label: string, val: string) {
+    try {
+      await navigator.clipboard.writeText(val);
+      setCopiedText(`${label}: ${val}`);
+      setTimeout(() => setCopiedText(null), 2000);
+    } catch {}
+  }
 
   useEffect(() => {
     if (searchParams.get("tab") === "pickup") {
@@ -180,6 +190,11 @@ export default function AdminShoppingPage() {
 
   return (
     <div className="space-y-5">
+      {copiedText && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-700">
+          Copied {copiedText}
+        </div>
+      )}
       {/* Top 3 Stat Cards matching admin.shopme.mv/shopping */}
       <div className="grid max-w-[740px] grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
@@ -281,14 +296,38 @@ export default function AdminShoppingPage() {
                   const badge = getShoppingStatusMeta(row.status);
                   return (
                     <tr key={row.id} className="transition hover:bg-slate-50/70">
-                      <td className="px-5 py-3.5 font-medium text-slate-800">{row.orderNo}</td>
+                      <td className="px-5 py-3.5 font-medium text-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => void copyValue("Order No", row.orderNo)}
+                          title="Click to copy Order No."
+                          className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
+                        >
+                          <span>{row.orderNo}</span>
+                          <Copy className="h-3 w-3 text-slate-400" />
+                        </button>
+                      </td>
                       <td className="px-5 py-3.5">
                         <div className="text-slate-800">{row.requestedAt}</div>
                         <div className="text-[11px] text-slate-400">{row.time}</div>
                       </td>
                       <td className="px-5 py-3.5">
-                        <div className="text-slate-800">{row.customerName}</div>
-                        <div className="text-[11px] text-slate-400">{row.suiteNo}</div>
+                        <button
+                          type="button"
+                          onClick={() => void copyValue("Customer", row.customerName)}
+                          title="Click to copy Customer Name"
+                          className="block text-left text-slate-800 hover:underline cursor-pointer"
+                        >
+                          {row.customerName}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void copyValue("Suite ID", row.suiteNo)}
+                          title="Click to copy Suite ID"
+                          className="block text-left text-[11px] text-slate-400 hover:text-slate-700 hover:underline cursor-pointer"
+                        >
+                          {row.suiteNo}
+                        </button>
                       </td>
                       <td className="px-5 py-3.5">
                         <span

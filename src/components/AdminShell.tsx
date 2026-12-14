@@ -48,10 +48,7 @@ const ADMIN_NAV: NavGroup[] = [
     label: "Packages",
     href: "/admin/packages",
     icon: Package,
-    subItems: [
-      { label: "Packages", href: "/admin/packages" },
-      { label: "Pre Arrivals", href: "/admin/packages?tab=pre_arrivals" },
-    ],
+    subItems: [{ label: "Packages", href: "/admin/packages" }],
   },
   {
     key: "shipments",

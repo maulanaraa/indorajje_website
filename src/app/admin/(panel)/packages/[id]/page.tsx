@@ -125,6 +125,10 @@ export default function AdminPackageDetailPage() {
   }, [params.id]);
   const [dangerousGood, setDangerousGood] = useState(false);
   const [remarks, setRemarks] = useState("Verified at Tangerang Hub");
+  const [categories, setCategories] = useState("GENERAL CARGO");
+  const [createdByName, setCreatedByName] = useState("Admin Indo");
+  const [missingDocsResolved, setMissingDocsResolved] = useState(false);
+  const [missingDocsError, setMissingDocsError] = useState("");
   const [editModalOpen, setEditModalOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -231,14 +235,6 @@ export default function AdminPackageDetailPage() {
               View Shipment
             </Link>
           )}
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Print Label
-          </button>
           {!isLocked && (
             <button
               type="button"
@@ -334,9 +330,10 @@ export default function AdminPackageDetailPage() {
               </div>
 
               <div className="mt-4 space-y-1 text-[11px] text-slate-500">
+                <p>Categories: <strong className="text-[var(--dark-main)]">{categories}</strong></p>
                 <p>Remarks: {remarks}</p>
                 <p className="text-slate-400">
-                  Created By Admin Indo on {pkg.receivedAt}
+                  Created By {createdByName} on {pkg.receivedAt}
                 </p>
               </div>
             </div>
@@ -561,8 +558,75 @@ export default function AdminPackageDetailPage() {
               </button>
             </div>
             <div className="mt-3 space-y-2.5 text-xs">
+              {/* Missing Documents (ShopMe-style resolve + undo, requires items.length > 0) */}
+              <div className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[var(--dark-main)]">
+                    Missing Documents
+                  </span>
+                  {missingDocsResolved ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setMissingDocsError("");
+                        if (hasAuthToken()) {
+                          try {
+                            await apiFetch(`/admin/packages/${params.id}/missing-docs`, {
+                              method: "POST",
+                              body: JSON.stringify({ resolved: false }),
+                            });
+                          } catch {}
+                        }
+                        setMissingDocsResolved(false);
+                        setStatus("ACTION REQUIRED");
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 hover:underline cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" /> Undo
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setMissingDocsError("");
+                        if (items.length === 0) {
+                          setMissingDocsError("Please add at least 1 Package Item before resolving.");
+                          return;
+                        }
+                        if (hasAuthToken()) {
+                          try {
+                            await apiFetch(`/admin/packages/${params.id}/missing-docs`, {
+                              method: "POST",
+                              body: JSON.stringify({ resolved: true }),
+                            });
+                          } catch (err) {
+                            setMissingDocsError(
+                              err instanceof Error ? err.message : "Failed resolving missing docs"
+                            );
+                            return;
+                          }
+                        }
+                        setMissingDocsResolved(true);
+                        setStatus("READY TO SEND");
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:underline cursor-pointer"
+                    >
+                      <Check className="h-3 w-3" /> Resolve
+                    </button>
+                  )}
+                </div>
+                <p className="mt-0.5 text-slate-500">
+                  {missingDocsResolved
+                    ? "Verified & marked Ready to Send"
+                    : "Please upload/verify package items"}
+                </p>
+                {missingDocsError && (
+                  <p className="mt-1 text-[11px] font-medium text-red-600">{missingDocsError}</p>
+                )}
+              </div>
+
               {logs.length === 0 ? (
-                <p className="py-3 text-center text-slate-400">No Log found</p>
+                <p className="py-2 text-center text-slate-400">No additional logs</p>
               ) : (
                 logs.map((log) => (
                   <div key={log.id} className="rounded-xl border border-slate-100 bg-[#f9f9ff] p-3">
@@ -665,40 +729,6 @@ export default function AdminPackageDetailPage() {
             </div>
           </div>
 
-          <div
-            className={`rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${
-              status !== "READY TO SEND" ? "lg:col-span-2" : ""
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[var(--dark-main)]">Package Charges</h3>
-              <button
-                type="button"
-                disabled={isLocked}
-                onClick={() => setChargeModalOpen(true)}
-                className="rounded-md bg-[var(--brand-accent)] px-4 py-1.5 text-[13px] font-medium text-white cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Add New Charge
-              </button>
-            </div>
-            {charges.length === 0 ? (
-              <p className="mt-4 py-2 text-center text-xs text-slate-400">No charges</p>
-            ) : (
-              <ul className="mt-3 space-y-2 text-xs">
-                {charges.map((c) => (
-                  <li
-                    key={c.id}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-[#f9f9ff] px-3 py-2"
-                  >
-                    <span className="font-medium text-[var(--dark-main)]">{c.label}</span>
-                    <span className="tabular-nums font-bold text-[var(--brand-accent)]">
-                      ${c.amountUsd.toFixed(2)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
         </div>
       </div>
 
@@ -706,8 +736,20 @@ export default function AdminPackageDetailPage() {
       {editModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
+              if (hasAuthToken()) {
+                try {
+                  await apiFetch(`/admin/packages/${params.id}/update`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                      rackCode: rack,
+                      description: remarks,
+                      categories,
+                    }),
+                  });
+                } catch {}
+              }
               setEditModalOpen(false);
             }}
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4"
@@ -735,6 +777,20 @@ export default function AdminPackageDetailPage() {
                       {r.label}
                     </option>
                   ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block font-medium text-slate-600">Categories</label>
+                <select
+                  value={categories}
+                  onChange={(e) => setCategories(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                >
+                  <option value="GENERAL CARGO">GENERAL CARGO</option>
+                  <option value="FASHION & APPAREL">FASHION &amp; APPAREL</option>
+                  <option value="COSMETICS & SKINCARE">COSMETICS &amp; SKINCARE</option>
+                  <option value="ELECTRONICS">ELECTRONICS</option>
+                  <option value="FOOD & BEVERAGES">FOOD &amp; BEVERAGES</option>
                 </select>
               </div>
               <div>
