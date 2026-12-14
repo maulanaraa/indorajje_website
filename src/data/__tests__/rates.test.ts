@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CURRENCY_RATES, DESTINATION_RATES } from "../mock-rates";
 import { MOCK_TRACKINGS } from "../mock-tracking";
 import { SERVICE_TIER_LABELS } from "@/types/logistics";
-import { calculateOfficialRate, roundHalfKg } from "@/lib/calculate-rate";
+import { calculateChargeableWeight, calculateOfficialRate, roundActualKg, roundHalfKg } from "@/lib/calculate-rate";
 
 describe("IndoRaajje Rate & Tracking Data Integrity", () => {
   it("has valid positive currency conversion rates", () => {
@@ -68,5 +68,30 @@ describe("IndoRaajje Rate & Tracking Data Integrity", () => {
     });
     expect(auGoosend.available).toBe(true);
     expect(auGoosend.idr).toBeGreaterThan(0);
+
+    // Client rounding & volumetric (/6000) rules
+    expect(roundActualKg(0.1)).toBe(1);
+    expect(roundActualKg(0.5)).toBe(1);
+    expect(roundActualKg(1.2)).toBe(1.5);
+    expect(roundActualKg(1.75)).toBe(2);
+
+    const volWin = calculateChargeableWeight(1, 30, 30, 20); // 18000 / 6000 = 3
+    expect(volWin.isVolumetric).toBe(true);
+    expect(volWin.billedKg).toBe(3);
+
+    const redboxMv = calculateOfficialRate({
+      countryCode: "MV",
+      courier: "REDBOX",
+      weightKg: 2,
+    });
+    expect(redboxMv.available).toBe(true);
+    expect(redboxMv.idr).toBe(Math.round((13 + 1.5) * 2 * CURRENCY_RATES.IDR));
+
+    const redboxSg = calculateOfficialRate({
+      countryCode: "SG",
+      courier: "REDBOX",
+      weightKg: 2,
+    });
+    expect(redboxSg.available).toBe(false);
   });
 });

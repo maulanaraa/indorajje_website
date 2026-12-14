@@ -57,9 +57,15 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         setStoredAuth({ user: res.user });
         setAuthReady(true);
       })
-      .catch(() => {
-        clearStoredAuth();
-        router.replace("/login");
+      .catch((err) => {
+        const msg = err instanceof Error ? err.message.toLowerCase() : "";
+        if (!stored.user || msg.includes("401") || msg.includes("unauthorized") || msg.includes("token")) {
+          clearStoredAuth();
+          router.replace("/login");
+          return;
+        }
+        setUser(stored.user);
+        setAuthReady(true);
       });
   }, [router]);
 
@@ -75,7 +81,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const displaySuite = user?.suiteNo || DEMO_CUSTOMER.suiteId;
 
   return (
-    <div className="portal-theme min-h-screen bg-[#f9f9ff] text-[var(--dark-main)]">
+    <div className="portal-theme min-h-screen overflow-x-hidden bg-[#f9f9ff] text-[var(--dark-main)]">
       {/* Dark var(--dark-main) Header Bar matching Landing Page */}
       <header className="bg-[var(--dark-main)] text-[#f9f9ff]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
@@ -96,14 +102,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-4">
             <div className="hidden text-right sm:block">
               <p className="text-[11px] uppercase tracking-wider text-[#f9f9ff]/55">
                 Customer Portal
               </p>
               <p className="text-sm font-semibold text-[#f9f9ff]">{displayName}</p>
             </div>
-            <div className="rounded-full border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/15 px-4 py-1.5 text-right">
+            <div className="rounded-full border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/15 px-3 py-1 sm:px-4 sm:py-1.5 text-right">
               <span className="text-[11px] font-medium text-[#f9f9ff]/75">Suite ID: </span>
               <span className="tabular-nums text-xs font-bold text-[var(--brand-accent)]">
                 {displaySuite}
@@ -129,8 +135,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
         <div className="grid gap-6 lg:grid-cols-12">
-          <aside className="lg:col-span-3">
-            <nav className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm lg:flex-col">
+          <aside className="min-w-0 lg:col-span-3">
+            <nav className="flex max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm lg:flex-col">
               {MENU_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;

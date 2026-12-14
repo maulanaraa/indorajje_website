@@ -1,19 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { WAREHOUSE_ADDRESS } from "@/data/marketplaces";
+import { getStoredAuth } from "@/lib/api-client";
 import { Check, Copy, MapPin } from "lucide-react";
 
-const COPY_FIELDS = [
-  { label: "Address Line 1", value: WAREHOUSE_ADDRESS.addressLine },
-  { label: "Address Line 2 (Suite ID)", value: WAREHOUSE_ADDRESS.suiteExample },
-  { label: "District / City", value: `${WAREHOUSE_ADDRESS.district}, ${WAREHOUSE_ADDRESS.city}` },
-  { label: "Province & Postal Code", value: `${WAREHOUSE_ADDRESS.province}, ${WAREHOUSE_ADDRESS.postalCode}` },
-  { label: "Phone (Warehouse)", value: WAREHOUSE_ADDRESS.phone },
-];
+const subscribe = () => () => {};
 
 export function WarehouseAddressCard() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const suiteNo = useSyncExternalStore(
+    subscribe,
+    () => getStoredAuth().user?.suiteNo || WAREHOUSE_ADDRESS.suiteExample,
+    () => WAREHOUSE_ADDRESS.suiteExample
+  );
+
+  const copyFields = [
+    { label: "Address Line 1", value: WAREHOUSE_ADDRESS.addressLine },
+    { label: "Address Line 2 (Suite ID)", value: suiteNo },
+    { label: "District / City", value: `${WAREHOUSE_ADDRESS.district}, ${WAREHOUSE_ADDRESS.city}` },
+    { label: "Province & Postal Code", value: `${WAREHOUSE_ADDRESS.province}, ${WAREHOUSE_ADDRESS.postalCode}` },
+    { label: "Phone (Warehouse)", value: WAREHOUSE_ADDRESS.phone },
+  ];
 
   async function handleCopy(label: string, value: string) {
     try {
@@ -40,7 +48,7 @@ export function WarehouseAddressCard() {
       </div>
 
       <div className="mt-4 divide-y divide-slate-100">
-        {COPY_FIELDS.map((field) => {
+        {copyFields.map((field) => {
           const isCopied = copiedKey === field.label;
           return (
             <div key={field.label} className="flex items-center justify-between gap-3 py-3">

@@ -211,6 +211,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return [{ label: "Admin" }, { label: fallbackLabel }];
   })();
   const [drawerOpen, setDrawerOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<"notifications" | "profile" | null>(null);
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -327,9 +328,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="portal-theme admin-portal flex min-h-screen bg-[#f9f9ff] text-[var(--dark-main)] tracking-[-0.02em]">
-      {/* Primary Deep Crimson Icon + Label Rail */}
-      <aside className="sticky top-0 h-screen overflow-y-auto flex w-[88px] shrink-0 flex-col items-center bg-[#8f1418] py-5 text-white">
+    <div className="portal-theme admin-portal flex min-h-screen overflow-x-hidden bg-[#f9f9ff] text-[var(--dark-main)] tracking-[-0.02em]">
+      {/* Primary Deep Crimson Icon + Label Rail (Desktop md+) */}
+      <aside className="sticky top-0 hidden h-screen overflow-y-auto md:flex w-[88px] shrink-0 flex-col items-center bg-[#8f1418] py-5 text-white">
         <Link href="/" title="Back to Home" className="mb-6 flex flex-col items-center transition-transform hover:scale-105">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -430,15 +431,92 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </aside>
       )}
 
+      {/* Mobile Slide-Over Navigation Drawer (< md) */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-black/45"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col overflow-y-auto bg-[#8f1418] p-5 text-white shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-white/15">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex items-center gap-2.5"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/indoraajje-icon-transparent.png"
+                  alt="IndoRaajje"
+                  width={28}
+                  height={28}
+                  className="h-7 w-7 rounded-[6px] object-contain"
+                />
+                <span className="text-sm font-bold tracking-wide">INDORAAJJE ADMIN</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation"
+                className="rounded-lg p-1.5 text-white/80 hover:bg-white/15"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <nav className="mt-4 space-y-3">
+              {ADMIN_NAV.map((group) => {
+                const Icon = group.icon;
+                const isActiveGroup = group.key === activeGroup.key;
+                return (
+                  <div key={group.key} className="space-y-1">
+                    <Link
+                      href={group.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold ${
+                        isActiveGroup ? "bg-white/25 text-white" : "text-white/85 hover:bg-white/10"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{group.label}</span>
+                    </Link>
+                    {group.subItems.length > 1 && (
+                      <div className="ml-6 space-y-0.5 border-l border-white/20 pl-3">
+                        {group.subItems.map((sub) => (
+                          <Link
+                            key={sub.label}
+                            href={sub.href}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className="block rounded-md px-2 py-1.5 text-xs text-white/80 hover:bg-white/10 hover:text-white"
+                          >
+                            {sub.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </nav>
+          </aside>
+        </div>
+      )}
+
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 text-[var(--dark-main)] sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 text-[var(--dark-main)] sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
-              onClick={() => setDrawerOpen((p) => !p)}
+              onClick={() => {
+                if (typeof window !== "undefined" && window.innerWidth < 768) {
+                  setMobileMenuOpen((p) => !p);
+                } else {
+                  setDrawerOpen((p) => !p);
+                }
+              }}
               aria-label="Toggle submenu"
-              className="rounded-full p-2 text-slate-600 hover:bg-slate-100 cursor-pointer"
+              className="rounded-full p-2 text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
             >
               <Menu className="h-5 w-5" />
             </button>

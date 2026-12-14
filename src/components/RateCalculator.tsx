@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { CURRENCY_RATES } from "@/data/mock-rates";
 import {
+  calculateChargeableWeight,
   calculateOfficialRate,
   OFFICIAL_COUNTRIES,
   PackageType,
@@ -12,12 +13,6 @@ import {
 } from "@/lib/calculate-rate";
 import { CourierCode, SERVICE_TIER_LABELS } from "@/types/logistics";
 import { CurrencyFlag } from "@/components/CurrencyFlag";
-
-const COURIERS: { code: CourierCode; label: string }[] = [
-  { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
-  { code: "EMS", label: SERVICE_TIER_LABELS.EMS },
-  { code: "REDBOX", label: SERVICE_TIER_LABELS.REDBOX },
-];
 
 export function RateCalculator({
   embedded = false,
@@ -77,17 +72,44 @@ export function RateCalculator({
     };
   }, [countryCode]);
 
-  const parsedActual = Math.max(0.5, Number(actualKg) || 0.5);
+  const parsedActual = Math.max(0.1, Number(actualKg) || 0.1);
   const parsedL = Math.max(0, Number(lengthCm) || 0);
   const parsedW = Math.max(0, Number(widthCm) || 0);
   const parsedH = Math.max(0, Number(heightCm) || 0);
 
-  const volumetricKg = (parsedL * parsedW * parsedH) / 5000;
-  const rawChargeable = Math.max(parsedActual, volumetricKg, 0.5);
-  const chargeableWeight = roundHalfKg(rawChargeable);
+  const chargeableWeightInfo = useMemo(
+    () => calculateChargeableWeight(parsedActual, parsedL, parsedW, parsedH),
+    [parsedActual, parsedL, parsedW, parsedH]
+  );
+  const chargeableWeight = chargeableWeightInfo.billedKg;
+  const volumetricKg = chargeableWeightInfo.volumetricKg;
 
-  const effectiveCourier: CourierCode =
-    selectedCourier === "EMS" && countryCode === "AU" ? "GOORITA" : selectedCourier;
+  const visibleCouriers: { code: CourierCode; label: string }[] = useMemo(() => {
+    const base: { code: CourierCode; label: string }[] = [
+      { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
+      { code: "EMS", label: SERVICE_TIER_LABELS.EMS },
+    ];
+    if (countryCode === "AU") {
+      base.push({ code: "GOORITA", label: "Priority (Goorita)" });
+    }
+    if (countryCode === "MV") {
+      base.push({ code: "REDBOX", label: SERVICE_TIER_LABELS.REDBOX });
+    }
+    return base;
+  }, [countryCode]);
+
+  const effectiveCourier: CourierCode = useMemo(() => {
+    if (selectedCourier === "REDBOX" && countryCode !== "MV") return "DHL";
+    if (selectedCourier === "GOORITA" && countryCode !== "AU") return "DHL";
+    return selectedCourier;
+  }, [countryCode, selectedCourier]);
+
+  const availableCountries = useMemo(() => {
+    if (effectiveCourier === "REDBOX") {
+      return OFFICIAL_COUNTRIES.filter((c) => c.code === "MV");
+    }
+    return OFFICIAL_COUNTRIES;
+  }, [effectiveCourier]);
 
   const activeQuote: RateQuoteResult = useMemo(() => {
     const fallback = calculateOfficialRate({
@@ -108,12 +130,16 @@ export function RateCalculator({
     let idr = 0;
     let sla = fallback.sla;
     if (effectiveCourier === "EMS") {
+      const lookupKg = roundHalfKg(chargeableWeight);
       const base = rows[0];
-      const extraSteps = Math.max(0, Math.round((Math.max(1, chargeableWeight) - 1) * 2));
+      const extraSteps = Math.max(0, Math.round((Math.max(1, lookupKg) - 1) * 2));
       idr = base.priceIdr + extraSteps * (base.addOnHalfKgIdr || 0);
       sla = base.etaDays || fallback.sla;
+    } else if (effectiveCourier === "REDBOX") {
+      return fallback;
     } else {
-      const exact = rows.find((r) => Math.abs(r.weightKg - chargeableWeight) < 0.01);
+      const lookupKg = roundHalfKg(chargeableWeight);
+      const exact = rows.find((r) => Math.abs(r.weightKg - lookupKg) < 0.01);
       if (!exact) return fallback;
       idr = exact.priceIdr;
       sla = exact.etaDays || fallback.sla;
@@ -131,9 +157,7 @@ export function RateCalculator({
     };
   }, [chargeableWeight, countryCode, currencyRates, dbRates, effectiveCourier, packageType]);
 
-  const activeUsd = activeQuote.usd;
   const activeIdr = activeQuote.idr;
-  const activeMvr = activeQuote.mvr;
 
   const sliderVal = Math.min(30, Math.max(1, parsedActual));
   const sliderPct = ((sliderVal - 1) / (30 - 1)) * 100;
@@ -167,86 +191,14 @@ export function RateCalculator({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Left Column: Clean Underline Inputs + Slider */}
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <p className="text-sm font-normal text-[var(--dark-main)]/40 mb-1">Calculator</p>
             <h3 className="text-[1.75rem] sm:text-[2.375rem] font-normal leading-[1.05] tracking-[-0.02em] text-[var(--dark-main)] mb-8">
               Tell us about your package:
             </h3>
 
-            {/* 2x2 Grid Inputs */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-6">
-              <div>
-                <label
-                  htmlFor="calc-weight"
-                  className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
-                >
-                  Actual Weight (kg)
-                </label>
-                <input
-                  id="calc-weight"
-                  type="number"
-                  min={0.5}
-                  step={0.5}
-                  value={actualKg}
-                  onChange={(e) => setActualKg(e.target.value)}
-                  className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="calc-length"
-                  className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
-                >
-                  Length (cm)
-                </label>
-                <input
-                  id="calc-length"
-                  type="number"
-                  min={0}
-                  value={lengthCm}
-                  onChange={(e) => setLengthCm(e.target.value)}
-                  className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="calc-width"
-                  className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
-                >
-                  Width (cm)
-                </label>
-                <input
-                  id="calc-width"
-                  type="number"
-                  min={0}
-                  value={widthCm}
-                  onChange={(e) => setWidthCm(e.target.value)}
-                  className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="calc-height"
-                  className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
-                >
-                  Height (cm)
-                </label>
-                <input
-                  id="calc-height"
-                  type="number"
-                  min={0}
-                  value={heightCm}
-                  onChange={(e) => setHeightCm(e.target.value)}
-                  className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
-                />
-              </div>
-            </div>
-
-            {/* Origin, Destination & Tier Inputs */}
-            <div className="mt-6 space-y-6">
+            {/* Origin & Destination at Top */}
+            <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-6">
                 <div>
                   <label
@@ -260,7 +212,7 @@ export function RateCalculator({
                     className="w-full border-b border-[var(--dark-main)]/20 pb-3 pt-1 text-base text-[var(--dark-main)]/75 flex items-center gap-2"
                   >
                     <CurrencyFlag currency="IDR" />
-                    <span>Indonesia (Tangerang Hub)</span>
+                    <span>Indonesia</span>
                   </div>
                 </div>
 
@@ -274,10 +226,19 @@ export function RateCalculator({
                   <select
                     id="calc-country"
                     value={countryCode}
-                    onChange={(e) => setCountryCode(e.target.value)}
+                    onChange={(e) => {
+                      const nextCountry = e.target.value;
+                      setCountryCode(nextCountry);
+                      if (selectedCourier === "REDBOX" && nextCountry !== "MV") {
+                        setSelectedCourier("DHL");
+                      }
+                      if (selectedCourier === "GOORITA" && nextCountry !== "AU") {
+                        setSelectedCourier("DHL");
+                      }
+                    }}
                     className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] focus:outline-none transition-colors cursor-pointer"
                   >
-                    {OFFICIAL_COUNTRIES.map((d) => (
+                    {availableCountries.map((d) => (
                       <option key={d.code} value={d.code}>
                         {d.name} ({d.code})
                       </option>
@@ -286,7 +247,26 @@ export function RateCalculator({
                 </div>
               </div>
 
+              {/* Weight + Preferred Tier + Shipment Type */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-6">
+                <div>
+                  <label
+                    htmlFor="calc-weight"
+                    className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
+                  >
+                    Actual Weight (kg)
+                  </label>
+                  <input
+                    id="calc-weight"
+                    type="number"
+                    min={0.1}
+                    step={0.1}
+                    value={actualKg}
+                    onChange={(e) => setActualKg(e.target.value)}
+                    className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
+                  />
+                </div>
+
                 <div>
                   <label
                     htmlFor="calc-tier"
@@ -296,16 +276,22 @@ export function RateCalculator({
                   </label>
                   <select
                     id="calc-tier"
-                    value={selectedCourier}
-                    onChange={(e) => setSelectedCourier(e.target.value as CourierCode)}
+                    value={effectiveCourier}
+                    onChange={(e) => {
+                      const nextCourier = e.target.value as CourierCode;
+                      setSelectedCourier(nextCourier);
+                      if (nextCourier === "REDBOX") {
+                        setCountryCode("MV");
+                      } else if (nextCourier === "GOORITA") {
+                        setCountryCode("AU");
+                      }
+                    }}
                     className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] focus:outline-none transition-colors cursor-pointer"
                   >
-                    {COURIERS.map((c) => {
-                      const tierCourier: CourierCode =
-                        c.code === "EMS" && countryCode === "AU" ? "GOORITA" : c.code;
+                    {visibleCouriers.map((c) => {
                       const q = calculateOfficialRate({
                         countryCode,
-                        courier: tierCourier,
+                        courier: c.code,
                         weightKg: chargeableWeight,
                         packageType,
                       });
@@ -317,24 +303,78 @@ export function RateCalculator({
                     })}
                   </select>
                 </div>
+              </div>
+
+              {/* Aligned Dimensions Row (L x W x H) */}
+              <div className="grid grid-cols-3 gap-x-3 sm:gap-x-5 gap-y-6">
+                <div>
+                  <label
+                    htmlFor="calc-length"
+                    className="block text-xs sm:text-sm font-normal text-[var(--dark-main)]/75 mb-1.5 whitespace-nowrap"
+                  >
+                    Length (cm)
+                  </label>
+                  <input
+                    id="calc-length"
+                    type="number"
+                    min={0}
+                    value={lengthCm}
+                    onChange={(e) => setLengthCm(e.target.value)}
+                    className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-sm sm:text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
+                  />
+                </div>
 
                 <div>
                   <label
-                    htmlFor="calc-pkg-type"
-                    className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
+                    htmlFor="calc-width"
+                    className="block text-xs sm:text-sm font-normal text-[var(--dark-main)]/75 mb-1.5 whitespace-nowrap"
                   >
-                    Shipment Type (Express)
+                    Width (cm)
                   </label>
-                  <select
-                    id="calc-pkg-type"
-                    value={packageType}
-                    onChange={(e) => setPackageType(e.target.value as PackageType)}
-                    className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] focus:outline-none transition-colors cursor-pointer"
-                  >
-                    <option value="PACKAGE">Package / Goods</option>
-                    <option value="DOCUMENT">Document (≤ 2 kg)</option>
-                  </select>
+                  <input
+                    id="calc-width"
+                    type="number"
+                    min={0}
+                    value={widthCm}
+                    onChange={(e) => setWidthCm(e.target.value)}
+                    className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-sm sm:text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
+                  />
                 </div>
+
+                <div>
+                  <label
+                    htmlFor="calc-height"
+                    className="block text-xs sm:text-sm font-normal text-[var(--dark-main)]/75 mb-1.5 whitespace-nowrap"
+                  >
+                    Height (cm)
+                  </label>
+                  <input
+                    id="calc-height"
+                    type="number"
+                    min={0}
+                    value={heightCm}
+                    onChange={(e) => setHeightCm(e.target.value)}
+                    className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-sm sm:text-base text-[var(--dark-main)] tabular-nums focus:outline-none transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="calc-pkg-type"
+                  className="block text-sm font-normal text-[var(--dark-main)]/75 mb-1.5"
+                >
+                  Shipment Type (Express)
+                </label>
+                <select
+                  id="calc-pkg-type"
+                  value={packageType}
+                  onChange={(e) => setPackageType(e.target.value as PackageType)}
+                  className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] focus:outline-none transition-colors cursor-pointer"
+                >
+                  <option value="PACKAGE">Package / Goods</option>
+                  <option value="DOCUMENT">Document (≤ 2 kg)</option>
+                </select>
               </div>
             </div>
 
@@ -368,7 +408,7 @@ export function RateCalculator({
           </div>
 
           {/* Right Column: Dark Notched Results Card */}
-          <div className="lg:col-span-6 relative">
+          <div className="min-w-0 lg:col-span-6 relative">
             {/* Stepped Chamfered Top Notch */}
             <div
               className="relative overflow-hidden rounded-2xl bg-[var(--dark-main)] text-[#f9f9ff] p-7 sm:p-9 shadow-xl"
@@ -385,37 +425,20 @@ export function RateCalculator({
 
               {/* Top Summary */}
               <div className="relative z-10 pt-3">
-                <p className="text-xl sm:text-2xl font-normal tracking-[-0.02em]">
-                  <span className="text-[#f9f9ff]">With IndoRaajje </span>
-                  <span className="text-[#f9f9ff]/55">estimated shipping</span>
+                <p className="text-xl sm:text-2xl font-normal tracking-[-0.02em] text-[#f9f9ff]/75">
+                  estimated shipping price
                 </p>
 
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <CurrencyFlag currency="USD" className="h-5 w-7 rounded-[3px] border border-white/20" />
+                  <CurrencyFlag currency="IDR" className="h-5 w-7 rounded-[3px] border border-white/20" />
                   <p className="text-[2.25rem] sm:text-[2.75rem] font-normal leading-none tracking-[-0.03em] tabular-nums text-white">
-                    {activeQuote.available ? `$ ${activeUsd.toFixed(2)} USD` : "Not Available"}
+                    {activeQuote.available
+                      ? `Rp ${activeIdr.toLocaleString("id-ID")}`
+                      : "Not Available"}
                   </p>
                 </div>
 
-                {activeQuote.available ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm tabular-nums text-[#f9f9ff]/80">
-                    <span className="inline-flex items-center gap-1.5">
-                      <CurrencyFlag currency="IDR" />
-                      <span>Rp {activeIdr.toLocaleString("id-ID")}</span>
-                    </span>
-                    <span className="text-white/30">·</span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <CurrencyFlag currency="MVR" />
-                      <span>
-                        MVR{" "}
-                        {activeMvr.toLocaleString("en-US", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </span>
-                    </span>
-                  </div>
-                ) : (
+                {!activeQuote.available && (
                   <p className="mt-3 text-sm text-amber-300/90">
                     {activeQuote.note ?? "This shipping tier is not available for this destination/weight."}
                   </p>
@@ -424,7 +447,7 @@ export function RateCalculator({
                 <p className="mt-3 text-xs sm:text-sm text-[#f9f9ff]/65 tabular-nums">
                   Billed Weight:{" "}
                   <span className="font-semibold text-[var(--brand-accent)]">
-                    {activeQuote.billedKg.toFixed(1)} kg
+                    {activeQuote.billedKg} kg
                   </span>{" "}
                   (Actual {parsedActual.toFixed(2)} kg · Volumetric {volumetricKg.toFixed(2)} kg)
                 </p>
@@ -442,16 +465,14 @@ export function RateCalculator({
                 </p>
 
                 <div className="space-y-3">
-                  {COURIERS.map(({ code, label }) => {
-                    const tierCourier: CourierCode =
-                      code === "EMS" && countryCode === "AU" ? "GOORITA" : code;
+                  {visibleCouriers.map(({ code, label }) => {
                     const q = calculateOfficialRate({
                       countryCode,
-                      courier: tierCourier,
+                      courier: code,
                       weightKg: chargeableWeight,
                       packageType,
                     });
-                    const isSelected = selectedCourier === code;
+                    const isSelected = effectiveCourier === code;
 
                     return (
                       <button
@@ -475,14 +496,7 @@ export function RateCalculator({
                         {q.available ? (
                           <div className="text-right tabular-nums">
                             <p className="text-sm font-semibold text-white">
-                              $ {q.usd.toFixed(2)}
-                            </p>
-                            <p className="text-[11px] text-white/60">
-                              Rp {q.idr.toLocaleString("id-ID")} · MVR{" "}
-                              {q.mvr.toLocaleString("en-US", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              Rp {q.idr.toLocaleString("id-ID")}
                             </p>
                           </div>
                         ) : (

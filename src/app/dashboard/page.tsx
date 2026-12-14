@@ -42,7 +42,7 @@ export default function DashboardOverviewPage() {
       apiFetch<{ invoices?: Array<{ status: string }>; items?: Array<{ status: string }> }>("/customer/invoices"),
       apiFetch<{ shipments?: Array<{ status: string }>; items?: Array<{ status: string }> }>("/customer/shipments"),
     ]).then((results) => {
-      if (results.some((r) => r.status === "rejected")) {
+      if (results.every((r) => r.status === "rejected")) {
         setFailed(true);
         return;
       }

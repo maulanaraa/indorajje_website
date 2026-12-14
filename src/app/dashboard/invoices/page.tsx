@@ -129,7 +129,7 @@ export default function CustomerInvoicesPage() {
       )}
 
       <div className="mt-5 overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="min-w-[640px] w-full text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
               <th className="py-2.5 pr-4">Invoice No.</th>

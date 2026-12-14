@@ -35,10 +35,6 @@ export default function RatesPage() {
           <h1 className="text-3xl font-medium tracking-tight sm:text-5xl">
             Check Shipping Rates
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#f9f9ff]/75 sm:text-base">
-            Estimate your international air freight cost from Indonesia to worldwide destinations
-            across Express (1-6 days), Reguler (5-10 days), and Redbox.
-          </p>
         </div>
       </section>
 
@@ -48,7 +44,7 @@ export default function RatesPage() {
           <RateCalculator embedded showSectionHeader={false} />
 
           <p className="mt-10 text-center text-xs text-slate-500">
-            * Estimated rates shown are for simulation purposes (Volumetric: L×W×H / 5000). Contact
+            * Estimated rates shown are for simulation purposes (Volumetric: L×W×H / 6000). Contact
             our team for formal commercial quotations or bulk shipments.
           </p>
         </div>

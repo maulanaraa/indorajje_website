@@ -1,5 +1,5 @@
 import pricelist from "@/data/official-pricelist.json";
-import { CURRENCY_RATES, DESTINATION_RATES } from "@/data/mock-rates";
+import { CURRENCY_RATES } from "@/data/mock-rates";
 import { CourierCode } from "@/types/logistics";
 
 export type PackageType = "PACKAGE" | "DOCUMENT";
@@ -51,6 +51,39 @@ const GOOSEND_COUNTRY_MAP: Record<string, string> = {
 
 export function roundHalfKg(kg: number): number {
   return Math.ceil(Math.max(0.5, kg) * 2) / 2;
+}
+
+/**
+ * Actual weight rounding rule:
+ * - <= 1 kg rounds to 1 kg (e.g. 0.1 -> 1, 0.5 -> 1)
+ * - > 1 kg rounds up to nearest 0.5 kg (e.g. 1.2 -> 1.5, 1.75 -> 2)
+ */
+export function roundActualKg(kg: number): number {
+  const safe = Math.max(0.1, kg);
+  if (safe <= 1) return 1;
+  return Math.ceil(safe * 2) / 2;
+}
+
+export function calculateChargeableWeight(
+  actualKg: number,
+  lengthCm: number,
+  widthCm: number,
+  heightCm: number
+): { billedKg: number; volumetricKg: number; isVolumetric: boolean } {
+  const safeActual = Math.max(0.1, actualKg);
+  const volumetricKg = (Math.max(0, lengthCm) * Math.max(0, widthCm) * Math.max(0, heightCm)) / 6000;
+  if (volumetricKg > safeActual) {
+    return {
+      billedKg: Number(volumetricKg.toFixed(2)),
+      volumetricKg,
+      isVolumetric: true,
+    };
+  }
+  return {
+    billedKg: roundActualKg(safeActual),
+    volumetricKg,
+    isVolumetric: false,
+  };
 }
 
 function formatWeightKey(kg: number): string {
@@ -167,9 +200,28 @@ export function calculateOfficialRate({
     return toResult(entry.over30PerKg * roundedKg, roundedKg, "5-10 days", "30+ kg rate", currencyRates);
   }
 
-  // REDBOX scheduled batch estimate
-  const mockDest = DESTINATION_RATES.find((d) => d.countryCode === code);
-  const usdPerKg = mockDest?.ratesPerKgUsd.REDBOX ?? 12.5;
-  const estIdr = usdPerKg * roundedKg * currencyRates.IDR;
-  return toResult(estIdr, roundedKg, "Redbox Batch", "Scheduled batch est.", currencyRates);
+  // REDBOX Door Step Delivery (Maldives MV only) + Fuel Surcharge $1.50/kg
+  if (code !== "MV") {
+    return unavailable(weightKg, "Redbox Batch", "Redbox only serves Maldives (MV)");
+  }
+  let ratePerKgUsd = 13.0;
+  if (weightKg > 45) {
+    ratePerKgUsd = 8.5;
+  } else if (weightKg > 20) {
+    ratePerKgUsd = 9.5;
+  } else if (weightKg > 10) {
+    ratePerKgUsd = 10.5;
+  } else if (weightKg > 2) {
+    ratePerKgUsd = 11.0;
+  }
+  const fuelSurchargePerKgUsd = 1.5;
+  const totalUsd = (ratePerKgUsd + fuelSurchargePerKgUsd) * weightKg;
+  const estIdr = totalUsd * currencyRates.IDR;
+  return toResult(
+    estIdr,
+    weightKg,
+    "Redbox Batch",
+    `$${ratePerKgUsd.toFixed(2)}/kg + $1.50 fuel`,
+    currencyRates
+  );
 }

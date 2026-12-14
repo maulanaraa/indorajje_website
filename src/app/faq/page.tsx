@@ -3,8 +3,7 @@ import Link from "next/link";
 import { HelpCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import ScrollReveal from "@/components/ScrollReveal";
-import { ALL_FAQS } from "@/data/faqData";
+import { FaqListClient } from "@/components/FaqListClient";
 import { SERVICES } from "@/data/indoraajjeData";
 
 export const metadata: Metadata = {
@@ -49,28 +48,7 @@ export default function FaqPage() {
       {/* Light Mode FAQ List matching Landing Page FaqSection */}
       <main data-theme="light" className="flex-1 bg-[#f0f0f0] text-[var(--dark-main)]">
         <div className="max-w-[1160px] mx-auto px-6 md:px-12 pt-14 md:pt-20 pb-20 md:pb-28">
-          <div className="divide-y divide-[var(--dark-main)]/15">
-            {ALL_FAQS.map((item, idx) => (
-              <ScrollReveal key={item.number} delayMs={Math.min(idx * 40, 240)}>
-                <div className="group py-8 md:py-10 flex flex-col md:flex-row md:items-start justify-between gap-6 md:gap-12">
-                  {/* Left: Circular Number Badge + Question */}
-                  <div className="flex items-start gap-5 md:w-[420px] shrink-0">
-                    <span className="w-10 h-10 rounded-full bg-[#c3c3c3] group-hover:bg-[var(--brand-accent)] text-[#f9f9ff] text-base font-medium tabular-nums flex items-center justify-center shrink-0 transition-colors duration-300">
-                      {item.number}
-                    </span>
-                    <h2 className="text-xl font-semibold leading-[125%] tracking-[-0.015em] text-[var(--dark-main)] pt-1.5">
-                      {item.question}
-                    </h2>
-                  </div>
-
-                  {/* Right: Answer */}
-                  <p className="text-base leading-[155%] text-[var(--dark-main)]/80 md:max-w-[580px] w-full md:pt-1.5">
-                    {item.answer}
-                  </p>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
+          <FaqListClient />
 
           <div className="mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[var(--dark-main)]/15 bg-white p-6 text-center sm:flex-row sm:text-left">
             <div>
