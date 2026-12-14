@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { INITIAL_WAREHOUSE_PACKAGES } from "@/data/mock-dashboard";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { formatDate } from "@/lib/format-date";
+import { useDemoMode } from "@/lib/use-demo-mode";
 import { WarehousePackage } from "@/types/dashboard";
 import { CURRENCY_RATES, DESTINATION_RATES } from "@/data/mock-rates";
 import { CourierCode, SERVICE_TIER_LABELS } from "@/types/logistics";
 import { CurrencyFlag } from "@/components/CurrencyFlag";
-import { CheckCircle2 } from "lucide-react";
+import { DashboardEmptyState, DashboardErrorState, ListSkeleton } from "@/components/dashboard/DashboardStates";
+import { CheckCircle2, PackageOpen } from "lucide-react";
 
 const COURIER_OPTIONS: { code: CourierCode; label: string }[] = [
   { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
@@ -16,9 +19,41 @@ const COURIER_OPTIONS: { code: CourierCode; label: string }[] = [
   { code: "REDBOX", label: SERVICE_TIER_LABELS.REDBOX },
 ];
 
+function selectableIds(list: WarehousePackage[]) {
+  return list
+    .filter((p) => p.invoiceVerified && (p.status === "READY_TO_SEND" || p.status === "READY_TO_SHIP"))
+    .map((p) => p.id)
+    .slice(0, 1);
+}
+
+type SavedAddress = {
+  id: string;
+  label: string;
+  country: string;
+  city: string;
+  addressLine: string;
+  postalCode?: string;
+  isDefault: boolean;
+};
+
+function findDestination(country: string) {
+  const key = country.trim().toLowerCase();
+  return DESTINATION_RATES.find(
+    (d) => d.countryCode.toLowerCase() === key || d.countryName.toLowerCase() === key
+  );
+}
+
 export default function WarehouseCheckoutPage() {
-  const [packages, setPackages] = useState<WarehousePackage[]>(INITIAL_WAREHOUSE_PACKAGES);
-  const [selectedIds, setSelectedIds] = useState<string[]>(["pkg-1"]);
+  const isDemo = useDemoMode();
+  const [packages, setPackages] = useState<WarehousePackage[] | null>(null);
+  const [addresses, setAddresses] = useState<SavedAddress[] | null>(null);
+  const [addressId, setAddressId] = useState("");
+  const [packageError, setPackageError] = useState(false);
+  const [addressError, setAddressError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [selectedIds, setSelectedIds] = useState<string[]>(() =>
+    selectableIds(INITIAL_WAREHOUSE_PACKAGES)
+  );
   const [countryCode, setCountryCode] = useState("MV");
   const [courier, setCourier] = useState<CourierCode>("DHL");
   const [recipientAddress, setRecipientAddress] = useState(
@@ -31,17 +66,43 @@ export default function WarehouseCheckoutPage() {
     if (!hasAuthToken()) return;
     apiFetch<{ packages?: WarehousePackage[]; items?: WarehousePackage[] }>("/customer/packages")
       .then((res) => {
-        const list = res.packages ?? res.items;
-        if (Array.isArray(list)) {
-          setPackages(list);
-          const readyIds = list.filter((p) => p.status === "READY_TO_SHIP").map((p) => p.id);
-          setSelectedIds(readyIds.slice(0, 1));
-        }
+        const list = res.packages ?? res.items ?? [];
+        setPackages(list);
+        setSelectedIds(selectableIds(list));
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => setPackageError(true));
 
-  const selectedPackages = packages.filter((p) =>
+    apiFetch<{ items?: SavedAddress[] }>("/customer/addresses")
+      .then((res) => {
+        const list = res.items ?? [];
+        setAddresses(list);
+        const preferred = list.find((a) => a.isDefault) ?? list[0];
+        if (!preferred) return;
+        setAddressId(preferred.id);
+        const dest = findDestination(preferred.country);
+        if (dest) setCountryCode(dest.countryCode);
+      })
+      .catch(() => setAddressError(true));
+  }, [reloadKey]);
+
+  function retry() {
+    setPackageError(false);
+    setAddressError(false);
+    setPackages(null);
+    setAddresses(null);
+    setReloadKey((key) => key + 1);
+  }
+
+  function selectAddress(id: string) {
+    setAddressId(id);
+    const chosen = addresses?.find((a) => a.id === id);
+    const dest = chosen ? findDestination(chosen.country) : undefined;
+    if (dest) setCountryCode(dest.countryCode);
+  }
+
+  const packageList = isDemo ? INITIAL_WAREHOUSE_PACKAGES : packages ?? [];
+  const selectedAddress = addresses?.find((a) => a.id === addressId);
+  const selectedPackages = packageList.filter((p) =>
     selectedIds.includes(p.id)
   );
   const totalChargeableKg = selectedPackages.reduce(
@@ -67,20 +128,31 @@ export default function WarehouseCheckoutPage() {
     if (selectedPackages.length === 0) return;
     setCheckoutError(null);
     if (hasAuthToken()) {
+      if (!addressId) {
+        setCheckoutError("Add a delivery address in Account Information before creating a shipment.");
+        return;
+      }
+      if (shippingFeeUsd <= 0) {
+        setCheckoutError("Select at least one package to calculate the shipping fee.");
+        return;
+      }
       try {
         const res = await apiFetch<{
-          shipment: { shipmentNo: string; trackingCode: string };
+          shipmentId?: string;
+          shipmentNo?: string;
+          trackingCode?: string;
+          invoiceNo?: string;
         }>("/customer/shipments/checkout", {
           method: "POST",
           body: JSON.stringify({
+            addressId,
             packageIds: selectedIds,
-            countryCode,
             courier: effectiveCourier,
-            recipientAddress: recipientAddress.trim(),
+            shippingFeeUsd: Number(shippingFeeUsd.toFixed(2)),
           }),
         });
-        setCheckedOutCode(res.shipment?.trackingCode || res.shipment?.shipmentNo || "CREATED");
-        setPackages((prev) => prev.filter((p) => !selectedIds.includes(p.id)));
+        setCheckedOutCode(res.trackingCode || res.shipmentNo || "CREATED");
+        setPackages((prev) => (prev ?? []).filter((p) => !selectedIds.includes(p.id)));
         setSelectedIds([]);
         return;
       } catch (err) {
@@ -109,10 +181,46 @@ export default function WarehouseCheckoutPage() {
         </p>
 
         <div className="mt-5 space-y-3">
-          {packages.map((pkg) => {
-            const ready = pkg.status === "READY_TO_SHIP";
+          {packageError ? (
+            <DashboardErrorState
+              title="Warehouse packages could not be loaded"
+              onRetry={retry}
+            />
+          ) : !isDemo && packages === null ? (
+            <ListSkeleton rows={3} />
+          ) : packageList.length === 0 ? (
+            <DashboardEmptyState
+              icon={PackageOpen}
+              title="No packages in your warehouse yet"
+              description="Packages show up here once they arrive at our Indonesia hub. Register a pre-alert first so we can receive them under your suite."
+              action={
+                <Link
+                  href="/dashboard/self-shopping"
+                  className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white"
+                >
+                  Register a pre-alert
+                </Link>
+              }
+            />
+          ) : (
+            packageList.map((pkg) => {
+            const ready =
+              (pkg.status === "READY_TO_SEND" || pkg.status === "READY_TO_SHIP") &&
+              pkg.invoiceVerified;
             const checked = selectedIds.includes(pkg.id);
             const chargeable = Math.max(pkg.actualWeightKg, pkg.volumetricWeightKg);
+            const statusLabel =
+              pkg.status === "SHIPPED"
+                ? "Shipped"
+                : pkg.status === "SHIP_REQUESTED"
+                ? "Ship Requested"
+                : pkg.status === "ACTION_REQUIRED"
+                ? "Action Required"
+                : pkg.status === "DISCARDED"
+                ? "Discarded"
+                : ready
+                ? "Ready to Ship"
+                : "Pending Invoice Verification";
 
             return (
               <label
@@ -146,12 +254,12 @@ export default function WarehouseCheckoutPage() {
                           ready ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"
                         }`}
                       >
-                        {ready ? "Ready to Ship" : "Pending Invoice Verification"}
+                        {statusLabel}
                       </span>
                     </div>
                     <p className="mt-1 text-sm font-medium text-[var(--dark-main)]">{pkg.description}</p>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      Received: {pkg.receivedAt} · Dimensions: {pkg.lengthCm}×{pkg.widthCm}×{pkg.heightCm} cm
+                      Received: {formatDate(pkg.receivedAt)} · Dimensions: {pkg.lengthCm}×{pkg.widthCm}×{pkg.heightCm} cm
                     </p>
                   </div>
                 </div>
@@ -166,7 +274,8 @@ export default function WarehouseCheckoutPage() {
                 </div>
               </label>
             );
-          })}
+            })
+          )}
         </div>
       </div>
 
@@ -176,36 +285,98 @@ export default function WarehouseCheckoutPage() {
         </h2>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="chk-country" className="block text-xs font-medium text-slate-700">
-              Destination Country (Worldwide)
-            </label>
-            <select
-              id="chk-country"
-              value={countryCode}
-              onChange={(e) => setCountryCode(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
-            >
-              {DESTINATION_RATES.map((d) => (
-                <option key={d.countryCode} value={d.countryCode}>
-                  {d.countryName} ({d.region})
-                </option>
-              ))}
-            </select>
-          </div>
+          {isDemo ? (
+            <>
+              <div>
+                <label htmlFor="chk-country" className="block text-xs font-medium text-slate-700">
+                  Destination Country (Worldwide)
+                </label>
+                <select
+                  id="chk-country"
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+                >
+                  {DESTINATION_RATES.map((d) => (
+                    <option key={d.countryCode} value={d.countryCode}>
+                      {d.countryName} ({d.region})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div>
-            <label htmlFor="chk-addr" className="block text-xs font-medium text-slate-700">
-              Recipient Full Address
-            </label>
-            <input
-              id="chk-addr"
-              type="text"
-              value={recipientAddress}
-              onChange={(e) => setRecipientAddress(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
-            />
-          </div>
+              <div>
+                <label htmlFor="chk-addr" className="block text-xs font-medium text-slate-700">
+                  Recipient Full Address
+                </label>
+                <input
+                  id="chk-addr"
+                  type="text"
+                  value={recipientAddress}
+                  onChange={(e) => setRecipientAddress(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+                />
+              </div>
+            </>
+          ) : addressError ? (
+            <div className="sm:col-span-2">
+              <DashboardErrorState
+                title="Delivery addresses could not be loaded"
+                onRetry={retry}
+              />
+            </div>
+          ) : addresses === null ? (
+            <div className="sm:col-span-2">
+              <ListSkeleton rows={1} />
+            </div>
+          ) : addresses.length === 0 ? (
+            <div className="sm:col-span-2 rounded-xl border border-dashed border-amber-200 bg-amber-50/50 px-4 py-3">
+              <p className="text-sm font-semibold text-[var(--dark-main)]">
+                No delivery address saved yet
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Add your destination address first. The courier and rate are calculated from it.
+              </p>
+              <Link
+                href="/dashboard/account"
+                className="mt-3 inline-flex rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white"
+              >
+                Add delivery address
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div>
+                <label htmlFor="chk-address" className="block text-xs font-medium text-slate-700">
+                  Delivery Address
+                </label>
+                <select
+                  id="chk-address"
+                  value={addressId}
+                  onChange={(e) => selectAddress(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+                >
+                  {addresses.map((addr) => (
+                    <option key={addr.id} value={addr.id}>
+                      {addr.label} · {addr.city}, {addr.country}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <p className="block text-xs font-medium text-slate-700">Destination</p>
+                <p className="mt-1 text-sm text-[var(--dark-main)]">
+                  {selectedAddress
+                    ? `${selectedAddress.addressLine}, ${selectedAddress.city}, ${selectedAddress.country}`
+                    : "Select a delivery address"}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Shipping rate follows the country saved on this address.
+                </p>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="mt-4">
@@ -289,7 +460,7 @@ export default function WarehouseCheckoutPage() {
 
           <button
             type="button"
-            disabled={selectedPackages.length === 0}
+            disabled={selectedPackages.length === 0 || (!isDemo && !addressId)}
             onClick={handleCheckout}
             className="rounded-full bg-[var(--brand-accent)] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-300"
           >

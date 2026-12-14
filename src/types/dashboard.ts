@@ -5,7 +5,8 @@ export type AssistedStatus =
   | "QUOTED"
   | "PAID"
   | "PURCHASED"
-  | "IN_WAREHOUSE";
+  | "IN_WAREHOUSE"
+  | "REJECTED";
 
 export interface AssistedRequest {
   id: string;
@@ -47,7 +48,16 @@ export interface WarehousePackage {
   volumetricWeightKg: number;
   receivedAt: string;
   invoiceVerified: boolean;
-  status: "READY_TO_SHIP" | "IN_REVIEW";
+  // "READY_TO_SHIP" and "IN_REVIEW" are legacy mock values kept for demo mode.
+  status:
+    | "DRAFT"
+    | "ACTION_REQUIRED"
+    | "READY_TO_SEND"
+    | "SHIP_REQUESTED"
+    | "SHIPPED"
+    | "DISCARDED"
+    | "READY_TO_SHIP"
+    | "IN_REVIEW";
 }
 
 export interface CustomerShipment {

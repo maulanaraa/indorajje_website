@@ -3,7 +3,10 @@
 import { FormEvent, useEffect, useState } from "react";
 import { INITIAL_ASSISTED_REQUESTS } from "@/data/mock-dashboard";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { useDemoMode } from "@/lib/use-demo-mode";
+import { DashboardEmptyState, DashboardErrorState, ListSkeleton } from "@/components/dashboard/DashboardStates";
 import { AssistedRequest, AssistedStatus } from "@/types/dashboard";
+import { ShoppingBag } from "lucide-react";
 
 const STATUS_LABEL: Record<AssistedStatus, { text: string; cls: string }> = {
   PENDING_QUOTE: { text: "Pending Quote", cls: "bg-slate-100 text-slate-700" },
@@ -11,10 +14,14 @@ const STATUS_LABEL: Record<AssistedStatus, { text: string; cls: string }> = {
   PAID: { text: "Paid (Purchasing)", cls: "bg-sky-50 text-sky-700" },
   PURCHASED: { text: "Purchased", cls: "bg-emerald-50 text-emerald-700" },
   IN_WAREHOUSE: { text: "In Warehouse", cls: "bg-emerald-50 text-emerald-700" },
+  REJECTED: { text: "Rejected", cls: "bg-red-50 text-red-700" },
 };
 
 export default function AssistedShoppingPage() {
-  const [requests, setRequests] = useState<AssistedRequest[]>(INITIAL_ASSISTED_REQUESTS);
+  const isDemo = useDemoMode();
+  const [requests, setRequests] = useState<AssistedRequest[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [productName, setProductName] = useState("");
   const [productUrl, setProductUrl] = useState("");
   const [qty, setQty] = useState("1");
@@ -25,18 +32,24 @@ export default function AssistedShoppingPage() {
     if (!hasAuthToken()) return;
     apiFetch<{ requests?: AssistedRequest[]; items?: AssistedRequest[] }>("/customer/assisted-shopping")
       .then((res) => {
-        const list = res.requests ?? res.items;
-        if (Array.isArray(list)) {
-          setRequests(
-            list.map((item) => ({
-              ...item,
-              createdAt: item.createdAt?.slice(0, 10) || "",
-            }))
-          );
-        }
+        const list = res.requests ?? res.items ?? [];
+        setRequests(
+          list.map((item) => ({
+            ...item,
+            createdAt: item.createdAt?.slice(0, 10) || "",
+          }))
+        );
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => setFailed(true));
+  }, [reloadKey]);
+
+  function retry() {
+    setFailed(false);
+    setRequests(null);
+    setReloadKey((key) => key + 1);
+  }
+
+  const requestList = isDemo ? INITIAL_ASSISTED_REQUESTS : requests;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -45,19 +58,31 @@ export default function AssistedShoppingPage() {
 
     if (hasAuthToken()) {
       try {
-        const res = await apiFetch<{ item: AssistedRequest }>("/customer/assisted-shopping", {
-          method: "POST",
-          body: JSON.stringify({
-            productName: productName.trim(),
-            productUrl: productUrl.trim(),
-            qty: parsedQty,
-            notes: notes.trim(),
-          }),
-        });
-        if (res.item) {
+        const res = await apiFetch<{ id: string; orderNo: string; status: string }>(
+          "/customer/assisted-shopping",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              productName: productName.trim(),
+              productUrl: productUrl.trim(),
+              qty: parsedQty,
+              notes: notes.trim(),
+            }),
+          }
+        );
+        if (res.id) {
           setRequests((prev) => [
-            { ...res.item, createdAt: res.item.createdAt?.slice(0, 10) || "" },
-            ...prev,
+            {
+              id: res.id,
+              orderNo: res.orderNo ?? "",
+              productName: productName.trim(),
+              productUrl: productUrl.trim(),
+              qty: parsedQty,
+              notes: notes.trim(),
+              createdAt: new Date().toISOString().slice(0, 10),
+              status: "PENDING_QUOTE",
+            },
+            ...(prev ?? []),
           ]);
         }
         setProductName("");
@@ -72,7 +97,7 @@ export default function AssistedShoppingPage() {
 
     const next: AssistedRequest = {
       id: `as-${Date.now()}`,
-      orderNo: `AS-2026-${String(requests.length + 15).padStart(3, "0")}`,
+      orderNo: `AS-2026-${String((requests?.length ?? 0) + 15).padStart(3, "0")}`,
       productName: productName.trim(),
       productUrl: productUrl.trim(),
       qty: parsedQty,
@@ -80,7 +105,7 @@ export default function AssistedShoppingPage() {
       createdAt: "2026-11-26",
       status: "PENDING_QUOTE",
     };
-    setRequests([next, ...requests]);
+    setRequests((prev) => [next, ...(prev ?? [])]);
     setProductName("");
     setProductUrl("");
     setQty("1");
@@ -98,7 +123,7 @@ export default function AssistedShoppingPage() {
       }
     }
     setRequests((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: "PAID" } : item))
+      (prev ?? []).map((item) => (item.id === id ? { ...item, status: "PAID" } : item))
     );
   }
 
@@ -192,8 +217,25 @@ export default function AssistedShoppingPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-base font-semibold text-[var(--dark-main)]">Requests &amp; Quotations</h2>
         <div className="mt-4 space-y-3">
-          {requests.map((req) => {
-            const badge = STATUS_LABEL[req.status];
+          {failed ? (
+            <DashboardErrorState
+              title="Purchase requests could not be loaded"
+              onRetry={retry}
+            />
+          ) : requestList === null ? (
+            <ListSkeleton rows={2} />
+          ) : requestList.length === 0 ? (
+            <DashboardEmptyState
+              icon={ShoppingBag}
+              title="No purchase requests yet"
+              description="Share a product link above and our team will send a quotation before buying anything."
+            />
+          ) : (
+            requestList.map((req) => {
+            const badge = STATUS_LABEL[req.status] ?? {
+              text: req.status,
+              cls: "bg-slate-100 text-slate-700",
+            };
             return (
               <div
                 key={req.id}
@@ -236,7 +278,8 @@ export default function AssistedShoppingPage() {
                 )}
               </div>
             );
-          })}
+            })
+          )}
         </div>
       </div>
     </div>

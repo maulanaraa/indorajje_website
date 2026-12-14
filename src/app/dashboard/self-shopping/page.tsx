@@ -3,10 +3,26 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { INITIAL_SELF_ALERTS } from "@/data/mock-dashboard";
 import { apiFetch, hasAuthToken, uploadPdfToPresignedUrl } from "@/lib/api-client";
+import { useDemoMode } from "@/lib/use-demo-mode";
 import { InvoiceVerifyStatus, SelfShoppingAlert } from "@/types/dashboard";
+import { DashboardEmptyState, DashboardErrorState, ListSkeleton } from "@/components/dashboard/DashboardStates";
 import { FileCheck2 } from "lucide-react";
 
 const ALLOWED_EXTENSIONS = [".pdf"];
+
+type SelfShoppingApiItem = {
+  id: string;
+  localTrackingNo: string;
+  vendorName: string;
+  description: string;
+  declaredValueUsd: number;
+  invoiceFileKey?: string;
+  invoiceUrl?: string;
+  invoiceVerifyStatus?: InvoiceVerifyStatus;
+  verifyStatus?: InvoiceVerifyStatus;
+  rejectReason?: string;
+  createdAt: string;
+};
 
 const VERIFY_BADGE: Record<InvoiceVerifyStatus, { text: string; cls: string }> = {
   PENDING_REVIEW: { text: "Pending Admin Verification", cls: "bg-amber-50 text-amber-800" },
@@ -15,7 +31,10 @@ const VERIFY_BADGE: Record<InvoiceVerifyStatus, { text: string; cls: string }> =
 };
 
 export default function SelfShoppingPage() {
-  const [alerts, setAlerts] = useState<SelfShoppingAlert[]>(INITIAL_SELF_ALERTS);
+  const isDemo = useDemoMode();
+  const [alerts, setAlerts] = useState<SelfShoppingAlert[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [localTrackingNo, setLocalTrackingNo] = useState("");
   const [vendorName, setVendorName] = useState("");
   const [description, setDescription] = useState("");
@@ -27,36 +46,36 @@ export default function SelfShoppingPage() {
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{
-      items: Array<{
-        id: string;
-        localTrackingNo: string;
-        vendorName: string;
-        description: string;
-        declaredValueUsd: number;
-        invoiceUrl?: string;
-        verifyStatus: InvoiceVerifyStatus;
-        createdAt: string;
-      }>;
-    }>("/customer/self-shopping")
+    apiFetch<{ alerts?: SelfShoppingApiItem[]; items?: SelfShoppingApiItem[] }>(
+      "/customer/self-shopping"
+    )
       .then((res) => {
-        if (Array.isArray(res.items)) {
-          setAlerts(
-            res.items.map((item) => ({
-              id: item.id,
-              localTrackingNo: item.localTrackingNo,
-              vendorName: item.vendorName,
-              description: item.description,
-              declaredValueUsd: item.declaredValueUsd,
-              invoiceFileName: item.invoiceUrl?.split("/").pop() || "invoice.pdf",
-              verifyStatus: item.verifyStatus,
-              createdAt: item.createdAt?.slice(0, 10) || "",
-            }))
-          );
-        }
+        const list = res.alerts ?? res.items ?? [];
+        setAlerts(
+          list.map((item) => ({
+            id: item.id,
+            localTrackingNo: item.localTrackingNo,
+            vendorName: item.vendorName,
+            description: item.description,
+            declaredValueUsd: item.declaredValueUsd,
+            invoiceFileName:
+              item.invoiceFileKey?.split("/").pop() || item.invoiceUrl?.split("/").pop() || "-",
+            verifyStatus: item.invoiceVerifyStatus ?? item.verifyStatus ?? "PENDING_REVIEW",
+            rejectReason: item.rejectReason,
+            createdAt: item.createdAt?.slice(0, 10) || "",
+          }))
+        );
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => setFailed(true));
+  }, [reloadKey]);
+
+  function retry() {
+    setFailed(false);
+    setAlerts(null);
+    setReloadKey((key) => key + 1);
+  }
+
+  const alertList = isDemo ? INITIAL_SELF_ALERTS : alerts;
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     setFileError(null);
@@ -97,40 +116,32 @@ export default function SelfShoppingPage() {
       setFileError(null);
       try {
         const objectKey = await uploadPdfToPresignedUrl("INVOICE", invoiceFile);
-        const res = await apiFetch<{
-          item: {
-            id: string;
-            localTrackingNo: string;
-            vendorName: string;
-            description: string;
-            declaredValueUsd: number;
-            invoiceUrl?: string;
-            verifyStatus: InvoiceVerifyStatus;
-            createdAt: string;
-          };
-        }>("/customer/self-shopping", {
-          method: "POST",
-          body: JSON.stringify({
-            localTrackingNo: localTrackingNo.trim(),
-            vendorName: vendorName.trim(),
-            description: description.trim(),
-            declaredValueUsd: Math.max(1, Number(declaredValueUsd) || 0),
-            invoiceUrl: objectKey,
-          }),
-        });
-        if (res.item) {
+        const res = await apiFetch<{ id: string; packageNo: string; status: string }>(
+          "/customer/self-shopping",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              localTrackingNo: localTrackingNo.trim(),
+              vendorName: vendorName.trim(),
+              description: description.trim(),
+              declaredValueUsd: Math.max(1, Number(declaredValueUsd) || 0),
+              invoiceFileKey: objectKey,
+            }),
+          }
+        );
+        if (res.id) {
           setAlerts((prev) => [
             {
-              id: res.item.id,
-              localTrackingNo: res.item.localTrackingNo,
-              vendorName: res.item.vendorName,
-              description: res.item.description,
-              declaredValueUsd: res.item.declaredValueUsd,
+              id: res.id,
+              localTrackingNo: localTrackingNo.trim(),
+              vendorName: vendorName.trim(),
+              description: description.trim(),
+              declaredValueUsd: Math.max(1, Number(declaredValueUsd) || 0),
               invoiceFileName,
-              verifyStatus: res.item.verifyStatus,
-              createdAt: res.item.createdAt?.slice(0, 10) || "",
+              verifyStatus: "PENDING_REVIEW",
+              createdAt: new Date().toISOString().slice(0, 10),
             },
-            ...prev,
+            ...(prev ?? []),
           ]);
         }
         setLocalTrackingNo("");
@@ -157,7 +168,7 @@ export default function SelfShoppingPage() {
       verifyStatus: "PENDING_REVIEW",
       createdAt: "2026-11-26",
     };
-    setAlerts([next, ...alerts]);
+    setAlerts((prev) => [next, ...(prev ?? [])]);
     setLocalTrackingNo("");
     setVendorName("");
     setDescription("");
@@ -277,8 +288,25 @@ export default function SelfShoppingPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-base font-semibold text-[var(--dark-main)]">Pre-Alert &amp; Invoice History</h2>
         <div className="mt-4 space-y-3">
-          {alerts.map((item) => {
-            const badge = VERIFY_BADGE[item.verifyStatus];
+          {failed ? (
+            <DashboardErrorState
+              title="Pre-alerts could not be loaded"
+              onRetry={retry}
+            />
+          ) : alertList === null ? (
+            <ListSkeleton rows={2} />
+          ) : alertList.length === 0 ? (
+            <DashboardEmptyState
+              icon={FileCheck2}
+              title="No pre-alerts yet"
+              description="Register a local tracking number and upload the purchase invoice above so our team can verify and receive your parcel."
+            />
+          ) : (
+            alertList.map((item) => {
+            const badge = VERIFY_BADGE[item.verifyStatus] ?? {
+              text: item.verifyStatus,
+              cls: "bg-slate-100 text-slate-700",
+            };
             return (
               <div
                 key={item.id}
@@ -303,7 +331,8 @@ export default function SelfShoppingPage() {
                 </div>
               </div>
             );
-          })}
+            })
+          )}
         </div>
       </div>
     </div>

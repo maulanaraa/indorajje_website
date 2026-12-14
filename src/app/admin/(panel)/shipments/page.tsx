@@ -430,11 +430,11 @@ export default function AdminShipmentsPage() {
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleDownloadUnshippedReport}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 py-2 text-[13px] font-medium text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
                 Ship Requested Report
@@ -442,7 +442,7 @@ export default function AdminShipmentsPage() {
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-3.5 text-xs font-semibold text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Create Shipment

@@ -267,7 +267,7 @@ export default function AdminShipmentDetailPage() {
           </button>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3.5">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3.5">
           <button
             type="button"
             disabled={approved}
@@ -284,7 +284,7 @@ export default function AdminShipmentDetailPage() {
               }
               setApproved(true);
             }}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+            className={`rounded-md px-4 py-2 text-[13px] font-medium cursor-pointer ${
               approved
                 ? "border border-emerald-200 bg-emerald-50 text-emerald-700 cursor-default"
                 : "bg-[var(--brand-accent)] text-white"
@@ -295,14 +295,14 @@ export default function AdminShipmentDetailPage() {
           <button
             type="button"
             onClick={() => void openShippingLabelPreview()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 py-2 text-[13px] font-medium text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" /> Print Hold Label
           </button>
           <button
             type="button"
             onClick={() => setLocked(true)}
-            className="rounded-md border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer"
+            className="rounded-md bg-[#D02126] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#b51b20] cursor-pointer"
           >
             Discard
           </button>
@@ -358,7 +358,7 @@ export default function AdminShipmentDetailPage() {
                   generateCommercialInvoicePdf(payload, `Commercial_Invoice_${sh.shipmentNo}`),
               });
             }}
-            className="rounded-md border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
+            className="rounded-md border border-slate-200 bg-white px-4 py-2 text-[13px] font-medium text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
           >
             Commercial Invoice
           </button>

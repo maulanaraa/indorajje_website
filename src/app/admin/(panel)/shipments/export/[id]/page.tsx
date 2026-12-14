@@ -354,7 +354,7 @@ export default function AdminExportDetailPage() {
               setMawbInput(detail.mawb);
               setMawbModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 py-2 text-[13px] font-medium text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
           >
             <Pencil className="h-3.5 w-3.5" />
             Update MAWB
@@ -369,7 +369,7 @@ export default function AdminExportDetailPage() {
             type="button"
             onClick={handleMarkDeparted}
             title="Depart from Origin"
-            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
           >
             <PlaneTakeoff className="h-3.5 w-3.5" />
             Update to Departed
@@ -378,7 +378,7 @@ export default function AdminExportDetailPage() {
         <button
           type="button"
           onClick={handleDownloadBoxesExport}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 py-2 text-[13px] font-medium text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
         >
           <Download className="h-3.5 w-3.5" />
           Export
@@ -386,7 +386,7 @@ export default function AdminExportDetailPage() {
         <button
           type="button"
           onClick={handleDownloadRbManifest}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
         >
           <FileSpreadsheet className="h-3.5 w-3.5" />
           RB Export
@@ -394,7 +394,7 @@ export default function AdminExportDetailPage() {
         <button
           type="button"
           onClick={handleDownloadPackingList}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 py-2 text-[13px] font-medium text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
         >
           <Download className="h-3.5 w-3.5" />
           Packing List

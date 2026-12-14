@@ -3,6 +3,8 @@
 import { ChangeEvent, useEffect, useState } from "react";
 import { INITIAL_INVOICES } from "@/data/mock-dashboard";
 import { apiFetch, getStoredAuth, hasAuthToken, uploadPdfToPresignedUrl } from "@/lib/api-client";
+import { useDemoMode } from "@/lib/use-demo-mode";
+import { DashboardEmptyState, DashboardErrorState, ListSkeleton } from "@/components/dashboard/DashboardStates";
 import {
   createFreightInvoicePreviewUrl,
   generateFreightInvoicePdf,
@@ -12,7 +14,10 @@ import { CustomerInvoice } from "@/types/dashboard";
 import { Download, FileText, X } from "lucide-react";
 
 export default function CustomerInvoicesPage() {
-  const [invoices, setInvoices] = useState<CustomerInvoice[]>(INITIAL_INVOICES);
+  const isDemo = useDemoMode();
+  const [invoices, setInvoices] = useState<CustomerInvoice[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [proofFiles, setProofFiles] = useState<Record<string, File>>({});
   const [payingId, setPayingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -30,15 +35,30 @@ export default function CustomerInvoicesPage() {
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ invoices?: CustomerInvoice[]; items?: CustomerInvoice[] }>("/customer/invoices")
+    apiFetch<{
+      invoices?: Array<CustomerInvoice & { referenceId?: string }>;
+      items?: Array<CustomerInvoice & { referenceId?: string }>;
+    }>("/customer/invoices")
       .then((res) => {
-        const list = res.invoices ?? res.items;
-        if (Array.isArray(list)) {
-          setInvoices(list);
-        }
+        const list = res.invoices ?? res.items ?? [];
+        setInvoices(
+          list.map((item) => ({
+            ...item,
+            referenceNo: item.referenceNo ?? item.referenceId ?? "",
+            createdAt: item.createdAt?.slice(0, 10) || "",
+          }))
+        );
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => setFailed(true));
+  }, [reloadKey]);
+
+  function retry() {
+    setFailed(false);
+    setInvoices(null);
+    setReloadKey((key) => key + 1);
+  }
+
+  const invoiceList = isDemo ? INITIAL_INVOICES : invoices;
 
   function handleProofPick(id: string, e: ChangeEvent<HTMLInputElement>) {
     setErrorMsg(null);
@@ -75,7 +95,7 @@ export default function CustomerInvoicesPage() {
       }
     }
     setInvoices((prev) =>
-      prev.map((inv) => (inv.id === id ? { ...inv, status: "PENDING_APPROVAL" } : inv))
+      (prev ?? []).map((inv) => (inv.id === id ? { ...inv, status: "PENDING_APPROVAL" } : inv))
     );
   }
 
@@ -121,7 +141,33 @@ export default function CustomerInvoicesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {invoices.map((inv) => (
+            {failed ? (
+              <tr>
+                <td colSpan={6} className="py-2">
+                  <DashboardErrorState
+                    title="Invoices could not be loaded"
+                    onRetry={retry}
+                  />
+                </td>
+              </tr>
+            ) : invoiceList === null ? (
+              <tr>
+                <td colSpan={6} className="py-2">
+                  <ListSkeleton rows={3} />
+                </td>
+              </tr>
+            ) : invoiceList.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-2">
+                  <DashboardEmptyState
+                    icon={FileText}
+                    title="No invoices yet"
+                    description="Invoices for assisted purchases and international freight will appear here after our team issues them."
+                  />
+                </td>
+              </tr>
+            ) : (
+              invoiceList.map((inv) => (
               <tr key={inv.id}>
                 <td className="py-3.5 pr-4 tabular-nums text-xs font-semibold text-[var(--dark-main)]">
                   {inv.invoiceNo}
@@ -229,7 +275,8 @@ export default function CustomerInvoicesPage() {
                   </div>
                 </td>
               </tr>
-            ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>

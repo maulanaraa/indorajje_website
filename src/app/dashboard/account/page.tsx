@@ -11,10 +11,12 @@ export default function AccountInformationPage() {
   const [email, setEmail] = useState(DEMO_CUSTOMER.email);
   const [phone, setPhone] = useState("+960 778 4412");
   const [countryCode, setCountryCode] = useState("MV");
+  const [city, setCity] = useState("Malé");
   const [defaultAddress, setDefaultAddress] = useState(
     "H. Orchid Magu, Malé 20094, Maldives"
   );
   const [profileSaved, setProfileSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const [emailVerified, setEmailVerified] = useState(true);
   const [emailOtpSent, setEmailOtpSent] = useState(false);
@@ -40,39 +42,49 @@ export default function AccountInformationPage() {
       .catch(() => {});
 
     apiFetch<{
-      items: Array<{
-        countryCode: string;
+      items?: Array<{
+        label: string;
+        country: string;
+        city: string;
         addressLine: string;
+        postalCode?: string;
         isDefault: boolean;
       }>;
     }>("/customer/addresses")
       .then((res) => {
         const def = res.items?.find((a) => a.isDefault) || res.items?.[0];
-        if (def) {
-          setCountryCode(def.countryCode || "MV");
-          setDefaultAddress(def.addressLine || "");
-        }
+        if (!def) return;
+        const key = def.country.trim().toLowerCase();
+        const dest = DESTINATION_RATES.find(
+          (d) => d.countryCode.toLowerCase() === key || d.countryName.toLowerCase() === key
+        );
+        if (dest) setCountryCode(dest.countryCode);
+        setCity(def.city || "");
+        setDefaultAddress(def.addressLine || "");
       })
       .catch(() => {});
   }, []);
 
   async function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
+    setSaveError(null);
     if (hasAuthToken()) {
+      const country =
+        DESTINATION_RATES.find((d) => d.countryCode === countryCode)?.countryName ?? countryCode;
       try {
         await apiFetch("/customer/addresses", {
           method: "POST",
           body: JSON.stringify({
             label: "Default",
-            recipientName: fullName.trim(),
-            phone: phone.trim(),
-            countryCode,
+            country,
+            city: city.trim(),
             addressLine: defaultAddress.trim(),
             isDefault: true,
           }),
         });
-      } catch {
-        // Keep local feedback if offline
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : "Could not save your address.");
+        return;
       }
     }
     setProfileSaved(true);
@@ -314,6 +326,21 @@ export default function AccountInformationPage() {
           </div>
 
           <div className="sm:col-span-2">
+            <label htmlFor="acc-city" className="block text-xs font-medium text-slate-700">
+              City
+            </label>
+            <input
+              id="acc-city"
+              type="text"
+              required
+              minLength={2}
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
             <label htmlFor="acc-addr" className="block text-xs font-medium text-slate-700">
               Default Delivery Address
             </label>
@@ -338,6 +365,11 @@ export default function AccountInformationPage() {
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-accent)]">
                 <CheckCircle2 className="h-4 w-4" />
                 Account information saved.
+              </span>
+            )}
+            {saveError && (
+              <span role="alert" className="text-xs font-medium text-red-700">
+                {saveError}
               </span>
             )}
           </div>

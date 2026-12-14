@@ -370,12 +370,12 @@ export default function AdminPackagesPage() {
 
       {tab === "packages" ? (
         <>
-          {/* Top 4 Cards (matching Shopme) */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Top 4 Cards (compact row matching Shopme) */}
+          <div className="grid max-w-[820px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-xl bg-[var(--dark-main)] p-5 text-white shadow-sm transition-colors hover:bg-slate-800 cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1.5 rounded-xl bg-[#0f172a] p-5 text-white shadow-sm transition-colors hover:bg-[#1e293b] cursor-pointer"
             >
               <Plus className="h-5 w-5" />
               <span className="text-sm font-bold">Register Package</span>
@@ -511,7 +511,7 @@ export default function AdminPackagesPage() {
                           <Link
                             href={`/admin/packages/${pkg.id}`}
                             title="View Package"
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] text-white transition"
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </Link>
@@ -519,7 +519,7 @@ export default function AdminPackagesPage() {
                             type="button"
                             title="Print Package Slip"
                             onClick={() => window.print()}
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--dark-main)] hover:opacity-90 text-white cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0f172a] hover:bg-[#1e293b] text-white cursor-pointer"
                           >
                             <Printer className="h-3.5 w-3.5" />
                           </button>
