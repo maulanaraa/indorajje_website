@@ -31,10 +31,10 @@ export default function ContactPage() {
                   Phone
                 </span>
                 <a
-                  href="tel:+6281110003339"
+                  href="tel:+6281110008637"
                   className="hover:text-[var(--brand-accent)] transition-colors"
                 >
-                  +62 811 1000 3339
+                  +62 811-1000-8637
                 </a>
               </div>
               <div>
@@ -42,10 +42,10 @@ export default function ContactPage() {
                   Email
                 </span>
                 <a
-                  href="mailto:info@indoraajje.id"
+                  href="mailto:ekspress.logistik@indoraajje.id"
                   className="hover:text-[var(--brand-accent)] transition-colors"
                 >
-                  info@indoraajje.id
+                  ekspress.logistik@indoraajje.id
                 </a>
               </div>
             </div>

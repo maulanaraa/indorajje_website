@@ -9,7 +9,7 @@ import {
 export const DEMO_CUSTOMER = {
   name: "Aishath Mohamed",
   email: "aishath@example.mv",
-  suiteId: "SUITE RB-1042",
+  suiteId: "A1B-2C3",
   defaultCountry: "Maldives",
 };
 

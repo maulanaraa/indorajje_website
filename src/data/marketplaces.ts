@@ -19,13 +19,13 @@ export const INDONESIAN_MARKETPLACES: MarketplaceBrand[] = [
 
 export const WAREHOUSE_ADDRESS = {
   hubName: "RedBox Indonesia Warehouse (Jakarta / Tangerang)",
-  addressLine: "Kawasan Bizpoint Citra Raya, Jl. Pemda Tigaraksa",
-  suiteExample: "SUITE RB-1042",
-  district: "Kec. Cikupa",
-  city: "Kabupaten Tangerang",
+  addressLine: "Redbox Indonesia, Bizpoint Citra Raya, Blok H72",
+  suiteExample: "A1B-2C3",
+  district: "Sukamulya, Kec.Cikupa",
+  city: "Tangerang",
   province: "Banten",
   postalCode: "15710",
   country: "Indonesia",
-  phone: "+62-821-3340-7926",
+  phone: "+62 811-1000-8637",
   hours: "Senin - Jumat 09:00 - 16:00 WIB | Sabtu 09:00 - 13:00 WIB",
 };

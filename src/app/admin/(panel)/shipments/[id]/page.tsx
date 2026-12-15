@@ -342,7 +342,7 @@ export default function AdminShipmentDetailPage() {
                       packageId: p.id,
                       packageNo: p.packageNo,
                       packageWeightKg: p.weightKg,
-                      name: p.packageNo,
+                      name: (p as { description?: string }).description || p.packageNo,
                       detail: "-",
                       brand: "-",
                       qty: 1,
@@ -621,7 +621,7 @@ export default function AdminShipmentDetailPage() {
                           items: [
                             {
                               item: "Freight Charge",
-                              description: `${sh.courier} from ID to ${sh.toCountry} Chargeable Weight ${displayWeightKg} KG`,
+                              description: `Indoraajje Express from ID to ${sh.toCountry} Chargeable Weight ${displayWeightKg} KG`,
                               amountUsd: displayFreightUsd,
                             },
                           ],

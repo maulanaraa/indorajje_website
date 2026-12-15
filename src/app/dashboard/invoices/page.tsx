@@ -111,10 +111,9 @@ export default function CustomerInvoicesPage() {
           Manual Bank Transfer Instructions
         </p>
         <p className="mt-1">
-          Bank: <span className="font-medium">Bank of Maldives PLC</span> (SWIFT:{" "}
-          <span className="font-mono font-semibold">MALBMVMV</span>) · MVR Account:{" "}
-          <span className="font-mono font-semibold">7770000061523</span> · USD Account:{" "}
-          <span className="font-mono font-semibold">7770000061528</span>
+          Bank: <span className="font-medium">BCA (Bank Central Asia)</span> · Account Name:{" "}
+          <span className="font-semibold">PT YAN TRADING AND LOGISTICS</span> · Account Number:{" "}
+          <span className="font-mono font-semibold">8880888219</span>
         </p>
         <p className="mt-0.5 text-slate-500">
           Transfer exact invoice amount, then upload your transfer receipt (.pdf) via{" "}
@@ -233,7 +232,7 @@ export default function CustomerInvoicesPage() {
                           items: [
                             {
                               item: inv.type === "ASSISTED_PURCHASE" ? "Assisted Shopping" : "Freight Charge",
-                              description: `Reference ${inv.referenceNo}`,
+                              description: `Indoraajje Express — ${inv.referenceNo}`,
                               amountUsd: inv.amountUsd,
                             },
                           ],

@@ -104,9 +104,9 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(51, 65, 85);
-  doc.text("Bizpoint Citra Raya Blok R3. No. 33", textX, 21);
-  doc.text("Kel. Suka Mulya, Kec. Cikupa, Kab. Tangerang 15710", textX, 25);
-  doc.text("Telp: +62 21 5964 7369 | Email: Info@indoraajje.id", textX, 29);
+  doc.text("Redbox Indonesia, Bizpoint Citra Raya, Blok H72", textX, 21);
+  doc.text("Sukamulya, Kec.Cikupa, Tangerang, Banten 15710", textX, 25);
+  doc.text("Telp: +62 811-1000-8637 | Email: ekspress.logistik@indoraajje.id", textX, 29);
 
   // Right title box: INVOICE
   doc.setDrawColor(...accent);
@@ -243,8 +243,8 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
   doc.setFontSize(8);
   doc.setTextColor(15, 23, 42);
   doc.text("Please settle the due amount to the following bank account:", margin, footY);
-  doc.text("Account Number: MVR 7770000061523 | USD 7770000061528", margin, footY + 6);
-  doc.text("Bank Name: BANK OF MALDIVES PLC · SWIFT Code: MALBMVMV", margin, footY + 11);
+  doc.text("Bank Name: BCA · Account Name: PT YAN TRADING AND LOGISTICS", margin, footY + 6);
+  doc.text("Account Number: 8880888219", margin, footY + 11);
 
   doc.setDrawColor(...accent);
   doc.line(margin, footY + 18, pageWidth - margin, footY + 18);
