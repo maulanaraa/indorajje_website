@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
+import { CopyableText } from "@/components/CopyableText";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_CUSTOMERS, AdminCustomerRow } from "@/data/mock-admin";
 import { DESTINATION_RATES } from "@/data/mock-rates";
@@ -46,6 +48,7 @@ export default function AdminCustomersPage() {
   const [viewCustomer, setViewCustomer] = useState<ExtendedCustomer | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
 
   const [newName, setNewName] = useState("");
   const [newIdCard, setNewIdCard] = useState("");
@@ -88,7 +91,8 @@ export default function AdminCustomersPage() {
     return true;
   });
 
-  function showToast(msg: string) {
+  function showToast(msg: string, variant: FloatingToastVariant = "success") {
+    setToastVariant(variant);
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3000);
   }
@@ -103,7 +107,7 @@ export default function AdminCustomersPage() {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
     if (!hasAuthToken()) {
-      showToast("Please sign in as admin first.");
+      showToast("Please sign in as admin first.", "error");
       return;
     }
     try {
@@ -132,7 +136,7 @@ export default function AdminCustomersPage() {
       setNewPhone("");
       showToast(`Customer ${created.name} (${created.suiteNo}) saved to database.`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to create customer.");
+      showToast(err instanceof Error ? err.message : "Failed to create customer.", "error");
     }
   }
 
@@ -140,7 +144,7 @@ export default function AdminCustomersPage() {
     e.preventDefault();
     if (!viewCustomer || !newAddressInput.trim()) return;
     if (!hasAuthToken()) {
-      showToast("Please sign in as admin first.");
+      showToast("Please sign in as admin first.", "error");
       return;
     }
     try {
@@ -162,18 +166,17 @@ export default function AdminCustomersPage() {
       setNewAddressInput("");
       showToast("Address saved to database.");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to save address.");
+      showToast(err instanceof Error ? err.message : "Failed to save address.", "error");
     }
   }
 
   return (
     <div className="space-y-5">
-      {toastMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-4 py-2.5 text-xs font-semibold text-[var(--brand-accent-dark)]">
-          <CheckCircle2 className="h-4 w-4 text-[var(--brand-accent)]" />
-          <span>{toastMsg}</span>
-        </div>
-      )}
+      <FloatingToast
+        message={toastMsg}
+        variant={toastVariant}
+        onClose={() => setToastMsg(null)}
+      />
 
       {/* Filter & Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -246,17 +249,37 @@ export default function AdminCustomersPage() {
               {filtered.map((c) => (
                 <tr key={c.id} className="hover:bg-[#f9f9ff]">
                   <td className="px-4 py-3.5 tabular-nums font-semibold text-[var(--dark-main)]">
-                    {c.suiteNo}
+                    <CopyableText
+                      value={c.suiteNo}
+                      label="Suite ID"
+                      onCopied={(lbl, val) => showToast(`Copied ${lbl}: ${val}`, "neutral")}
+                    />
                   </td>
                   <td className="px-4 py-3.5">
-                    <p className="font-semibold text-[var(--dark-main)]">{c.name}</p>
+                    <CopyableText
+                      value={c.name}
+                      label="Customer"
+                      className="font-semibold text-[var(--dark-main)]"
+                      onCopied={(lbl, val) => showToast(`Copied ${lbl}: ${val}`, "neutral")}
+                    />
                     <p className="text-[11px] text-slate-400">{c.country}</p>
                   </td>
                   <td className="px-4 py-3.5">
-                    <p className="font-medium text-slate-800">{c.email}</p>
+                    <CopyableText
+                      value={c.email}
+                      label="Email"
+                      className="font-medium text-slate-800"
+                      onCopied={(lbl, val) => showToast(`Copied ${lbl}: ${val}`, "neutral")}
+                    />
                     <p className="text-[11px] text-slate-400">Email verified on 20 Nov 2026</p>
                   </td>
-                  <td className="px-4 py-3.5 text-slate-600">{c.phone}</td>
+                  <td className="px-4 py-3.5 text-slate-600">
+                    <CopyableText
+                      value={c.phone}
+                      label="Phone"
+                      onCopied={(lbl, val) => showToast(`Copied ${lbl}: ${val}`, "neutral")}
+                    />
+                  </td>
                   <td className="px-4 py-3.5 text-slate-500">Google</td>
                   <td className="px-4 py-3.5">
                     <span

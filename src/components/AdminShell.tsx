@@ -11,6 +11,7 @@ import {
   setStoredAuth,
   type AuthUser,
 } from "@/lib/api-client";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
 import {
   Bell,
   FileSpreadsheet,
@@ -21,6 +22,7 @@ import {
   Package,
   PackageCheck,
   Search,
+  Settings,
   ShoppingCart,
   UserRound,
   Warehouse,
@@ -98,6 +100,13 @@ const ADMIN_NAV: NavGroup[] = [
       { label: "Packages Report", href: "/admin/reports?type=packages" },
       { label: "Customers Report", href: "/admin/reports?type=customers" },
     ],
+  },
+  {
+    key: "settings",
+    label: "Settings",
+    href: "/admin/settings",
+    icon: Settings,
+    subItems: [{ label: "API Keys & Integrations", href: "/admin/settings" }],
   },
 ];
 
@@ -283,15 +292,24 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     }
   }
 
+  const [shellToast, setShellToast] = useState<{ msg: string; variant: FloatingToastVariant } | null>(null);
+
+  function showShellToast(msg: string, variant: FloatingToastVariant = "success") {
+    setShellToast({ msg, variant });
+    setTimeout(() => setShellToast(null), 3500);
+  }
+
   async function handlePasswordSubmit(e: FormEvent) {
     e.preventDefault();
     setPwError(null);
     if (newPassword !== confirmPassword) {
       setPwError("Konfirmasi password tidak cocok.");
+      showShellToast("Konfirmasi password tidak cocok.", "error");
       return;
     }
     if (!getStoredAuth().accessToken) {
       setPwSaved(true);
+      showShellToast("Password updated successfully.", "success");
       return;
     }
     setPwLoading(true);
@@ -301,11 +319,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ currentPassword, newPassword }),
       });
       setPwSaved(true);
+      setPwModalOpen(false);
+      showShellToast("Password updated successfully.", "success");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err) {
-      setPwError(err instanceof Error ? err.message : "Gagal mengubah password.");
+      const msg = err instanceof Error ? err.message : "Gagal mengubah password.";
+      setPwError(msg);
+      showShellToast(msg, "error");
     } finally {
       setPwLoading(false);
     }
@@ -325,7 +347,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="portal-theme admin-portal flex min-h-screen overflow-x-hidden bg-[#f9f9ff] text-[var(--dark-main)] tracking-[-0.02em]">
+    <div className="portal-theme admin-portal flex min-h-screen overflow-x-clip bg-[#f9f9ff] text-[var(--dark-main)] tracking-[-0.02em]">
+      <FloatingToast
+        message={shellToast?.msg ?? null}
+        variant={shellToast?.variant ?? "success"}
+        onClose={() => setShellToast(null)}
+      />
       {/* Primary Deep Crimson Icon + Label Rail (Desktop md+) */}
       <aside className="sticky top-0 hidden h-screen overflow-y-auto md:flex w-[88px] shrink-0 flex-col items-center bg-[#8f1418] py-5 text-white">
         <Link href="/" title="Back to Home" className="mb-6 flex flex-col items-center transition-transform hover:scale-105">
@@ -340,7 +367,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </Link>
 
         <nav className="flex w-full flex-col gap-1.5 px-2">
-          {ADMIN_NAV.map((item) => {
+          {ADMIN_NAV.filter((item) => item.key !== "settings" || user?.role === "SUPER_ADMIN").map((item) => {
             const Icon = item.icon;
             const isActive = item.key === activeGroup.key;
             return (

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { CopyableText } from "@/components/CopyableText";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
 import { ADMIN_PACKAGES, ADMIN_SHOPPING } from "@/data/mock-admin";
 import {
   Check,
@@ -157,6 +159,7 @@ export default function AdminShoppingDetailPage() {
 
   const [busyAction, setBusyAction] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
 
   useEffect(() => {
     if (!hasAuthToken()) return;
@@ -182,9 +185,14 @@ export default function AdminShoppingDetailPage() {
       .catch(() => {});
   }, [params.id]);
 
-  function showToast(msg: string) {
+  function showToast(msg: string, variant: FloatingToastVariant = "success") {
+    setToastVariant(variant);
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3500);
+  }
+
+  function handleCopied(lbl: string | undefined, val: string) {
+    showToast(`Copied ${lbl || "Value"}: ${val}`, "neutral");
   }
 
   async function copyValue(label: string, val: string) {
@@ -209,7 +217,9 @@ export default function AdminShoppingDetailPage() {
         }>(`/admin/packages/by-tracking/${encodeURIComponent(q)}`);
         setFoundPkg(res.package);
       } catch (err) {
-        setSearchError(err instanceof Error ? err.message : "Package not found");
+        const msg = err instanceof Error ? err.message : "Package not found";
+        setSearchError(msg);
+        showToast(msg, "error");
       } finally {
         setSearchingPkg(false);
       }
@@ -223,6 +233,7 @@ export default function AdminShoppingDetailPage() {
     );
     if (!mockFound) {
       setSearchError("Package not found");
+      showToast("Package not found", "error");
       return;
     }
     setFoundPkg({
@@ -428,26 +439,24 @@ export default function AdminShoppingDetailPage() {
 
   return (
     <div className="space-y-6">
-      {toastMsg && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700">
-          {toastMsg}
-        </div>
-      )}
+      <FloatingToast
+        message={toastMsg}
+        variant={toastVariant}
+        onClose={() => setToastMsg(null)}
+      />
 
       {/* Top Header Summary Card */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-white px-6 py-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="inline-flex items-center gap-2 text-[20px] font-bold tracking-tight text-slate-900">
-              <span>Shopping Request #: {req.orderNo}</span>
-              <button
-                type="button"
-                onClick={() => void copyValue("Order No", req.orderNo)}
-                title="Copy Order No."
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-              >
-                <Copy className="h-3.5 w-3.5" />
-              </button>
+              <span>Shopping Request #:</span>
+              <CopyableText
+                value={req.orderNo}
+                label="Order No"
+                showIcon
+                onCopied={handleCopied}
+              />
             </h1>
             <span
               className={`inline-flex items-center rounded border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${badge.cls}`}
@@ -459,45 +468,39 @@ export default function AdminShoppingDetailPage() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-slate-700">
             <span className="inline-flex items-center gap-1.5">
               <User className="h-3.5 w-3.5 text-slate-400" />
-              <button
-                type="button"
-                onClick={() => void copyValue("Customer", req.customerName)}
-                title="Copy Customer Name"
-                className="hover:underline cursor-pointer"
-              >
-                {req.customerName}
-              </button>
-              <button
-                type="button"
-                onClick={() => void copyValue("Suite ID", req.suiteNo)}
-                title="Copy Suite ID"
-                className="text-slate-500 hover:underline cursor-pointer"
-              >
-                ({req.suiteNo})
-              </button>
+              <CopyableText
+                value={req.customerName}
+                label="Customer"
+                onCopied={handleCopied}
+              />
+              <CopyableText
+                value={req.suiteNo}
+                label="Suite ID"
+                display={`(${req.suiteNo})`}
+                className="text-slate-500"
+                onCopied={handleCopied}
+              />
             </span>
-            <button
-              type="button"
-              onClick={() => void copyValue("Email", req.customerEmail || "customer@indoraajje.demo")}
-              title="Copy Email"
-              className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
-            >
+            <span className="inline-flex items-center gap-1.5">
               <Mail className="h-3.5 w-3.5 text-slate-400" />
-              {req.customerEmail || "customer@indoraajje.demo"}
-              <Copy className="h-3 w-3 text-slate-400" />
-            </button>
+              <CopyableText
+                value={req.customerEmail || "customer@indoraajje.demo"}
+                label="Email"
+                showIcon
+                onCopied={handleCopied}
+              />
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-[13px] text-slate-700">
-            <button
-              type="button"
-              onClick={() => void copyValue("Phone", req.customerPhone || "+960 778-1000")}
-              title="Copy Phone"
-              className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
-            >
+            <span className="inline-flex items-center gap-1.5">
               <Phone className="h-3.5 w-3.5 text-slate-400" />
-              {req.customerPhone || "+960 778-1000"}
-              <Copy className="h-3 w-3 text-slate-400" />
-            </button>
+              <CopyableText
+                value={req.customerPhone || "+960 778-1000"}
+                label="Phone"
+                showIcon
+                onCopied={handleCopied}
+              />
+            </span>
             <a
               href={`https://wa.me/${(req.customerPhone || "9607781000").replace(/[^0-9]/g, "")}`}
               target="_blank"

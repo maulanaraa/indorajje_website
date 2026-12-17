@@ -5,7 +5,16 @@ import { SERVICES } from "@/data/indoraajjeData";
 import ScrollReveal from "@/components/ScrollReveal";
 import ScrollRevealText from "@/components/ScrollRevealText";
 
-export default function CoreSolutionsSection() {
+export default function CoreSolutionsSection({
+  theme = "default",
+  showNotches = true,
+  headingClassName,
+}: {
+  theme?: "default" | "light-brand";
+  showNotches?: boolean;
+  headingClassName?: string;
+} = {}) {
+  const isLightBrand = theme === "light-brand";
   const [activeIndex, setActiveIndex] = useState(0);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -38,23 +47,47 @@ export default function CoreSolutionsSection() {
     <section
       id="services"
       data-theme="light"
-      className="relative w-full bg-[#f0f0f0] text-[var(--dark-main)]"
+      className={
+        isLightBrand
+          ? "relative w-full bg-white text-slate-900 py-[100px]"
+          : "relative w-full bg-[#f0f0f0] text-[var(--dark-main)]"
+      }
     >
       {/* Top upward-protruding light tab into dark (#02040a) */}
-      <div className="w-full bg-[#02040a] -mb-[3px] relative z-10 overflow-hidden">
-        <div className="h-[39px] translate-y-[1px] bg-[#f0f0f0] notch-top-light" />
-      </div>
+      {showNotches && (
+        <div className="w-full bg-[#02040a] -mb-[3px] relative z-10 overflow-hidden">
+          <div className="h-[39px] translate-y-[1px] bg-[#f0f0f0] notch-top-light" />
+        </div>
+      )}
 
-      <div className="max-w-[1440px] mx-auto px-6 md:px-12 pt-16 md:pt-24 pb-20">
+      <div
+        className={
+          isLightBrand
+            ? "max-w-[1320px] mx-auto px-6 md:px-12"
+            : "max-w-[1440px] mx-auto px-6 md:px-12 pt-16 md:pt-24 pb-20"
+        }
+      >
         <ScrollReveal>
-          <h2 className="text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-medium leading-[110%] tracking-[-0.02em] text-center max-w-3xl mx-auto mb-16 md:mb-24">
+          <h2
+            className={
+              headingClassName
+                ? `${headingClassName} text-center max-w-3xl mx-auto mb-14 md:mb-20`
+                : "text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-medium leading-[110%] tracking-[-0.02em] text-center max-w-3xl mx-auto mb-16 md:mb-24"
+            }
+          >
             Core Solutions for Seamless Indonesia-to-World Shipping
           </h2>
         </ScrollReveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          {/* Left: 6 Numbered Service Blocks (Number to the left of content) */}
-          <div className="lg:col-span-6 flex flex-col divide-y divide-[var(--dark-main)]/15">
+          {/* Left: Numbered Service Blocks */}
+          <div
+            className={
+              isLightBrand
+                ? "lg:col-span-6 flex flex-col divide-y divide-slate-200"
+                : "lg:col-span-6 flex flex-col divide-y divide-[var(--dark-main)]/15"
+            }
+          >
             {SERVICES.map((service, index) => {
               const isActive = index === activeIndex;
               return (
@@ -67,11 +100,19 @@ export default function CoreSolutionsSection() {
                   data-index={index}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => setActiveIndex(index)}
-                  className={`scroll-mt-24 py-20 md:py-28 first:pt-6 flex items-start gap-6 md:gap-10 transition-opacity duration-400 cursor-pointer ${
+                  className={`scroll-mt-24 py-16 md:py-24 first:pt-4 flex items-start gap-6 md:gap-10 transition-opacity duration-400 cursor-pointer ${
                     isActive ? "opacity-100" : "opacity-65 hover:opacity-100"
                   }`}
                 >
-                  <span className="text-sm font-medium tabular-nums text-[var(--dark-main)]/45 pt-2 shrink-0">
+                  <span
+                    className={
+                      isLightBrand
+                        ? `text-sm font-bold tabular-nums pt-2 shrink-0 ${
+                            isActive ? "text-[#E01A35]" : "text-[#0068A8]/60"
+                          }`
+                        : "text-sm font-medium tabular-nums text-[var(--dark-main)]/45 pt-2 shrink-0"
+                    }
+                  >
                     {service.number}
                   </span>
 
@@ -80,10 +121,16 @@ export default function CoreSolutionsSection() {
                       variant="black"
                       as="h3"
                       text={service.title}
-                      className="text-[1.875rem] sm:text-[2.25rem] md:text-[2.75rem] font-medium leading-[110%] tracking-[-0.02em] mb-4"
+                      className="text-[1.875rem] sm:text-[2.25rem] md:text-[2.5rem] font-bold leading-[115%] tracking-[-0.02em] mb-4"
                     />
 
-                    <p className="text-base md:text-lg leading-[145%] text-[var(--dark-main)]/75 max-w-lg">
+                    <p
+                      className={
+                        isLightBrand
+                          ? "text-base md:text-lg leading-[150%] text-slate-600 max-w-lg"
+                          : "text-base md:text-lg leading-[145%] text-[var(--dark-main)]/75 max-w-lg"
+                      }
+                    >
                       {service.fullDesc}
                     </p>
                   </div>
@@ -92,17 +139,31 @@ export default function CoreSolutionsSection() {
             })}
           </div>
 
-          {/* Right: Tall Edge-to-Edge Sticky Preview (~75vh) with Seamless Left-Edge Bevel Notch */}
-          <div className="lg:col-span-6 lg:sticky lg:top-20 lg:-mr-12">
-            <div className="relative w-full h-[360px] sm:h-[440px] lg:h-[76vh] rounded-2xl lg:rounded-r-none overflow-hidden bg-[var(--dark-main)]">
-              {/* Left-edge beveled light notch cutout (no box-shadow so it blends seamlessly with #f0f0f0) */}
-              <div
-                aria-hidden="true"
-                className="hidden lg:block absolute -left-px top-1/2 -translate-y-1/2 w-7 h-44 bg-[#f0f0f0] z-20"
-                style={{
-                  clipPath: "polygon(0 0, 100% 18%, 100% 82%, 0 100%)",
-                }}
-              />
+          {/* Right: Tall Sticky Preview */}
+          <div
+            className={
+              isLightBrand
+                ? "lg:col-span-6 lg:sticky lg:top-24"
+                : "lg:col-span-6 lg:sticky lg:top-20 lg:-mr-12"
+            }
+          >
+            <div
+              className={
+                isLightBrand
+                  ? "relative w-full h-[360px] sm:h-[440px] lg:h-[72vh] rounded-3xl overflow-hidden bg-[#003459] shadow-lg"
+                  : "relative w-full h-[360px] sm:h-[440px] lg:h-[76vh] rounded-2xl lg:rounded-r-none overflow-hidden bg-[var(--dark-main)]"
+              }
+            >
+              {/* Left-edge beveled light notch cutout (default theme only) */}
+              {!isLightBrand && (
+                <div
+                  aria-hidden="true"
+                  className="hidden lg:block absolute -left-px top-1/2 -translate-y-1/2 w-7 h-44 bg-[#f0f0f0] z-20"
+                  style={{
+                    clipPath: "polygon(0 0, 100% 18%, 100% 82%, 0 100%)",
+                  }}
+                />
+              )}
 
               {SERVICES.map((service, index) => (
                 <img
@@ -116,11 +177,17 @@ export default function CoreSolutionsSection() {
                   }`}
                 />
               ))}
-              <div className="absolute inset-x-0 bottom-0 p-6 md:p-8 bg-gradient-to-t from-[var(--dark-main)]/85 via-[var(--dark-main)]/35 to-transparent text-[#f9f9ff] z-10">
-                <span className="text-xs uppercase tracking-widest text-[#f9f9ff] font-semibold">
+              <div
+                className={
+                  isLightBrand
+                    ? "absolute inset-x-0 bottom-0 p-6 md:p-8 bg-gradient-to-t from-[#002847]/90 via-[#003E6B]/45 to-transparent text-white z-10"
+                    : "absolute inset-x-0 bottom-0 p-6 md:p-8 bg-gradient-to-t from-[var(--dark-main)]/85 via-[var(--dark-main)]/35 to-transparent text-[#f9f9ff] z-10"
+                }
+              >
+                <span className="text-xs uppercase tracking-widest text-white font-semibold">
                   {SERVICES[activeIndex].number} / {String(SERVICES.length).padStart(2, "0")}
                 </span>
-                <p className="text-xl font-medium mt-1">
+                <p className="text-xl font-semibold mt-1">
                   {SERVICES[activeIndex].title}
                 </p>
               </div>
@@ -130,9 +197,11 @@ export default function CoreSolutionsSection() {
       </div>
 
       {/* Bottom upward-protruding dark tab (var(--dark-main)) */}
-      <div className="w-full bg-[#f0f0f0] -mb-[3px] relative z-10 overflow-hidden">
-        <div className="h-[39px] translate-y-[1px] bg-[#02040a] notch-top-dark" />
-      </div>
+      {showNotches && (
+        <div className="w-full bg-[#f0f0f0] -mb-[3px] relative z-10 overflow-hidden">
+          <div className="h-[39px] translate-y-[1px] bg-[#02040a] notch-top-dark" />
+        </div>
+      )}
     </section>
   );
 }

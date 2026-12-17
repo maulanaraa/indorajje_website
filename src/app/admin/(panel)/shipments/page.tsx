@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FormEvent, Fragment, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
+import { CopyableText } from "@/components/CopyableText";
+import { FloatingToast } from "@/components/FloatingToast";
 import { apiFetch, hasAuthToken, getStoredAuth, API_BASE_URL } from "@/lib/api-client";
 import {
   ADMIN_CUSTOMERS,
@@ -87,6 +89,12 @@ export default function AdminShipmentsPage() {
   const searchParams = useSearchParams();
   const [shipments, setShipments] = useState<ExtendedShipmentRow[]>(ADMIN_SHIPMENTS);
   const [exportsList, setExportsList] = useState<ExportBatchRow[]>(INITIAL_EXPORTS);
+  const [copiedToast, setCopiedToast] = useState<string | null>(null);
+
+  function handleCopied(lbl: string | undefined, val: string) {
+    setCopiedToast(`Copied ${lbl || "Value"}: ${val}`);
+    setTimeout(() => setCopiedToast(null), 2500);
+  }
 
   const tab: "shipments" | "export" =
     searchParams.get("tab") === "export" ? "export" : "shipments";
@@ -489,15 +497,40 @@ export default function AdminShipmentsPage() {
                             </button>
                           </td>
                           <td className="px-4 py-3.5 font-semibold text-[var(--dark-main)]">
-                            {sh.shipmentNo}
+                            <CopyableText
+                              value={sh.shipmentNo}
+                              label="Shipment No"
+                              showIcon
+                              onCopied={handleCopied}
+                            />
                           </td>
                           <td className="px-4 py-3.5">
-                            <p className="font-medium text-slate-800">{sh.trackingNo}</p>
+                            <CopyableText
+                              value={sh.trackingNo}
+                              label="Tracking No"
+                              showIcon
+                              className="font-medium text-slate-800"
+                              onCopied={handleCopied}
+                            />
                             <p className="text-[11px] text-slate-400">{sh.courier}</p>
                           </td>
                           <td className="px-4 py-3.5">
-                            <p className="font-medium text-[var(--dark-main)]">{sh.customerName}</p>
-                            <p className="text-[11px] text-slate-400">{sh.suiteNo}</p>
+                            <div>
+                              <CopyableText
+                                value={sh.customerName}
+                                label="Customer"
+                                className="font-medium text-[var(--dark-main)]"
+                                onCopied={handleCopied}
+                              />
+                            </div>
+                            <div>
+                              <CopyableText
+                                value={sh.suiteNo}
+                                label="Suite ID"
+                                className="text-[11px] text-slate-400"
+                                onCopied={handleCopied}
+                              />
+                            </div>
                           </td>
                           <td className="px-4 py-3.5 text-slate-500">{sh.createdAt}</td>
                           <td className="px-4 py-3.5">
@@ -1046,6 +1079,11 @@ export default function AdminShipmentsPage() {
           </div>
         </div>
       )}
+      <FloatingToast
+        message={copiedToast}
+        variant="neutral"
+        onClose={() => setCopiedToast(null)}
+      />
     </div>
   );
 }

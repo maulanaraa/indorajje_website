@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
+import { CopyableText } from "@/components/CopyableText";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_SHOPPING } from "@/data/mock-admin";
 import {
   ChevronDown,
   Copy,
+  ExternalLink,
   Eye,
+  FileSpreadsheet,
   Filter,
   PackageCheck,
   PackageOpen,
@@ -115,6 +119,14 @@ export default function AdminShoppingPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [filterOpen, setFilterOpen] = useState(false);
   const [copiedText, setCopiedText] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("neutral");
+  const [syncingSheet, setSyncingSheet] = useState(false);
+
+  function showToast(msg: string, variant: FloatingToastVariant = "neutral") {
+    setToastVariant(variant);
+    setCopiedText(msg);
+    setTimeout(() => setCopiedText(null), 3000);
+  }
 
   async function copyValue(label: string, val: string) {
     try {
@@ -190,11 +202,11 @@ export default function AdminShoppingPage() {
 
   return (
     <div className="space-y-5">
-      {copiedText && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-700">
-          Copied {copiedText}
-        </div>
-      )}
+      <FloatingToast
+        message={copiedText}
+        variant={toastVariant}
+        onClose={() => setCopiedText(null)}
+      />
       {/* Top 3 Stat Cards matching admin.shopme.mv/shopping */}
       <div className="grid max-w-[740px] grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
@@ -234,8 +246,9 @@ export default function AdminShoppingPage() {
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="relative flex items-center gap-2.5">
+      {/* Filter Bar + Sync to Sheet */}
+      <div className="relative flex flex-wrap items-center justify-between gap-2.5">
+        <div className="relative flex items-center gap-2.5">
         <Filter className="h-4 w-4 text-slate-500" />
         <div className="relative">
           <button
@@ -268,6 +281,47 @@ export default function AdminShoppingPage() {
             </div>
           )}
         </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <a
+            href="https://docs.google.com/spreadsheets/d/1oxWWNCCg1WC5bOa5d1e3U0UrIpNIRKMCMuVx9wVcaMA/edit?gid=0#gid=0"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 shadow-xs hover:bg-slate-50"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
+            Open Sheet
+          </a>
+          <button
+            type="button"
+            disabled={syncingSheet}
+            onClick={async () => {
+              if (!hasAuthToken()) {
+                showToast("Synced to Google Sheet (demo mode).", "success");
+                return;
+              }
+              setSyncingSheet(true);
+              try {
+                const res = await apiFetch<{ ok: boolean; syncedCount: number }>(
+                  "/admin/shopping/sync-sheet",
+                  { method: "POST" }
+                );
+                showToast(`Synced ${res.syncedCount} order(s) to Google Sheet.`, "success");
+              } catch (err) {
+                showToast(
+                  err instanceof Error ? err.message : "Failed syncing to Google Sheet.",
+                  "error"
+                );
+              } finally {
+                setSyncingSheet(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 shadow-xs hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+            {syncingSheet ? "Syncing..." : "Sync to Sheet"}
+          </button>
+        </div>
       </div>
 
       {/* Shopping Requests Table */}
@@ -297,37 +351,43 @@ export default function AdminShoppingPage() {
                   return (
                     <tr key={row.id} className="transition hover:bg-slate-50/70">
                       <td className="px-5 py-3.5 font-medium text-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => void copyValue("Order No", row.orderNo)}
-                          title="Click to copy Order No."
-                          className="inline-flex items-center gap-1.5 hover:underline cursor-pointer"
-                        >
-                          <span>{row.orderNo}</span>
-                          <Copy className="h-3 w-3 text-slate-400" />
-                        </button>
+                        <CopyableText
+                          value={row.orderNo}
+                          label="Order No"
+                          showIcon
+                          onCopied={(lbl, val) => {
+                            setCopiedText(`${lbl}: ${val}`);
+                            setTimeout(() => setCopiedText(null), 2000);
+                          }}
+                        />
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="text-slate-800">{row.requestedAt}</div>
                         <div className="text-[11px] text-slate-400">{row.time}</div>
                       </td>
                       <td className="px-5 py-3.5">
-                        <button
-                          type="button"
-                          onClick={() => void copyValue("Customer", row.customerName)}
-                          title="Click to copy Customer Name"
-                          className="block text-left text-slate-800 hover:underline cursor-pointer"
-                        >
-                          {row.customerName}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void copyValue("Suite ID", row.suiteNo)}
-                          title="Click to copy Suite ID"
-                          className="block text-left text-[11px] text-slate-400 hover:text-slate-700 hover:underline cursor-pointer"
-                        >
-                          {row.suiteNo}
-                        </button>
+                        <div>
+                          <CopyableText
+                            value={row.customerName}
+                            label="Customer"
+                            className="text-slate-800"
+                            onCopied={(lbl, val) => {
+                              setCopiedText(`${lbl}: ${val}`);
+                              setTimeout(() => setCopiedText(null), 2000);
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <CopyableText
+                            value={row.suiteNo}
+                            label="Suite ID"
+                            className="text-[11px] text-slate-400"
+                            onCopied={(lbl, val) => {
+                              setCopiedText(`${lbl}: ${val}`);
+                              setTimeout(() => setCopiedText(null), 2000);
+                            }}
+                          />
+                        </div>
                       </td>
                       <td className="px-5 py-3.5">
                         <span

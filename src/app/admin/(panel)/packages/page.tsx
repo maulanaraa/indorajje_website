@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
+import { CopyableText } from "@/components/CopyableText";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
 import { apiFetch, getStoredAuth, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_CUSTOMERS, ADMIN_PACKAGES, ADMIN_RACKS, AdminPackageRow } from "@/data/mock-admin";
 import {
@@ -114,6 +116,7 @@ export default function AdminPackagesPage() {
   const [receiveTarget, setReceiveTarget] = useState<PreArrivalRow | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
 
   const [vendors, setVendors] = useState<string[]>(INITIAL_VENDORS);
   const [addingVendor, setAddingVendor] = useState(false);
@@ -222,9 +225,10 @@ export default function AdminPackagesPage() {
     (pa) => paStatusFilter === "ALL" || pa.status === paStatusFilter
   );
 
-  function showToast(msg: string) {
+  function showToast(msg: string, variant: FloatingToastVariant = "success") {
+    setToastVariant(variant);
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3000);
+    setTimeout(() => setToastMsg(null), 3500);
   }
 
   function addPieceRow() {
@@ -310,7 +314,7 @@ export default function AdminPackagesPage() {
         showToast(`Package ${created.packageNo} registered to rack ${rack}.`);
         return;
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Failed to register package.");
+        showToast(err instanceof Error ? err.message : "Failed to register package.", "error");
         return;
       }
     }
@@ -363,12 +367,11 @@ export default function AdminPackagesPage() {
 
   return (
     <div className="space-y-5">
-      {toastMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-4 py-2.5 text-xs font-semibold text-[var(--brand-accent-dark)]">
-          <CheckCircle2 className="h-4 w-4 text-[var(--brand-accent)]" />
-          <span>{toastMsg}</span>
-        </div>
-      )}
+      <FloatingToast
+        message={toastMsg}
+        variant={toastVariant}
+        onClose={() => setToastMsg(null)}
+      />
 
       {true ? (
         <>
@@ -456,33 +459,41 @@ export default function AdminPackagesPage() {
                     <tr key={pkg.id} className="hover:bg-[#f9f9ff]">
                       <td className="px-4 py-3.5 text-slate-500">{idx + 1}</td>
                       <td className="px-4 py-3.5">
-                        <p className="font-semibold text-[var(--dark-main)]">{pkg.packageNo}</p>
+                        <CopyableText
+                          value={pkg.packageNo}
+                          label="Package No"
+                          className="font-semibold text-[var(--dark-main)]"
+                          onCopied={(lbl, val) => showToast(`Copied ${lbl}: ${val}`, "neutral")}
+                        />
                         <p className="text-[11px] text-slate-400">Rack: {pkg.rack}</p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-1.5">
-                          <p className="font-medium text-slate-800">{pkg.trackingNo}</p>
-                          <button
-                            type="button"
-                            title="Copy tracking number"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(pkg.trackingNo);
-                              } catch {
-                                // Ignore clipboard denial in headless browsers
-                              }
-                              showToast("Tracking number copied");
-                            }}
-                            className="text-slate-400 hover:text-[var(--brand-accent)] cursor-pointer"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                        <CopyableText
+                          value={pkg.trackingNo}
+                          label="Tracking No"
+                          showIcon
+                          className="font-medium text-slate-800"
+                          onCopied={(lbl, val) => showToast(`Copied ${lbl}: ${val}`, "neutral")}
+                        />
                         <p className="text-[11px] text-slate-400">{pkg.courierLocal}</p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-medium text-[var(--dark-main)]">{pkg.customerName}</p>
-                        <p className="text-[11px] text-slate-400">{pkg.suiteNo}</p>
+                        <div>
+                          <CopyableText
+                            value={pkg.customerName}
+                            label="Customer"
+                            className="font-medium text-[var(--dark-main)]"
+                            onCopied={(lbl, val) => showToast(`Copied ${lbl}: ${val}`, "neutral")}
+                          />
+                        </div>
+                        <div>
+                          <CopyableText
+                            value={pkg.suiteNo}
+                            label="Suite ID"
+                            className="text-[11px] text-slate-400"
+                            onCopied={(lbl, val) => showToast(`Copied ${lbl}: ${val}`, "neutral")}
+                          />
+                        </div>
                       </td>
                       <td className="px-4 py-3.5 text-slate-500">{pkg.receivedAt}</td>
                       <td className="px-4 py-3.5">

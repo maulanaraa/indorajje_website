@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
 import { Check, Mail, Phone, User, X } from "lucide-react";
 
 interface PickupDetail {
@@ -67,6 +68,7 @@ export default function AdminPickupDetailPage() {
   const [quoteAmount, setQuoteAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
 
   useEffect(() => {
     if (!hasAuthToken()) return;
@@ -82,7 +84,8 @@ export default function AdminPickupDetailPage() {
       .catch(() => {});
   }, [params.id]);
 
-  function showToast(msg: string) {
+  function showToast(msg: string, variant: FloatingToastVariant = "success") {
+    setToastVariant(variant);
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3500);
   }
@@ -99,7 +102,7 @@ export default function AdminPickupDetailPage() {
           body: JSON.stringify({ estimatedAmountUsd: val }),
         });
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Failed sending quotation");
+        showToast(err instanceof Error ? err.message : "Failed sending quotation", "error");
         setBusy(false);
         return;
       }
@@ -117,7 +120,7 @@ export default function AdminPickupDetailPage() {
       try {
         await apiFetch(`/admin/pickups/${pickup.id}/reject`, { method: "POST" });
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Failed rejecting pickup");
+        showToast(err instanceof Error ? err.message : "Failed rejecting pickup", "error");
         setBusy(false);
         return;
       }
@@ -133,7 +136,7 @@ export default function AdminPickupDetailPage() {
       try {
         await apiFetch(`/admin/pickups/${pickup.id}/complete`, { method: "POST" });
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Failed completing pickup");
+        showToast(err instanceof Error ? err.message : "Failed completing pickup", "error");
         setBusy(false);
         return;
       }
@@ -158,11 +161,11 @@ export default function AdminPickupDetailPage() {
 
   return (
     <div className="space-y-6">
-      {toastMsg && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700">
-          {toastMsg}
-        </div>
-      )}
+      <FloatingToast
+        message={toastMsg}
+        variant={toastVariant}
+        onClose={() => setToastMsg(null)}
+      />
 
       {/* Top Header Summary Card */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-white px-6 py-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">

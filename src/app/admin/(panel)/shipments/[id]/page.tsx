@@ -10,6 +10,9 @@ import {
   uploadPackagePhotoToPresignedUrl,
 } from "@/lib/api-client";
 import { ADMIN_PACKAGES, ADMIN_SHIPMENTS, AdminShipmentRow } from "@/data/mock-admin";
+import { CopyableText } from "@/components/CopyableText";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
+import { RightDrawer } from "@/components/RightDrawer";
 import {
   createCommercialInvoicePreviewUrl,
   generateCommercialInvoicePdf,
@@ -30,10 +33,14 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Copy,
   Download,
   FileText,
+  Info,
   Lock,
+  Plus,
   Printer,
+  Trash2,
   Unlock,
   Upload,
   X,
@@ -66,6 +73,7 @@ type ShipmentDetailResponse = {
     invoiceId: string;
     invoiceNo: string;
     photoKeys?: string[];
+    pieces?: Array<{ weightKg: number; lengthCm: number; widthCm: number; heightCm: number }>;
   };
   billTo: {
     company: string;
@@ -120,6 +128,21 @@ export default function AdminShipmentDetailPage() {
   const [shipmentDate, setShipmentDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [raisingBusy, setRaisingBusy] = useState(false);
   const [raiseToast, setRaiseToast] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
+  const [updateInfoOpen, setUpdateInfoOpen] = useState(false);
+  const [updatingPieces, setUpdatingPieces] = useState(false);
+  const [piecesList, setPiecesList] = useState<
+    Array<{ id: string; weightKg: string; lengthCm: string; widthCm: string; heightCm: string }>
+  >([
+    {
+      id: "sp-1",
+      weightKg: String(sh.totalWeightKg ?? 4.5),
+      lengthCm: "35",
+      widthCm: "28",
+      heightCm: "22",
+    },
+  ]);
   const [pdfPreview, setPdfPreview] = useState<{
     title: string;
     subtitle: string;
@@ -209,6 +232,27 @@ export default function AdminShipmentDetailPage() {
           if (Array.isArray(res.shipment.photoKeys)) {
             setPhotos(res.shipment.photoKeys);
           }
+          if (Array.isArray(res.shipment.pieces) && res.shipment.pieces.length > 0) {
+            setPiecesList(
+              res.shipment.pieces.map((pc, i) => ({
+                id: `sp-${i + 1}`,
+                weightKg: String(pc.weightKg ?? 0),
+                lengthCm: String(pc.lengthCm ?? 0),
+                widthCm: String(pc.widthCm ?? 0),
+                heightCm: String(pc.heightCm ?? 0),
+              }))
+            );
+          } else {
+            setPiecesList([
+              {
+                id: "sp-1",
+                weightKg: String(res.shipment.totalWeightKg ?? 4.5),
+                lengthCm: "35",
+                widthCm: "28",
+                heightCm: "22",
+              },
+            ]);
+          }
         }
       })
       .catch(() => {});
@@ -234,7 +278,32 @@ export default function AdminShipmentDetailPage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
 
-  const activeIdx = sh.status === "SHIPPED" ? 6 : approved ? 5 : 2;
+  function showToast(msg: string, variant: FloatingToastVariant = "success") {
+    setToastVariant(variant);
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 2500);
+  }
+
+  function handleCopied(lbl: string | undefined, val: string) {
+    showToast(`Copied ${lbl || "Value"}: ${val}`, "neutral");
+  }
+
+  const normStatus = (sh.status || "").toUpperCase().replace(/_/g, " ");
+  const activeIdx =
+    normStatus === "SHIPPED" || normStatus === "DEPARTED"
+      ? 6
+      : normStatus === "READY TO SHIP"
+      ? 5
+      : normStatus === "LABEL GENERATED"
+      ? 4
+      : approved || normStatus === "PAYMENT APPROVED"
+      ? 3
+      : normStatus === "PAYMENT APPROVAL PENDING"
+      ? 2
+      : normStatus === "PENDING PAYMENT" || normStatus === "PAYMENT PENDING"
+      ? 1
+      : 0;
+  const isShipRequest = (normStatus === "SHIP REQUEST" || normStatus === "SHIP REQUESTED") && activeIdx === 0;
   const linkedPackages =
     detail?.packages && detail.packages.length > 0
       ? detail.packages.map((p) => ({
@@ -256,21 +325,48 @@ export default function AdminShipmentDetailPage() {
 
   return (
     <div className="space-y-5">
+      <FloatingToast
+        message={toastMsg}
+        variant={toastVariant}
+        onClose={() => setToastMsg(null)}
+      />
       {/* Top Header Card (matching Shopme) */}
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-lg font-bold text-[var(--dark-main)]">
-                Shipment #: {sh.shipmentNo}
+              <h1 className="inline-flex items-center gap-1.5 text-lg font-bold text-[var(--dark-main)]">
+                <span>Shipment #:</span>
+                <CopyableText
+                  value={sh.shipmentNo}
+                  label="Shipment No"
+                  showIcon
+                  onCopied={handleCopied}
+                />
               </h1>
               <span className="rounded border border-purple-400 bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-purple-700">
-                {sh.status}
+                {normStatus}
               </span>
             </div>
-            <p className="mt-1.5 text-xs text-slate-600">
-              <strong className="text-[var(--dark-main)]">{sh.customerName}</strong> ({sh.suiteNo}) ·{" "}
-              {detail?.billTo.email || "customer@example.mv"}
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-600">
+              <CopyableText
+                value={sh.customerName}
+                label="Customer"
+                className="font-semibold text-[var(--dark-main)]"
+                onCopied={handleCopied}
+              />
+              <CopyableText
+                value={sh.suiteNo}
+                label="Suite ID"
+                display={`(${sh.suiteNo})`}
+                onCopied={handleCopied}
+              />
+              <span>·</span>
+              <CopyableText
+                value={detail?.billTo.email || "customer@example.mv"}
+                label="Email"
+                onCopied={handleCopied}
+              />
             </p>
           </div>
           <button
@@ -284,16 +380,18 @@ export default function AdminShipmentDetailPage() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3.5">
-          <button
-            type="button"
-            onClick={() => {
-              setFreightChargeUsd(String(detail?.shipment.shippingFeeUsd ?? sh.shippingFeeUsd ?? 14.5));
-              setRaiseModalOpen(true);
-            }}
-            className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
-          >
-            Raise Invoice
-          </button>
+          {isShipRequest && (
+            <button
+              type="button"
+              onClick={() => {
+                setFreightChargeUsd(String(detail?.shipment.shippingFeeUsd ?? sh.shippingFeeUsd ?? 14.5));
+                setRaiseModalOpen(true);
+              }}
+              className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
+            >
+              Raise Invoice
+            </button>
+          )}
           <button
             type="button"
             disabled={approved}
@@ -436,9 +534,22 @@ export default function AdminShipmentDetailPage() {
           </div>
         </div>
 
-        {/* 1 Piece Measurements */}
+        {/* Piece Measurements (with Update Information right above table, matching Shopme) */}
         <div className="mt-5">
-          <h3 className="mb-2 text-xs font-bold text-[var(--dark-main)]">1 Piece Measurements</h3>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h3 className="text-xs font-bold text-[var(--dark-main)]">
+              {piecesList.length} Piece Measurements
+            </h3>
+            {isShipRequest && (
+              <button
+                type="button"
+                onClick={() => setUpdateInfoOpen(true)}
+                className="rounded-md bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              >
+                Update Information
+              </button>
+            )}
+          </div>
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
               <tr>
@@ -450,22 +561,36 @@ export default function AdminShipmentDetailPage() {
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-slate-100">
-                <td className="px-3 py-2.5">1</td>
-                <td className="px-3 py-2.5 font-semibold">{displayWeightKg} kg</td>
-                <td className="px-3 py-2.5">4.2 kg (35cm x 28cm x 22cm)</td>
-                <td className="px-3 py-2.5 tabular-nums">2464 - 1A</td>
-                <td className="px-3 py-2.5 text-right">
-                  <button
-                    type="button"
-                    title="Print Piece Label"
-                    onClick={() => void openShippingLabelPreview(1)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-slate-300 cursor-pointer"
-                  >
-                    <Printer className="h-3.5 w-3.5" />
-                  </button>
-                </td>
-              </tr>
+              {piecesList.map((pc, idx) => {
+                const volKg = (
+                  ((Number(pc.lengthCm) || 0) *
+                    (Number(pc.widthCm) || 0) *
+                    (Number(pc.heightCm) || 0)) /
+                  5000
+                ).toFixed(2);
+                return (
+                  <tr key={pc.id} className="border-b border-slate-100">
+                    <td className="px-3 py-2.5">{idx + 1}</td>
+                    <td className="px-3 py-2.5 font-semibold">{pc.weightKg} kg</td>
+                    <td className="px-3 py-2.5">
+                      {volKg} kg ({pc.lengthCm}cm x {pc.widthCm}cm x {pc.heightCm}cm)
+                    </td>
+                    <td className="px-3 py-2.5 tabular-nums">
+                      {sh.shipmentNo.slice(-4)} - {idx + 1}A
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <button
+                        type="button"
+                        title="Print Piece Label"
+                        onClick={() => void openShippingLabelPreview(idx + 1)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-slate-300 cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           <p className="mt-3 text-[11px] text-slate-400">
@@ -516,16 +641,6 @@ export default function AdminShipmentDetailPage() {
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between pb-3">
           <h2 className="text-sm font-bold text-[var(--dark-main)]">Invoices</h2>
-          <button
-            type="button"
-            onClick={() => {
-              setFreightChargeUsd(String(detail?.shipment.shippingFeeUsd ?? sh.shippingFeeUsd ?? 14.5));
-              setRaiseModalOpen(true);
-            }}
-            className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
-          >
-            Raise Invoice
-          </button>
           <button
             type="button"
             disabled={approved}
@@ -843,8 +958,8 @@ export default function AdminShipmentDetailPage() {
         </div>
       )}
 
-      {/* Raise Invoice Modal (Redbox-style Additional Fees) */}
-      {raiseModalOpen && (() => {
+      {/* Raise Invoice Drawer (Redbox-style Additional Fees) */}
+      {(() => {
         const IDR_PER_USD = 15800;
         const MVR_PER_USD = 15.42;
         const freightIdr = Math.round((parseFloat(freightChargeUsd) || 0) * IDR_PER_USD);
@@ -865,248 +980,417 @@ export default function AdminShipmentDetailPage() {
         const totalMvr = Number((totalUsd * MVR_PER_USD).toFixed(2));
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h2 className="text-base font-bold text-[var(--dark-main)]">
-                  Raise Invoice — {sh.shipmentNo}
-                </h2>
+          <RightDrawer
+            open={raiseModalOpen}
+            onClose={() => setRaiseModalOpen(false)}
+            title={`Raise Invoice — ${sh.shipmentNo}`}
+            widthClass="max-w-[540px]"
+            footer={
+              <>
                 <button
                   type="button"
                   onClick={() => setRaiseModalOpen(false)}
-                  className="rounded-full p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                  className="rounded-md border border-slate-200 px-4 py-2 text-[13px] font-medium text-slate-700 cursor-pointer"
                 >
-                  <X className="h-5 w-5" />
+                  Cancel
                 </button>
+                <button
+                  type="button"
+                  disabled={raisingBusy || totalUsd <= 0}
+                  onClick={async () => {
+                    setRaisingBusy(true);
+                    if (hasAuthToken()) {
+                      try {
+                        const res = await apiFetch<{ invoiceNo: string }>(
+                          `/admin/shipments/${sh.id}/raise-invoice`,
+                          {
+                            method: "POST",
+                            body: JSON.stringify({
+                              totalUsd,
+                              packageContents,
+                              shipmentDate,
+                              additionalFees: {
+                                codFeeIdr,
+                                consolidationBox: consolidationEnabled ? boxSize : null,
+                                boxFeeIdr,
+                                miscIdr,
+                                miscDesc,
+                                taxIdr,
+                                discountPct: disc,
+                              },
+                            }),
+                          }
+                        );
+                        setSh((prev) => ({
+                          ...prev,
+                          status: "PENDING_PAYMENT" as AdminShipmentRow["status"],
+                          invoiceNo: res.invoiceNo,
+                          shippingFeeUsd: totalUsd,
+                          payment: "UNPAID",
+                        }));
+                        setApproved(false);
+                        setRaiseModalOpen(false);
+                        showToast(`Invoice ${res.invoiceNo} raised ($${totalUsd.toFixed(2)})`);
+                      } catch {
+                        showToast("Failed to raise invoice.", "error");
+                      }
+                    } else {
+                      setSh((prev) => ({
+                        ...prev,
+                        status: "PENDING_PAYMENT" as AdminShipmentRow["status"],
+                        shippingFeeUsd: totalUsd,
+                        payment: "UNPAID",
+                      }));
+                      setRaiseModalOpen(false);
+                    }
+                    setRaisingBusy(false);
+                  }}
+                  className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white disabled:opacity-50 cursor-pointer"
+                >
+                  {raisingBusy ? "Raising..." : "Raise Invoice"}
+                </button>
+              </>
+            }
+          >
+            <div className="space-y-4 text-xs">
+              <div>
+                <label className="block font-medium text-slate-600">Freight Charge (USD)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={freightChargeUsd}
+                  onChange={(e) => setFreightChargeUsd(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums"
+                />
+                <p className="mt-1 font-semibold text-slate-700">
+                  IDR {freightIdr.toLocaleString("id-ID")}
+                </p>
               </div>
 
-              <div className="mt-4 space-y-4 text-xs">
-                <div>
-                  <label className="block font-medium text-slate-600">Freight Charge (USD)</label>
+              <div className="space-y-2.5 border-t border-slate-100 pt-3">
+                <p className="font-semibold text-slate-700">Additional Fee(s)</p>
+
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={freightChargeUsd}
-                    onChange={(e) => setFreightChargeUsd(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm tabular-nums"
+                    type="checkbox"
+                    checked={codEnabled}
+                    onChange={(e) => setCodEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-[#0f172a]"
                   />
-                  <p className="mt-1 font-semibold text-slate-700">
-                    IDR {freightIdr.toLocaleString("id-ID")}
-                  </p>
-                </div>
+                  <span>Cash on Delivery Fee (11%) — IDR {codFeeIdr.toLocaleString("id-ID")}</span>
+                </label>
 
-                <div className="space-y-2.5 border-t border-slate-100 pt-3">
-                  <p className="font-semibold text-slate-700">Additional Fee(s)</p>
-
+                <div className="space-y-1.5">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={codEnabled}
-                      onChange={(e) => setCodEnabled(e.target.checked)}
+                      checked={consolidationEnabled}
+                      onChange={(e) => setConsolidationEnabled(e.target.checked)}
                       className="h-4 w-4 accent-[#0f172a]"
                     />
-                    <span>Cash on Delivery Fee (11%) — IDR {codFeeIdr.toLocaleString("id-ID")}</span>
+                    <span>Consolidation Charges</span>
                   </label>
+                  {consolidationEnabled && (
+                    <select
+                      value={boxSize}
+                      onChange={(e) => setBoxSize(e.target.value as "SMALL" | "MEDIUM" | "LARGE")}
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs"
+                    >
+                      <option value="SMALL">Small box - IDR 25.000</option>
+                      <option value="MEDIUM">Medium box - IDR 36.250</option>
+                      <option value="LARGE">Large box - IDR 55.000</option>
+                    </select>
+                  )}
+                </div>
 
-                  <div className="space-y-1.5">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={consolidationEnabled}
-                        onChange={(e) => setConsolidationEnabled(e.target.checked)}
-                        className="h-4 w-4 accent-[#0f172a]"
-                      />
-                      <span>Consolidation Charges</span>
-                    </label>
-                    {consolidationEnabled && (
-                      <select
-                        value={boxSize}
-                        onChange={(e) => setBoxSize(e.target.value as "SMALL" | "MEDIUM" | "LARGE")}
-                        className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs"
-                      >
-                        <option value="SMALL">Small box - IDR 25.000</option>
-                        <option value="MEDIUM">Medium box - IDR 36.250</option>
-                        <option value="LARGE">Large box - IDR 55.000</option>
-                      </select>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={miscEnabled}
-                        onChange={(e) => setMiscEnabled(e.target.checked)}
-                        className="h-4 w-4 accent-[#0f172a]"
-                      />
-                      <span>Miscellaneous Charges and Description</span>
-                    </label>
-                    {miscEnabled && (
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="number"
-                          min="0"
-                          placeholder="Amount (IDR)"
-                          value={miscAmountIdr}
-                          onChange={(e) => setMiscAmountIdr(e.target.value)}
-                          className="rounded-md border border-slate-300 px-3 py-1.5"
-                        />
-                        <input
-                          type="text"
-                          placeholder="Description"
-                          value={miscDesc}
-                          onChange={(e) => setMiscDesc(e.target.value)}
-                          className="rounded-md border border-slate-300 px-3 py-1.5"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={taxEnabled}
-                        onChange={(e) => setTaxEnabled(e.target.checked)}
-                        className="h-4 w-4 accent-[#0f172a]"
-                      />
-                      <span>Tax Charges</span>
-                    </label>
-                    {taxEnabled && (
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={miscEnabled}
+                      onChange={(e) => setMiscEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-[#0f172a]"
+                    />
+                    <span>Miscellaneous Charges and Description</span>
+                  </label>
+                  {miscEnabled && (
+                    <div className="grid grid-cols-2 gap-2">
                       <input
                         type="number"
                         min="0"
-                        placeholder="Tax Amount (IDR)"
-                        value={taxAmountIdr}
-                        onChange={(e) => setTaxAmountIdr(e.target.value)}
-                        className="w-full rounded-md border border-slate-300 px-3 py-1.5"
+                        placeholder="Amount (IDR)"
+                        value={miscAmountIdr}
+                        onChange={(e) => setMiscAmountIdr(e.target.value)}
+                        className="rounded-md border border-slate-300 px-3 py-1.5"
                       />
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="flex items-center gap-2 cursor-pointer">
                       <input
-                        type="checkbox"
-                        checked={discountEnabled}
-                        onChange={(e) => setDiscountEnabled(e.target.checked)}
-                        className="h-4 w-4 accent-[#0f172a]"
+                        type="text"
+                        placeholder="Description"
+                        value={miscDesc}
+                        onChange={(e) => setMiscDesc(e.target.value)}
+                        className="rounded-md border border-slate-300 px-3 py-1.5"
                       />
-                      <span>Discount (%)</span>
-                    </label>
-                    {discountEnabled && (
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        placeholder="Discount %"
-                        value={discountPct}
-                        onChange={(e) => setDiscountPct(e.target.value)}
-                        className="w-full rounded-md border border-slate-300 px-3 py-1.5"
-                      />
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
 
-                <div className="rounded-xl bg-slate-50 p-3.5 space-y-1 tabular-nums">
-                  <p className="font-semibold text-slate-600">Total Price</p>
-                  <p className="text-base font-bold text-slate-900">USD {totalUsd.toFixed(2)}</p>
-                  <p className="text-xs font-semibold text-slate-700">
-                    IDR {totalIdr.toLocaleString("id-ID")}
-                  </p>
-                  <p className="text-xs font-semibold text-slate-700">MVR {totalMvr.toFixed(2)}</p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="block font-medium text-slate-600">Package Contents</label>
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 cursor-pointer">
                     <input
-                      type="text"
-                      placeholder="Package contents"
-                      value={packageContents}
-                      onChange={(e) => setPackageContents(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                      type="checkbox"
+                      checked={taxEnabled}
+                      onChange={(e) => setTaxEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-[#0f172a]"
                     />
-                  </div>
-                  <div>
-                    <label className="block font-medium text-slate-600">Shipment Date</label>
+                    <span>Tax Charges</span>
+                  </label>
+                  {taxEnabled && (
                     <input
-                      type="date"
-                      value={shipmentDate}
-                      onChange={(e) => setShipmentDate(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                      type="number"
+                      min="0"
+                      placeholder="Tax Amount (IDR)"
+                      value={taxAmountIdr}
+                      onChange={(e) => setTaxAmountIdr(e.target.value)}
+                      className="w-full rounded-md border border-slate-300 px-3 py-1.5"
                     />
-                  </div>
+                  )}
                 </div>
 
-                {raiseToast && (
-                  <p className="rounded-md bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
-                    {raiseToast}
-                  </p>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setRaiseModalOpen(false)}
-                    className="rounded-md border border-slate-200 px-4 py-2 text-[13px] font-medium text-slate-700 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={raisingBusy || totalUsd <= 0}
-                    onClick={async () => {
-                      setRaisingBusy(true);
-                      if (hasAuthToken()) {
-                        try {
-                          const res = await apiFetch<{ invoiceNo: string }>(
-                            `/admin/shipments/${sh.id}/raise-invoice`,
-                            {
-                              method: "POST",
-                              body: JSON.stringify({
-                                totalUsd,
-                                packageContents,
-                                shipmentDate,
-                                additionalFees: {
-                                  codFeeIdr,
-                                  consolidationBox: consolidationEnabled ? boxSize : null,
-                                  boxFeeIdr,
-                                  miscIdr,
-                                  miscDesc,
-                                  taxIdr,
-                                  discountPct: disc,
-                                },
-                              }),
-                            }
-                          );
-                          setSh((prev) => ({
-                            ...prev,
-                            invoiceNo: res.invoiceNo,
-                            shippingFeeUsd: totalUsd,
-                            payment: "UNPAID",
-                          }));
-                          setApproved(false);
-                          setRaiseToast(`Invoice ${res.invoiceNo} raised ($${totalUsd.toFixed(2)})`);
-                          setTimeout(() => setRaiseModalOpen(false), 900);
-                        } catch {}
-                      } else {
-                        setSh((prev) => ({ ...prev, shippingFeeUsd: totalUsd, payment: "UNPAID" }));
-                        setRaiseModalOpen(false);
-                      }
-                      setRaisingBusy(false);
-                    }}
-                    className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white disabled:opacity-50 cursor-pointer"
-                  >
-                    {raisingBusy ? "Raising..." : "Raise Invoice"}
-                  </button>
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={discountEnabled}
+                      onChange={(e) => setDiscountEnabled(e.target.checked)}
+                      className="h-4 w-4 accent-[#0f172a]"
+                    />
+                    <span>Discount (%)</span>
+                  </label>
+                  {discountEnabled && (
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="Discount %"
+                      value={discountPct}
+                      onChange={(e) => setDiscountPct(e.target.value)}
+                      className="w-full rounded-md border border-slate-300 px-3 py-1.5"
+                    />
+                  )}
                 </div>
               </div>
+
+              <div className="rounded-xl bg-slate-50 p-3.5 space-y-1 tabular-nums">
+                <p className="font-semibold text-slate-600">Total Price</p>
+                <p className="text-base font-bold text-slate-900">USD {totalUsd.toFixed(2)}</p>
+                <p className="text-xs font-semibold text-slate-700">
+                  IDR {totalIdr.toLocaleString("id-ID")}
+                </p>
+                <p className="text-xs font-semibold text-slate-700">MVR {totalMvr.toFixed(2)}</p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block font-medium text-slate-600">Package Contents</label>
+                  <input
+                    type="text"
+                    placeholder="Package contents"
+                    value={packageContents}
+                    onChange={(e) => setPackageContents(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-slate-600">Shipment Date</label>
+                  <input
+                    type="date"
+                    value={shipmentDate}
+                    onChange={(e) => setShipmentDate(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              {raiseToast && (
+                <p className="rounded-md bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+                  {raiseToast}
+                </p>
+              )}
             </div>
-          </div>
+          </RightDrawer>
         );
       })()}
+
+      {/* Update Information Drawer (matching Shopme Boxes/Pieces Actual Weight & LxWxH) */}
+      <RightDrawer
+        open={updateInfoOpen}
+        onClose={() => setUpdateInfoOpen(false)}
+        title="Update Information"
+        widthClass="max-w-[600px]"
+        footer={
+          <button
+            type="button"
+            disabled={updatingPieces}
+            onClick={async () => {
+              setUpdatingPieces(true);
+              const payloadPieces = piecesList.map((pc) => ({
+                weightKg: Number(pc.weightKg) || 0,
+                lengthCm: Number(pc.lengthCm) || 0,
+                widthCm: Number(pc.widthCm) || 0,
+                heightCm: Number(pc.heightCm) || 0,
+              }));
+              const totalW = Number(
+                payloadPieces.reduce((sum, p) => sum + p.weightKg, 0).toFixed(2)
+              );
+              if (hasAuthToken()) {
+                try {
+                  await apiFetch(`/admin/shipments/${sh.id}/update`, {
+                    method: "POST",
+                    body: JSON.stringify({ pieces: payloadPieces }),
+                  });
+                } catch {
+                  showToast("Failed to update shipment measurements.", "error");
+                  setUpdatingPieces(false);
+                  return;
+                }
+              }
+              setSh((prev) => ({ ...prev, totalWeightKg: totalW }));
+              setUpdateInfoOpen(false);
+              setUpdatingPieces(false);
+              showToast("Shipment measurements updated.");
+            }}
+            className="rounded-md bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+          >
+            {updatingPieces ? "Updating..." : "Update"}
+          </button>
+        }
+      >
+        <div className="space-y-4 text-xs">
+          <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[11px] text-amber-800">
+            <strong>Note:</strong> After invoiced, shipment total weight or volumetric weight will
+            not update by updating pieces / no of box information
+          </div>
+
+          <div className="rounded-lg border border-slate-200 p-4 space-y-3">
+            <p className="font-semibold text-[var(--dark-main)]">
+              Boxes(s) Actual Weight and Volumetric / CBM
+            </p>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 text-[11px] font-medium text-slate-500">
+              <span>Actual Weight</span>
+              <span>Volumetric / CBM</span>
+            </div>
+
+            <div className="space-y-3">
+              {piecesList.map((pc, idx) => {
+                const cbm = (
+                  ((Number(pc.lengthCm) || 0) *
+                    (Number(pc.widthCm) || 0) *
+                    (Number(pc.heightCm) || 0)) /
+                  1000000
+                ).toFixed(4);
+                return (
+                  <div key={pc.id} className="grid grid-cols-12 items-end gap-2">
+                    <div className="col-span-1 pb-2 font-semibold text-slate-600">{idx + 1}.</div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">Weight (KG)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={pc.weightKg}
+                        onChange={(e) =>
+                          setPiecesList((prev) =>
+                            prev.map((x) => (x.id === pc.id ? { ...x, weightKg: e.target.value } : x))
+                          )
+                        }
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">Length (CM)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={pc.lengthCm}
+                        onChange={(e) =>
+                          setPiecesList((prev) =>
+                            prev.map((x) => (x.id === pc.id ? { ...x, lengthCm: e.target.value } : x))
+                          )
+                        }
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">Width (CM)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={pc.widthCm}
+                        onChange={(e) =>
+                          setPiecesList((prev) =>
+                            prev.map((x) => (x.id === pc.id ? { ...x, widthCm: e.target.value } : x))
+                          )
+                        }
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">Height (CM)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={pc.heightCm}
+                        onChange={(e) =>
+                          setPiecesList((prev) =>
+                            prev.map((x) => (x.id === pc.id ? { ...x, heightCm: e.target.value } : x))
+                          )
+                        }
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">CBM</label>
+                      <p className="py-1.5 text-xs font-semibold tabular-nums text-[var(--dark-main)]">
+                        {cbm} ㎥
+                      </p>
+                    </div>
+                    <div className="col-span-1 flex justify-end pb-1">
+                      {piecesList.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPiecesList((prev) => prev.filter((x) => x.id !== pc.id))
+                          }
+                          className="rounded p-1 text-red-500 hover:bg-red-50 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setPiecesList((prev) => [
+                    ...prev,
+                    { id: `sp-${Date.now()}`, weightKg: "1", lengthCm: "20", widthCm: "20", heightCm: "10" },
+                  ])
+                }
+                className="inline-flex items-center gap-1 rounded-md bg-[var(--brand-accent)] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add New Piece
+              </button>
+              <Info className="h-3.5 w-3.5 text-slate-400" />
+            </div>
+          </div>
+        </div>
+      </RightDrawer>
     </div>
   );
 }

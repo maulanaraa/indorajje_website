@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import LenisProvider from "@/components/LenisProvider";
+import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -49,8 +50,8 @@ export default function RootLayout({
     "@type": "Organization",
     name: "IndoRaajje",
     url: SITE_URL,
-    email: "info@indoraajje.id",
-    telephone: "+62-811-1000-3339",
+    email: "ekspress.logistik@indoraajje.id",
+    telephone: "+62-811-1000-8637",
     address: {
       "@type": "PostalAddress",
       addressLocality: "Tangerang",
@@ -79,6 +80,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <LenisProvider>{children}</LenisProvider>
+        <FloatingWhatsApp />
       </body>
     </html>
   );

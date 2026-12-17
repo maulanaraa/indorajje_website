@@ -9,20 +9,48 @@ import {
   hasAuthToken,
   uploadPackagePhotoToPresignedUrl,
 } from "@/lib/api-client";
-import { ADMIN_PACKAGES, ADMIN_RACKS, AdminPackageRow } from "@/data/mock-admin";
+import { ADMIN_PACKAGES, AdminPackageRow } from "@/data/mock-admin";
+import { CopyableText } from "@/components/CopyableText";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
+import { RightDrawer } from "@/components/RightDrawer";
 import {
   ArrowRight,
   Check,
+  Copy,
   FileText,
+  Info,
+  Mail,
+  MessageCircle,
   Pencil,
+  Phone,
   Plus,
   Printer,
   RotateCcw,
   Skull,
   Trash2,
   Upload,
+  User,
   X,
 } from "lucide-react";
+
+type ExtendedPkgDetail = AdminPackageRow & {
+  customerEmail?: string;
+  customerPhone?: string;
+  description?: string;
+  createdByName?: string;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
+  photoKeys?: string[];
+};
+
+type PkgPieceInput = {
+  id: string;
+  weightKg: string;
+  lengthCm: string;
+  widthCm: string;
+  heightCm: string;
+};
 
 interface PkgItem {
   id: string;
@@ -38,6 +66,7 @@ interface ActionLogItem {
   user: string;
   at: string;
   resolved: boolean;
+  attachments?: string[];
 }
 
 interface PackageChargeItem {
@@ -48,12 +77,26 @@ interface PackageChargeItem {
 
 export default function AdminPackageDetailPage() {
   const params = useParams<{ id: string }>();
-  const [pkg, setPkg] = useState<AdminPackageRow>(
+  const [pkg, setPkg] = useState<ExtendedPkgDetail>(
     () => ADMIN_PACKAGES.find((p) => p.id === params.id) ?? ADMIN_PACKAGES[0]
   );
 
   const [status, setStatus] = useState<string>(pkg.status);
   const [rack, setRack] = useState(pkg.rack);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
+  const [editTrackingNo, setEditTrackingNo] = useState(pkg.trackingNo);
+  const [editCourier, setEditCourier] = useState(pkg.courierLocal || "JNE");
+  const [allowCustomerItems, setAllowCustomerItems] = useState(true);
+  const [editPieces, setEditPieces] = useState<PkgPieceInput[]>([
+    {
+      id: "pc-1",
+      weightKg: String(pkg.weightKg || 1),
+      lengthCm: String(pkg.lengthCm || 30),
+      widthCm: String(pkg.widthCm || 22),
+      heightCm: String(pkg.heightCm || 18),
+    },
+  ]);
   const [items, setItems] = useState<PkgItem[]>([
     { id: "i-1", name: "Biji Kopi Nusantara 1kg", qty: 2, amount: 11 },
   ]);
@@ -77,14 +120,28 @@ export default function AdminPackageDetailPage() {
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ package?: AdminPackageRow & { photoKeys?: string[] }; items?: PkgItem[] }>(`/admin/packages/${params.id}`)
+    apiFetch<{ package?: ExtendedPkgDetail; items?: PkgItem[] }>(`/admin/packages/${params.id}`)
       .then((res) => {
         if (res.package) {
-          setPkg(res.package);
-          setStatus(res.package.status);
-          setRack(res.package.rack);
-          if (Array.isArray(res.package.photoKeys)) {
-            setDocuments(res.package.photoKeys);
+          const p = res.package;
+          setPkg(p);
+          setStatus(p.status);
+          setRack(p.rack);
+          setEditTrackingNo(p.trackingNo || "");
+          setEditCourier(p.courierLocal || "JNE");
+          if (p.createdByName) setCreatedByName(p.createdByName);
+          if (p.description) setRemarks(p.description);
+          setEditPieces([
+            {
+              id: "pc-1",
+              weightKg: String(p.weightKg || 1),
+              lengthCm: String(p.lengthCm || 30),
+              widthCm: String(p.widthCm || 22),
+              heightCm: String(p.heightCm || 18),
+            },
+          ]);
+          if (Array.isArray(p.photoKeys)) {
+            setDocuments(p.photoKeys);
           }
         }
         if (Array.isArray(res.items)) {
@@ -130,6 +187,12 @@ export default function AdminPackageDetailPage() {
   const [missingDocsResolved, setMissingDocsResolved] = useState(false);
   const [missingDocsError, setMissingDocsError] = useState("");
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [actionModalOpen, setActionModalOpen] = useState(false);
+  const [actionIssue, setActionIssue] = useState("Missing Documents");
+  const [actionRemarks, setActionRemarks] = useState("");
+  const [generatingOcr, setGeneratingOcr] = useState(false);
+  const logAttachmentRef = useRef<HTMLInputElement>(null);
+  const [activeLogIdForUpload, setActiveLogIdForUpload] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -192,17 +255,36 @@ export default function AdminPackageDetailPage() {
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const bulkInputRef = useRef<HTMLInputElement>(null);
 
-  const isLocked = status === "SHIP REQUESTED" || status === "SHIPPED";
-  const needsItemsAlert = status === "IN REVIEW" || status === "ACTION REQUIRED";
+  function showToast(msg: string, variant: FloatingToastVariant = "success") {
+    setToastVariant(variant);
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  }
+
+  function handleCopied(lbl: string | undefined, val: string) {
+    showToast(`Copied ${lbl || "Value"}: ${val}`, "neutral");
+  }
+
+  const normalizedStatus = status.toUpperCase().replace(/_/g, " ");
+  const isLocked = normalizedStatus === "SHIP REQUESTED" || normalizedStatus === "SHIPPED";
+  const canUpdateInfo = !["READY TO SEND", "READY TO SHIP", "SHIPPED", "SHIP REQUESTED", "DISCARDED"].includes(normalizedStatus);
+  const needsItemsAlert = normalizedStatus === "IN REVIEW" || normalizedStatus === "ACTION REQUIRED";
+  const customerEmail = pkg.customerEmail || "customer@example.mv";
+  const customerPhone = pkg.customerPhone || "+62 811-1000-3339";
   const statusBadgeClass =
-    status === "READY TO SEND" || status === "SHIP REQUESTED" || status === "SHIPPED"
+    normalizedStatus === "READY TO SEND" || normalizedStatus === "SHIP REQUESTED" || normalizedStatus === "SHIPPED"
       ? "border-emerald-400 bg-white text-emerald-700"
-      : status === "ACTION REQUIRED" || status === "DISCARDED"
+      : normalizedStatus === "ACTION REQUIRED" || normalizedStatus === "DISCARDED"
       ? "border-red-400 bg-white text-red-700"
       : "border-slate-400 bg-white text-slate-700";
 
   return (
     <div className="space-y-5">
+      <FloatingToast
+        message={toastMsg}
+        variant={toastVariant}
+        onClose={() => setToastMsg(null)}
+      />
       {needsItemsAlert && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
           Please enter package items below.
@@ -211,19 +293,66 @@ export default function AdminPackageDetailPage() {
 
       {/* Top Header Card (matching Shopme) */}
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div>
+        <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-lg font-bold text-[var(--dark-main)]">Package #: {pkg.packageNo}</h1>
+            <h1 className="inline-flex items-center gap-1.5 text-lg font-bold text-[var(--dark-main)]">
+              <span>Package #:</span>
+              <CopyableText
+                value={pkg.packageNo}
+                label="Package No"
+                showIcon
+                onCopied={handleCopied}
+              />
+            </h1>
             <span
               className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${statusBadgeClass}`}
             >
-              {status}
+              {normalizedStatus}
             </span>
           </div>
-          <p className="mt-1.5 text-xs text-slate-600">
-            <strong className="text-[var(--dark-main)]">{pkg.customerName}</strong> ({pkg.suiteNo}) ·
-            customer@example.mv · +62 811-1000-3339
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1.5">
+              <User className="h-3.5 w-3.5 text-slate-400" />
+              <CopyableText
+                value={pkg.customerName}
+                label="Customer"
+                className="font-semibold text-[var(--dark-main)]"
+                onCopied={handleCopied}
+              />
+              <CopyableText
+                value={pkg.suiteNo}
+                label="Suite ID"
+                display={`(${pkg.suiteNo})`}
+                className="text-slate-500"
+                onCopied={handleCopied}
+              />
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Mail className="h-3.5 w-3.5 text-slate-400" />
+              <CopyableText
+                value={customerEmail}
+                label="Email"
+                onCopied={handleCopied}
+              />
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Phone className="h-3.5 w-3.5 text-slate-400" />
+              <CopyableText
+                value={customerPhone}
+                label="Phone"
+                onCopied={handleCopied}
+              />
+            </span>
+            <a
+              href={`https://wa.me/${customerPhone.replace(/[^0-9]/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp
+            </a>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -253,7 +382,7 @@ export default function AdminPackageDetailPage() {
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[var(--dark-main)]">Package Details</h2>
-              {!isLocked && (
+              {canUpdateInfo && (
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(true)}
@@ -269,9 +398,13 @@ export default function AdminPackageDetailPage() {
                 <div className="space-y-2.5 text-xs">
                   <div>
                     <p className="text-[11px] text-slate-400">{pkg.courierLocal} Tracking No.</p>
-                    <p className="mt-0.5 tabular-nums font-semibold text-[var(--dark-main)]">
-                      {pkg.trackingNo}
-                    </p>
+                    <CopyableText
+                      value={pkg.trackingNo}
+                      label="Tracking No"
+                      showIcon
+                      className="mt-0.5 tabular-nums font-semibold text-[var(--dark-main)]"
+                      onCopied={handleCopied}
+                    />
                   </div>
                   <div>
                     <p className="text-[11px] text-slate-400">Weight</p>
@@ -323,7 +456,9 @@ export default function AdminPackageDetailPage() {
                     <tr>
                       <td className="px-3 py-2">1</td>
                       <td className="px-3 py-2 font-semibold">{pkg.weightKg} kg</td>
-                      <td className="px-3 py-2">{pkg.volWeightKg} kg (30cm x 22cm x 18cm)</td>
+                      <td className="px-3 py-2">
+                        {pkg.volWeightKg} kg ({pkg.lengthCm || 30}cm x {pkg.widthCm || 22}cm x {pkg.heightCm || 18}cm)
+                      </td>
                     </tr>
                   </tbody>
                 </table>
@@ -379,6 +514,57 @@ export default function AdminPackageDetailPage() {
                     }
                   }}
                 />
+                <button
+                  type="button"
+                  disabled={generatingOcr}
+                  onClick={async () => {
+                    if (!hasAuthToken()) {
+                      showToast("Generate Items requires live backend session.", "warning");
+                      return;
+                    }
+                    setGeneratingOcr(true);
+                    try {
+                      const res = await apiFetch<{ ok: boolean; raw?: string }>(
+                        `/admin/packages/${params.id}/ocr-items`,
+                        { method: "POST" }
+                      );
+                      const match = res.raw?.match(/\[[\s\S]*\]/);
+                      if (match) {
+                        const parsed = JSON.parse(match[0]) as Array<{
+                          name?: string;
+                          qty?: number;
+                          amountUsd?: number;
+                        }>;
+                        const next = parsed
+                          .filter((it) => it.name)
+                          .map((it, idx) => ({
+                            id: `ocr-${Date.now()}-${idx}`,
+                            name: String(it.name),
+                            qty: Math.max(1, Number(it.qty) || 1),
+                            amount: Math.max(0, Number(it.amountUsd) || 0),
+                          }));
+                        if (next.length > 0) {
+                          setItems((prev) => [...prev, ...next]);
+                          showToast(`Generated ${next.length} item(s) from invoice.`, "success");
+                        } else {
+                          showToast("No items detected from invoice.", "warning");
+                        }
+                      } else {
+                        showToast("OCR completed, please verify items.", "neutral");
+                      }
+                    } catch (err) {
+                      showToast(
+                        err instanceof Error ? err.message : "Failed to generate items from invoice.",
+                        "error"
+                      );
+                    } finally {
+                      setGeneratingOcr(false);
+                    }
+                  }}
+                  className="rounded-md border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 hover:border-slate-300 disabled:opacity-50 cursor-pointer"
+                >
+                  {generatingOcr ? "Generating..." : "Generate Items"}
+                </button>
                 <button
                   type="button"
                   onClick={() => bulkInputRef.current?.click()}
@@ -528,35 +714,36 @@ export default function AdminPackageDetailPage() {
               <h3 className="text-sm font-bold text-[var(--dark-main)]">Action Logs</h3>
               <button
                 type="button"
-                onClick={async () => {
-                  if (hasAuthToken()) {
-                    try {
-                      await apiFetch(`/admin/packages/${params.id}/logs`, {
-                        method: "POST",
-                        body: JSON.stringify({
-                          title: "Verified",
-                          message: "Invoice matched with package items",
-                        }),
-                      });
-                    } catch {}
-                  }
-                  setLogs([
-                    {
-                      id: `l-${Date.now()}`,
-                      title: "Verified",
-                      message: "Invoice matched with package items",
-                      user: "Admin Indo",
-                      at: "Just now",
-                      resolved: true,
-                    },
-                    ...logs,
-                  ]);
+                onClick={() => {
+                  setActionIssue("Missing Documents");
+                  setActionRemarks("");
+                  setActionModalOpen(true);
                 }}
                 className="rounded-md bg-[var(--brand-accent)] px-4 py-1.5 text-[13px] font-medium text-white cursor-pointer"
               >
                 Add
               </button>
             </div>
+            <input
+              ref={logAttachmentRef}
+              type="file"
+              accept="image/*,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file || !activeLogIdForUpload) return;
+                const previewUrl = URL.createObjectURL(file);
+                setLogs((prev) =>
+                  prev.map((item) =>
+                    item.id === activeLogIdForUpload
+                      ? { ...item, attachments: [...(item.attachments ?? []), previewUrl] }
+                      : item
+                  )
+                );
+                showToast("Attachment added to action log.", "success");
+              }}
+            />
             <div className="mt-3 space-y-2.5 text-xs">
               {/* Missing Documents (ShopMe-style resolve + undo, requires items.length > 0) */}
               <div className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-3">
@@ -590,7 +777,9 @@ export default function AdminPackageDetailPage() {
                       onClick={async () => {
                         setMissingDocsError("");
                         if (items.length === 0) {
-                          setMissingDocsError("Please add at least 1 Package Item before resolving.");
+                          const msg = "Please add at least 1 Package Item before resolving.";
+                          setMissingDocsError(msg);
+                          showToast(msg, "error");
                           return;
                         }
                         if (hasAuthToken()) {
@@ -629,33 +818,77 @@ export default function AdminPackageDetailPage() {
                 <p className="py-2 text-center text-slate-400">No additional logs</p>
               ) : (
                 logs.map((log) => (
-                  <div key={log.id} className="rounded-xl border border-slate-100 bg-[#f9f9ff] p-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[var(--dark-main)]">{log.title}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLogs((prev) =>
-                            prev.map((l) => (l.id === log.id ? { ...l, resolved: !l.resolved } : l))
-                          )
-                        }
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--brand-accent)] cursor-pointer"
-                      >
-                        {log.resolved ? (
-                          <>
-                            <RotateCcw className="h-3 w-3" /> Revert
-                          </>
-                        ) : (
-                          <>
-                            <Check className="h-3 w-3" /> Resolve
-                          </>
-                        )}
-                      </button>
+                  <div
+                    key={log.id}
+                    className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5"
+                  >
+                    <button
+                      type="button"
+                      title={log.resolved ? "Click to revert" : "Click to resolved"}
+                      onClick={() =>
+                        setLogs((prev) =>
+                          prev.map((l) => (l.id === log.id ? { ...l, resolved: !l.resolved } : l))
+                        )
+                      }
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                        log.resolved
+                          ? "border-emerald-500 bg-emerald-50 text-emerald-600"
+                          : "border-slate-300 bg-white text-transparent hover:border-slate-400"
+                      }`}
+                    >
+                      <Check className="h-3 w-3" strokeWidth={2.5} />
+                    </button>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <p className="font-bold text-[var(--dark-main)]">{log.title}</p>
+                      <p className="text-slate-600">{log.message}</p>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {(log.attachments ?? []).map((att, idx) => (
+                          <div
+                            key={`${log.id}-att-${idx}`}
+                            className="relative h-12 w-12 overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={att} alt="Attachment" className="h-full w-full object-cover" />
+                            <button
+                              type="button"
+                              aria-label="Remove attachment"
+                              onClick={() =>
+                                setLogs((prev) =>
+                                  prev.map((l) =>
+                                    l.id === log.id
+                                      ? {
+                                          ...l,
+                                          attachments: (l.attachments ?? []).filter(
+                                            (_, i) => i !== idx
+                                          ),
+                                        }
+                                      : l
+                                  )
+                                )
+                              }
+                              className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          title="Add attachment"
+                          onClick={() => {
+                            setActiveLogIdForUpload(log.id);
+                            logAttachmentRef.current?.click();
+                          }}
+                          className="flex h-12 w-12 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400 hover:border-slate-400 hover:text-slate-600 cursor-pointer"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="pt-1 text-[11px] text-slate-400">
+                        <p>{log.user}</p>
+                        <p>{log.at}</p>
+                      </div>
                     </div>
-                    <p className="mt-0.5 text-slate-600">{log.message}</p>
-                    <p className="mt-1 text-[10px] text-slate-400">
-                      {log.user} · {log.at}
-                    </p>
                   </div>
                 ))
               )}
@@ -688,7 +921,9 @@ export default function AdminPackageDetailPage() {
                     });
                     setDocuments(res.photoKeys ?? []);
                   } catch (err) {
-                    setPhotoError(err instanceof Error ? err.message : "Upload failed");
+                    const msg = err instanceof Error ? err.message : "Upload failed";
+                    setPhotoError(msg);
+                    showToast(msg, "error");
                   } finally {
                     setUploadingPhoto(false);
                   }
@@ -732,104 +967,365 @@ export default function AdminPackageDetailPage() {
         </div>
       </div>
 
-      {/* Modal: Update Package Info */}
-      {editModalOpen && (
+      {/* Modal: Add Action Log (matching Shopme) */}
+      {actionModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              if (!actionRemarks.trim()) return;
               if (hasAuthToken()) {
                 try {
-                  await apiFetch(`/admin/packages/${params.id}/update`, {
+                  await apiFetch(`/admin/packages/${params.id}/logs`, {
                     method: "POST",
                     body: JSON.stringify({
-                      rackCode: rack,
-                      description: remarks,
-                      categories,
+                      title: actionIssue,
+                      message: actionRemarks.trim(),
                     }),
                   });
                 } catch {}
               }
-              setEditModalOpen(false);
+              setLogs((prev) => [
+                {
+                  id: `l-${Date.now()}`,
+                  title: actionIssue,
+                  message: actionRemarks.trim(),
+                  user: createdByName || "Admin Indo",
+                  at: new Date().toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  }),
+                  resolved: false,
+                  attachments: [],
+                },
+                ...prev,
+              ]);
+              setActionModalOpen(false);
+              showToast("Action log added.", "success");
             }}
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[var(--dark-main)]">Update Package Information</h2>
+              <h2 className="text-base font-bold text-[var(--dark-main)]">Action</h2>
               <button
                 type="button"
-                onClick={() => setEditModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                onClick={() => setActionModalOpen(false)}
+                className="rounded-full bg-slate-100 p-1 text-slate-500 hover:bg-slate-200 cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-3 text-xs">
               <div>
-                <label className="mb-1 block font-medium text-slate-600">Rack Slot</label>
+                <label className="mb-1 block font-medium text-slate-700">Select Issue *</label>
                 <select
-                  value={rack}
-                  onChange={(e) => setRack(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  value={actionIssue}
+                  onChange={(e) => setActionIssue(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
                 >
-                  {ADMIN_RACKS.map((r) => (
-                    <option key={r.id} value={r.label}>
-                      {r.label}
-                    </option>
-                  ))}
+                  <option value="Missing Documents">Missing Documents</option>
+                  <option value="Other">Other</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block font-medium text-slate-600">Categories</label>
-                <select
-                  value={categories}
-                  onChange={(e) => setCategories(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                >
-                  <option value="GENERAL CARGO">GENERAL CARGO</option>
-                  <option value="FASHION & APPAREL">FASHION &amp; APPAREL</option>
-                  <option value="COSMETICS & SKINCARE">COSMETICS &amp; SKINCARE</option>
-                  <option value="ELECTRONICS">ELECTRONICS</option>
-                  <option value="FOOD & BEVERAGES">FOOD &amp; BEVERAGES</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block font-medium text-slate-600">Remarks</label>
-                <input
-                  type="text"
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                <label className="mb-1 block font-medium text-slate-700">Remarks *</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={actionRemarks}
+                  onChange={(e) => setActionRemarks(e.target.value)}
+                  placeholder="Write something about how to resolve this issue"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
                 />
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Write something about how to resolve this issue
+                </p>
               </div>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={dangerousGood}
-                  onChange={(e) => setDangerousGood(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--brand-accent)]"
-                />
-                <span>Contains Dangerous Goods?</span>
-              </label>
             </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditModalOpen(false)}
-                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
-              >
-                Cancel
-              </button>
+            <div className="flex justify-end">
               <button
                 type="submit"
-                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                disabled={!actionRemarks.trim()}
+                className="rounded-md bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
               >
-                Save
+                Add
               </button>
             </div>
           </form>
         </div>
       )}
+
+      {/* Drawer: Update Package Information (matching Shopme) */}
+      <RightDrawer
+        open={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        title="Update Information"
+        widthClass="max-w-[600px]"
+        footer={
+          <button
+            type="submit"
+            form="pkg-update-info-form"
+            className="rounded-md bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+          >
+            Update
+          </button>
+        }
+      >
+        <form
+          id="pkg-update-info-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const totalW = Number(
+              editPieces.reduce((sum, p) => sum + (Number(p.weightKg) || 0), 0).toFixed(2)
+            );
+            const first = editPieces[0];
+            const l = Number(first?.lengthCm) || 0;
+            const w = Number(first?.widthCm) || 0;
+            const h = Number(first?.heightCm) || 0;
+            const totalVol = Number(
+              editPieces
+                .reduce(
+                  (sum, p) =>
+                    sum +
+                    ((Number(p.lengthCm) || 0) *
+                      (Number(p.widthCm) || 0) *
+                      (Number(p.heightCm) || 0)) /
+                      6000,
+                  0
+                )
+                .toFixed(2)
+            );
+            if (hasAuthToken()) {
+              try {
+                await apiFetch(`/admin/packages/${params.id}/update`, {
+                  method: "POST",
+                  body: JSON.stringify({
+                    rackCode: rack,
+                    localTrackingNo: editTrackingNo.trim(),
+                    courierLocal: editCourier.trim(),
+                    description: remarks.trim(),
+                    categories,
+                    actualWeightKg: totalW > 0 ? totalW : pkg.weightKg,
+                    lengthCm: l,
+                    widthCm: w,
+                    heightCm: h,
+                  }),
+                });
+              } catch {
+                showToast("Failed to update package information.", "error");
+                return;
+              }
+            }
+            setPkg((prev) => ({
+              ...prev,
+              trackingNo: editTrackingNo.trim() || prev.trackingNo,
+              courierLocal: editCourier.trim() || prev.courierLocal,
+              weightKg: totalW > 0 ? totalW : prev.weightKg,
+              lengthCm: l,
+              widthCm: w,
+              heightCm: h,
+              volWeightKg: totalVol,
+              description: remarks.trim(),
+            }));
+            setEditModalOpen(false);
+            showToast("Package information updated.");
+          }}
+          className="space-y-5 text-xs"
+        >
+          {/* Top Row: Reference Tracking & Courier / Supplier */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block font-medium text-slate-700">Reference Tracking</label>
+              <input
+                type="text"
+                value={editTrackingNo}
+                onChange={(e) => setEditTrackingNo(e.target.value)}
+                placeholder="Vendor tracking no."
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs focus:border-[var(--brand-accent)] focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                Tracking given by vendor, Like Shopee / Tokopedia tracking no.
+              </p>
+            </div>
+            <div>
+              <label className="mb-1 block font-medium text-slate-700">
+                Select Courier / Supplier
+              </label>
+              <select
+                value={editCourier}
+                onChange={(e) => setEditCourier(e.target.value)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs focus:border-[var(--brand-accent)] focus:outline-none"
+              >
+                <option value="JNE">JNE</option>
+                <option value="J&T">J&amp;T Express</option>
+                <option value="SiCepat">SiCepat</option>
+                <option value="Shopee">Shopee, Indonesia</option>
+                <option value="Tokopedia">Tokopedia, Indonesia</option>
+                <option value="Lazada">Lazada, Indonesia</option>
+                <option value="Blibli">Blibli, Indonesia</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Middle Bordered Section: Piece(s) Actual Weight and Volumetric Weight */}
+          <div className="rounded-lg border border-slate-200 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold text-[var(--dark-main)]">
+                Piece(s) Actual Weight and Volumetric Weight
+              </p>
+            </div>
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 border-b border-slate-100 pb-1.5">
+              <span>Actual Weight</span>
+              <span>Volumetric Weight</span>
+            </div>
+
+            <div className="space-y-3">
+              {editPieces.map((pc, idx) => {
+                const pieceVol = (
+                  ((Number(pc.lengthCm) || 0) *
+                    (Number(pc.widthCm) || 0) *
+                    (Number(pc.heightCm) || 0)) /
+                  6000
+                ).toFixed(2);
+                return (
+                  <div key={pc.id} className="grid grid-cols-12 items-end gap-2">
+                    <div className="col-span-1 pb-2 font-semibold text-slate-600">{idx + 1}.</div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">Weight (KG)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={pc.weightKg}
+                        onChange={(e) =>
+                          setEditPieces((prev) =>
+                            prev.map((x) => (x.id === pc.id ? { ...x, weightKg: e.target.value } : x))
+                          )
+                        }
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">Length (CM)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={pc.lengthCm}
+                        onChange={(e) =>
+                          setEditPieces((prev) =>
+                            prev.map((x) => (x.id === pc.id ? { ...x, lengthCm: e.target.value } : x))
+                          )
+                        }
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">Width (CM)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={pc.widthCm}
+                        onChange={(e) =>
+                          setEditPieces((prev) =>
+                            prev.map((x) => (x.id === pc.id ? { ...x, widthCm: e.target.value } : x))
+                          )
+                        }
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">Height (CM)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={pc.heightCm}
+                        onChange={(e) =>
+                          setEditPieces((prev) =>
+                            prev.map((x) => (x.id === pc.id ? { ...x, heightCm: e.target.value } : x))
+                          )
+                        }
+                        className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="mb-1 block text-[11px] text-slate-500">Vol. Weight</label>
+                      <p className="py-1.5 text-xs font-semibold tabular-nums text-[var(--dark-main)]">
+                        {pieceVol} KG
+                      </p>
+                    </div>
+                    <div className="col-span-1 flex justify-end pb-1">
+                      {editPieces.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditPieces((prev) => prev.filter((x) => x.id !== pc.id))
+                          }
+                          className="rounded p-1 text-red-500 hover:bg-red-50 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setEditPieces((prev) => [
+                    ...prev,
+                    { id: `pc-${Date.now()}`, weightKg: "1", lengthCm: "20", widthCm: "20", heightCm: "10" },
+                  ])
+                }
+                className="inline-flex items-center gap-1 rounded-md bg-[var(--brand-accent)] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add New Piece
+              </button>
+              <Info className="h-3.5 w-3.5 text-slate-400" />
+            </div>
+          </div>
+
+          {/* Checkboxes stacked vertically */}
+          <div className="space-y-2.5 text-xs text-slate-700">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allowCustomerItems}
+                onChange={(e) => setAllowCustomerItems(e.target.checked)}
+                className="h-4 w-4 accent-[var(--brand-accent)]"
+              />
+              <span>Allow customer to add items?</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={dangerousGood}
+                onChange={(e) => setDangerousGood(e.target.checked)}
+                className="h-4 w-4 accent-[var(--brand-accent)]"
+              />
+              <span>Dangerous Good?</span>
+            </label>
+          </div>
+
+          {/* Remarks */}
+          <div>
+            <label className="mb-1 block font-medium text-slate-700">Remarks</label>
+            <input
+              type="text"
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="Warehouse notes / remarks..."
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs focus:border-[var(--brand-accent)] focus:outline-none"
+            />
+          </div>
+        </form>
+      </RightDrawer>
 
       {/* Modal: Add Package Charge */}
       {chargeModalOpen && (
