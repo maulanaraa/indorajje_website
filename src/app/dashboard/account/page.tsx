@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { DEMO_CUSTOMER } from "@/data/mock-dashboard";
 import { apiFetch, hasAuthToken, type AuthUser } from "@/lib/api-client";
 import { DESTINATION_RATES } from "@/data/mock-rates";
+import { OFFICIAL_COUNTRIES } from "@/lib/calculate-rate";
 import { CheckCircle2, Mail, Phone, ShieldCheck } from "lucide-react";
 
 export default function AccountInformationPage() {
@@ -17,6 +18,23 @@ export default function AccountInformationPage() {
   );
   const [profileSaved, setProfileSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedAddresses, setSavedAddresses] = useState<
+    Array<{
+      id?: string;
+      label: string;
+      country: string;
+      city: string;
+      addressLine: string;
+      isDefault: boolean;
+    }>
+  >([]);
+  const [newAddrLabel, setNewAddrLabel] = useState("Home");
+  const [newAddrCountryCode, setNewAddrCountryCode] = useState("MV");
+  const [newAddrCity, setNewAddrCity] = useState("");
+  const [newAddrLine, setNewAddrLine] = useState("");
+  const [addingAddr, setAddingAddr] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [addrMsg, setAddrMsg] = useState<string | null>(null);
 
   const [emailVerified, setEmailVerified] = useState(true);
   const [emailOtpSent, setEmailOtpSent] = useState(false);
@@ -52,6 +70,7 @@ export default function AccountInformationPage() {
       }>;
     }>("/customer/addresses")
       .then((res) => {
+        if (Array.isArray(res.items)) setSavedAddresses(res.items);
         const def = res.items?.find((a) => a.isDefault) || res.items?.[0];
         if (!def) return;
         const key = def.country.trim().toLowerCase();
@@ -68,25 +87,6 @@ export default function AccountInformationPage() {
   async function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
     setSaveError(null);
-    if (hasAuthToken()) {
-      const country =
-        DESTINATION_RATES.find((d) => d.countryCode === countryCode)?.countryName ?? countryCode;
-      try {
-        await apiFetch("/customer/addresses", {
-          method: "POST",
-          body: JSON.stringify({
-            label: "Default",
-            country,
-            city: city.trim(),
-            addressLine: defaultAddress.trim(),
-            isDefault: true,
-          }),
-        });
-      } catch (err) {
-        setSaveError(err instanceof Error ? err.message : "Could not save your address.");
-        return;
-      }
-    }
     setProfileSaved(true);
     setTimeout(() => setProfileSaved(false), 2500);
   }
@@ -307,53 +307,6 @@ export default function AccountInformationPage() {
             />
           </div>
 
-          <div>
-            <label htmlFor="acc-country" className="block text-xs font-medium text-slate-700">
-              Default Destination Country
-            </label>
-            <select
-              id="acc-country"
-              value={countryCode}
-              onChange={(e) => setCountryCode(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
-            >
-              {DESTINATION_RATES.map((d) => (
-                <option key={d.countryCode} value={d.countryCode}>
-                  {d.countryName} ({d.region})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="sm:col-span-2">
-            <label htmlFor="acc-city" className="block text-xs font-medium text-slate-700">
-              City
-            </label>
-            <input
-              id="acc-city"
-              type="text"
-              required
-              minLength={2}
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label htmlFor="acc-addr" className="block text-xs font-medium text-slate-700">
-              Default Delivery Address
-            </label>
-            <input
-              id="acc-addr"
-              type="text"
-              required
-              value={defaultAddress}
-              onChange={(e) => setDefaultAddress(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
-            />
-          </div>
-
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <button
               type="submit"
@@ -374,6 +327,171 @@ export default function AccountInformationPage() {
             )}
           </div>
         </form>
+      </div>
+
+      {/* Address Information */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-[var(--dark-main)]">
+              Address Information
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Add multiple delivery addresses to choose from when shipping in Warehouse &amp; Ship.
+            </p>
+          </div>
+          {savedAddresses.length > 0 && !showAddForm && (
+            <button
+              type="button"
+              onClick={() => setShowAddForm(true)}
+              className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            >
+              + Add New Address
+            </button>
+          )}
+        </div>
+
+        {savedAddresses.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {savedAddresses.map((addr, idx) => (
+              <div
+                key={addr.id || `${addr.label}-${idx}`}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[var(--dark-main)]">{addr.label}</span>
+                  {addr.isDefault && (
+                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      Default
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-slate-700">{addr.addressLine}</p>
+                <p className="mt-0.5 text-slate-500">
+                  {addr.city}, {addr.country}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {(savedAddresses.length === 0 || showAddForm) && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!newAddrCity.trim() || !newAddrLine.trim()) return;
+            const country =
+              OFFICIAL_COUNTRIES.find((d) => d.code === newAddrCountryCode)?.name ??
+              newAddrCountryCode;
+            const isFirst = savedAddresses.length === 0;
+            setAddingAddr(true);
+            setAddrMsg(null);
+            try {
+              if (hasAuthToken()) {
+                await apiFetch("/customer/addresses", {
+                  method: "POST",
+                  body: JSON.stringify({
+                    label: newAddrLabel.trim() || "Home",
+                    country,
+                    city: newAddrCity.trim(),
+                    addressLine: newAddrLine.trim(),
+                    isDefault: isFirst,
+                  }),
+                });
+              }
+              setSavedAddresses((prev) => [
+                ...prev,
+                {
+                  label: newAddrLabel.trim() || "Home",
+                  country,
+                  city: newAddrCity.trim(),
+                  addressLine: newAddrLine.trim(),
+                  isDefault: isFirst,
+                },
+              ]);
+              setNewAddrCity("");
+              setNewAddrLine("");
+              setShowAddForm(false);
+              setAddrMsg(isFirst ? "Address saved." : "New address added successfully.");
+              setTimeout(() => setAddrMsg(null), 3000);
+            } catch (err) {
+              setAddrMsg(err instanceof Error ? err.message : "Failed to save address.");
+            } finally {
+              setAddingAddr(false);
+            }
+          }}
+          className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2"
+        >
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Address Label</label>
+            <select
+              value={newAddrLabel}
+              onChange={(e) => setNewAddrLabel(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+            >
+              <option value="Home">Home</option>
+              <option value="Office">Office</option>
+              <option value="Warehouse">Warehouse</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Destination Country</label>
+            <select
+              value={newAddrCountryCode}
+              onChange={(e) => setNewAddrCountryCode(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+            >
+              {OFFICIAL_COUNTRIES.map((d) => (
+                <option key={d.code} value={d.code}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700">City</label>
+            <input
+              type="text"
+              required
+              value={newAddrCity}
+              onChange={(e) => setNewAddrCity(e.target.value)}
+              placeholder="City"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Address Line</label>
+            <input
+              type="text"
+              required
+              value={newAddrLine}
+              onChange={(e) => setNewAddrLine(e.target.value)}
+              placeholder="Street, building, postal code..."
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <button
+              type="submit"
+              disabled={addingAddr}
+              className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+            >
+              {addingAddr ? "Saving..." : "Save Address"}
+            </button>
+            {savedAddresses.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+        )}
+        {addrMsg && <p className="text-xs font-medium text-emerald-700">{addrMsg}</p>}
       </div>
     </div>
   );

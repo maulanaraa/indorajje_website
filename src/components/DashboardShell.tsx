@@ -27,7 +27,6 @@ import {
 const MENU_ITEMS = [
   { href: "/dashboard", label: "Overview & Suite", icon: LayoutDashboard },
   { href: "/dashboard/assisted-shopping", label: "Assisted Shopping", icon: ShoppingBag },
-  { href: "/dashboard/self-shopping", label: "Self-Shopping", icon: FileUp },
   { href: "/dashboard/warehouse", label: "Warehouse & Ship", icon: Boxes },
   { href: "/dashboard/shipments", label: "Shipment History", icon: PlaneTakeoff },
   { href: "/dashboard/invoices", label: "Invoices & Billing", icon: ReceiptText },
