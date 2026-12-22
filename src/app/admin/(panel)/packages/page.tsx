@@ -31,20 +31,6 @@ interface ExtendedPackageRow extends Omit<AdminPackageRow, "status"> {
   remarks?: string;
 }
 
-interface PreArrivalRow {
-  id: string;
-  otp: string;
-  trackingNo: string;
-  customer: string;
-  suiteNo: string;
-  vendor: string;
-  description: string;
-  eta: string;
-  createdAt: string;
-  time: string;
-  status: "PENDING" | "RECEIVED";
-}
-
 interface PieceInput {
   id: string;
   weightKg: string;
@@ -63,57 +49,19 @@ const STATUS_PILL: Record<ExtendedPackageStatus, string> = {
   DISCARDED: "border-slate-300 bg-white text-slate-500",
 };
 
-const INITIAL_PRE_ARRIVALS: PreArrivalRow[] = [
-  {
-    id: "pa-1",
-    otp: "OTP: 4821",
-    trackingNo: "JP8821049120",
-    customer: "Aishath Mohamed",
-    suiteNo: "SUITE RB-1042",
-    vendor: "Shopee Indonesia",
-    description: "Skincare & Batik Parcel",
-    eta: "27 Nov 2026",
-    createdAt: "26 Nov 2026",
-    time: "09:10 AM",
-    status: "PENDING",
-  },
-  {
-    id: "pa-2",
-    otp: "OTP: 1934",
-    trackingNo: "TLP-99201841",
-    customer: "Kenji Tanaka",
-    suiteNo: "SUITE RB-0988",
-    vendor: "Tokopedia",
-    description: "Specialty Coffee Beans (3 packs)",
-    eta: "28 Nov 2026",
-    createdAt: "25 Nov 2026",
-    time: "04:20 PM",
-    status: "PENDING",
-  },
-];
-
 const INITIAL_VENDORS = ["Shopee", "Tokopedia", "Lazada", "Blibli", "JNE", "J&T Express"];
 
 export default function AdminPackagesPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const tabParam = searchParams.get("tab");
-  const tab: "packages" | "pre_arrivals" =
-    tabParam === "pre_arrivals" || tabParam === "pre-arrival" ? "pre_arrivals" : "packages";
-  const setTab = (next: "packages" | "pre_arrivals") =>
-    router.replace(next === "packages" ? "/admin/packages" : "/admin/packages?tab=pre_arrivals");
 
   const [packages, setPackages] = useState<ExtendedPackageRow[]>(ADMIN_PACKAGES);
   const [customersList, setCustomersList] = useState(
     ADMIN_CUSTOMERS.map((c) => ({ id: c.id, name: c.name, suiteNo: c.suiteNo }))
   );
-  const [preArrivals, setPreArrivals] = useState<PreArrivalRow[]>(INITIAL_PRE_ARRIVALS);
 
   const [statusFilter, setStatusFilter] = useState("ALL");
-  const [paStatusFilter, setPaStatusFilter] = useState("ALL");
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [receiveTarget, setReceiveTarget] = useState<PreArrivalRow | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
@@ -122,16 +70,16 @@ export default function AdminPackagesPage() {
   const [addingVendor, setAddingVendor] = useState(false);
   const [newVendorName, setNewVendorName] = useState("");
 
-  const [customerId, setCustomerId] = useState(ADMIN_CUSTOMERS[0].id);
+  const [customerId, setCustomerId] = useState("");
   const [rack, setRack] = useState("R-01");
   const [refTracking, setRefTracking] = useState("");
-  const [categories, setCategories] = useState("GENERAL CARGO");
+  const [categories, setCategories] = useState("");
   const [vendor, setVendor] = useState(INITIAL_VENDORS[0]);
   const [pieces, setPieces] = useState<PieceInput[]>([
-    { id: "pc-1", weightKg: "1.5", lengthCm: "25", widthCm: "20", heightCm: "15" },
+    { id: "pc-1", weightKg: "", lengthCm: "", widthCm: "", heightCm: "" },
   ]);
-  const [allowCustomerItems, setAllowCustomerItems] = useState(true);
-  const [invoiceReceived, setInvoiceReceived] = useState(true);
+  const [allowCustomerItems, setAllowCustomerItems] = useState(false);
+  const [invoiceReceived, setInvoiceReceived] = useState(false);
   const [remarks, setRemarks] = useState("");
 
   useEffect(() => {
@@ -186,7 +134,6 @@ export default function AdminPackagesPage() {
       .then((res) => {
         if (Array.isArray(res.customers) && res.customers.length > 0) {
           setCustomersList(res.customers);
-          setCustomerId(res.customers[0].id);
         }
       })
       .catch(() => {});
@@ -195,14 +142,6 @@ export default function AdminPackagesPage() {
       .then((res) => {
         if (Array.isArray(res.vendors) && res.vendors.length > 0) {
           setVendors(res.vendors);
-        }
-      })
-      .catch(() => {});
-
-    apiFetch<{ preArrivals: PreArrivalRow[] }>("/admin/pre-arrivals")
-      .then((res) => {
-        if (Array.isArray(res.preArrivals) && res.preArrivals.length > 0) {
-          setPreArrivals(res.preArrivals);
         }
       })
       .catch(() => {});
@@ -221,9 +160,6 @@ export default function AdminPackagesPage() {
   );
 
   const filtered = packages.filter((p) => statusFilter === "ALL" || p.status === statusFilter);
-  const filteredPreArrivals = preArrivals.filter(
-    (pa) => paStatusFilter === "ALL" || pa.status === paStatusFilter
-  );
 
   function showToast(msg: string, variant: FloatingToastVariant = "success") {
     setToastVariant(variant);
@@ -341,30 +277,6 @@ export default function AdminPackagesPage() {
     showToast(`Package ${next.packageNo} registered to rack ${rack}.`);
   }
 
-  function handleReceivePreArrival(pa: PreArrivalRow) {
-    setPreArrivals((prev) =>
-      prev.map((item) => (item.id === pa.id ? { ...item, status: "RECEIVED" } : item))
-    );
-    const seq = packages.length + 1;
-    const nextPkg: ExtendedPackageRow = {
-      id: `ap-pa-${seq}`,
-      packageNo: `ID2611${String(200 + seq)}`,
-      rack: "R-01",
-      trackingNo: pa.trackingNo,
-      courierLocal: pa.vendor.toUpperCase(),
-      customerName: pa.customer,
-      suiteNo: pa.suiteNo,
-      receivedAt: "27 Nov 2026, Just now",
-      weightKg: 1.5,
-      volWeightKg: 1.5,
-      invoiceReceived: false,
-      status: "ACTION REQUIRED",
-    };
-    setPackages((prev) => [nextPkg, ...prev]);
-    setReceiveTarget(null);
-    showToast(`Pre-arrival ${pa.trackingNo} received as ${nextPkg.packageNo}.`);
-  }
-
   return (
     <div className="space-y-5">
       <FloatingToast
@@ -373,9 +285,7 @@ export default function AdminPackagesPage() {
         onClose={() => setToastMsg(null)}
       />
 
-      {true ? (
-        <>
-          {/* Top 3 Cards (Register Package, Draft, Action Required — Pre Arrivals removed per feedback) */}
+      {/* Top 3 Cards (Register Package, Draft, Action Required) */}
           <div className="grid max-w-[620px] grid-cols-1 gap-4 sm:grid-cols-3">
             <button
               type="button"
@@ -601,103 +511,6 @@ export default function AdminPackagesPage() {
             </div>
             <AdminPaginator total={filtered.length} />
           </div>
-        </>
-      ) : (
-        /* Pre Arrivals Tab */
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Filter className="h-4 w-4 text-slate-500" />
-            <select
-              value={paStatusFilter}
-              onChange={(e) => setPaStatusFilter(e.target.value)}
-              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-[var(--brand-accent)] focus:outline-none"
-            >
-              <option value="ALL">Status: All</option>
-              <option value="PENDING">Status: Pending</option>
-              <option value="RECEIVED">Status: Received</option>
-            </select>
-            <button
-              type="button"
-              onClick={() => setPaStatusFilter("ALL")}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-[var(--dark-main)] cursor-pointer"
-              title="Clear filter"
-              aria-label="Clear filter"
-            >
-              <XCircle className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="border-b border-slate-200 bg-[#f9f9ff] text-[12px] font-medium text-slate-500 whitespace-nowrap">
-                  <tr>
-                    <th className="px-4 py-3">OTP / Tracking No</th>
-                    <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">ETA</th>
-                    <th className="px-4 py-3">Created At</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
-                  {filteredPreArrivals.map((pa) => (
-                    <tr key={pa.id} className="hover:bg-[#f9f9ff]">
-                      <td className="px-4 py-3.5">
-                        <p className="font-semibold text-[var(--dark-main)]">{pa.otp}</p>
-                        <p className="text-[11px] text-slate-500">{pa.trackingNo}</p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="font-medium text-[var(--dark-main)]">{pa.customer}</p>
-                        <p className="text-[11px] text-slate-400">{pa.suiteNo}</p>
-                      </td>
-                      <td className="px-4 py-3.5 text-slate-600">{pa.eta}</td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-slate-700">{pa.createdAt}</p>
-                        <p className="text-[11px] text-slate-400">{pa.time}</p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span
-                          className={`inline-block rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${
-                            pa.status === "RECEIVED"
-                              ? "border-emerald-400 bg-white text-emerald-700"
-                              : "border-yellow-300 bg-[#fef08a] text-yellow-900"
-                          }`}
-                        >
-                          {pa.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            title="View & Receive"
-                            onClick={() => setReceiveTarget(pa)}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] text-white cursor-pointer"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </button>
-                          {pa.status === "PENDING" && (
-                            <button
-                              type="button"
-                              title="More Options"
-                              onClick={() => setReceiveTarget(pa)}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-slate-300 cursor-pointer"
-                            >
-                              <MoreVertical className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <AdminPaginator total={filteredPreArrivals.length} />
-          </div>
-        </div>
-      )}
 
       {/* Modal: Register Package (Full Multi-Piece + Supplier) */}
       {modalOpen && (
@@ -725,6 +538,7 @@ export default function AdminPackagesPage() {
                     onChange={(e) => setCustomerId(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   >
+                    <option value="">Select customer...</option>
                     {customersList.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name} ({c.suiteNo})
@@ -739,6 +553,7 @@ export default function AdminPackagesPage() {
                     onChange={(e) => setRack(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   >
+                    <option value="">Select customer...</option>
                     {ADMIN_RACKS.map((r) => (
                       <option key={r.id} value={r.label}>
                         {r.label}
@@ -771,6 +586,7 @@ export default function AdminPackagesPage() {
                     onChange={(e) => setCategories(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   >
+                    <option value="">Select customer...</option>
                     <option value="GENERAL CARGO">GENERAL CARGO</option>
                     <option value="FASHION & APPAREL">FASHION &amp; APPAREL</option>
                     <option value="COSMETICS & SKINCARE">COSMETICS &amp; SKINCARE</option>
@@ -908,66 +724,6 @@ export default function AdminPackagesPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Pre-Arrival Receive */}
-      {receiveTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-[var(--dark-main)]">Receive Pre-Arrival</h2>
-              <button
-                type="button"
-                onClick={() => setReceiveTarget(null)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <p className="text-slate-400">Customer</p>
-                <p className="font-semibold text-[var(--dark-main)]">{receiveTarget.customer}</p>
-                <p className="text-[11px] text-slate-500">{receiveTarget.suiteNo}</p>
-              </div>
-              <div>
-                <p className="text-slate-400">OTP / Tracking</p>
-                <p className="font-semibold text-[var(--dark-main)]">{receiveTarget.trackingNo}</p>
-                <p className="text-[11px] text-slate-500">{receiveTarget.otp}</p>
-              </div>
-              <div>
-                <p className="text-slate-400">Vendor</p>
-                <p className="font-semibold text-[var(--dark-main)]">{receiveTarget.vendor}</p>
-              </div>
-              <div>
-                <p className="text-slate-400">ETA</p>
-                <p className="font-semibold text-[var(--dark-main)]">{receiveTarget.eta}</p>
-              </div>
-              <div className="col-span-2">
-                <p className="text-slate-400">Package Details</p>
-                <p className="font-medium text-slate-700">{receiveTarget.description}</p>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setReceiveTarget(null)}
-                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
-              >
-                Close
-              </button>
-              {receiveTarget.status === "PENDING" && (
-                <button
-                  type="button"
-                  onClick={() => handleReceivePreArrival(receiveTarget)}
-                  className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
-                >
-                  Receive Package
-                </button>
-              )}
-            </div>
           </div>
         </div>
       )}

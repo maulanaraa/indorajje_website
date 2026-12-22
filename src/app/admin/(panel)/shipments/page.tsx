@@ -14,7 +14,8 @@ import {
   AdminShipmentRow,
 } from "@/data/mock-admin";
 import { DESTINATION_RATES } from "@/data/mock-rates";
-import { CourierCode } from "@/types/logistics";
+import { OFFICIAL_COUNTRIES } from "@/lib/calculate-rate";
+import { CourierCode, SERVICE_TIER_LABELS } from "@/types/logistics";
 import {
   Box,
   CheckCircle2,
@@ -107,9 +108,9 @@ export default function AdminShipmentsPage() {
   const [checkpointNote, setCheckpointNote] = useState("Customs Cleared — Arrived Destination Hub");
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [newCustomerId, setNewCustomerId] = useState(ADMIN_CUSTOMERS[0].id);
-  const [newCourier, setNewCourier] = useState<CourierCode>("DHL");
-  const [newCountry, setNewCountry] = useState("Maldives");
+  const [newCustomerId, setNewCustomerId] = useState("");
+  const [newCourier, setNewCourier] = useState<CourierCode | "">("");
+  const [newCountry, setNewCountry] = useState("");
 
   const [createExportOpen, setCreateExportOpen] = useState(false);
   const [newBoxCount, setNewBoxCount] = useState("1");
@@ -220,6 +221,7 @@ export default function AdminShipmentsPage() {
 
   function handleCreateShipment(e: FormEvent) {
     e.preventDefault();
+    if (!newCustomerId || !newCourier || !newCountry) return;
     const cust = ADMIN_CUSTOMERS.find((c) => c.id === newCustomerId) ?? ADMIN_CUSTOMERS[0];
     const seq = shipments.length + 1;
     const prefix = newCourier === "REDBOX" ? "RB" : "IDRJ";
@@ -822,6 +824,7 @@ export default function AdminShipmentsPage() {
                   onChange={(e) => setNewCustomerId(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                 >
+                  <option value="">Select customer...</option>
                   {ADMIN_CUSTOMERS.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.suiteNo})
@@ -834,25 +837,42 @@ export default function AdminShipmentsPage() {
                   <label className="mb-1 block font-medium text-slate-600">Carrier Tier</label>
                   <select
                     value={newCourier}
-                    onChange={(e) => setNewCourier(e.target.value as CourierCode)}
+                    onChange={(e) => setNewCourier(e.target.value as CourierCode | "")}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   >
-                    <option value="DHL">IndoRaajje Express (DHL)</option>
-                    <option value="EMS">IndoRaajje Regular (EMS)</option>
-                    <option value="GOORITA">IndoRaajje Priority (Goorita)</option>
-                    <option value="REDBOX">Redbox (10, 20, 30)</option>
+                    <option value="">Select carrier tier...</option>
+                    {newCountry === "Maldives" ? (
+                      <option value="REDBOX">{SERVICE_TIER_LABELS.REDBOX}</option>
+                    ) : (
+                      <>
+                        <option value="DHL">{SERVICE_TIER_LABELS.DHL}</option>
+                        <option value="EMS">{SERVICE_TIER_LABELS.EMS}</option>
+                        {newCountry === "Australia" && (
+                          <option value="GOORITA">Priority (Goorita)</option>
+                        )}
+                      </>
+                    )}
                   </select>
                 </div>
                 <div>
                   <label className="mb-1 block font-medium text-slate-600">Destination</label>
                   <select
                     value={newCountry}
-                    onChange={(e) => setNewCountry(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setNewCountry(next);
+                      if (next === "Maldives") {
+                        setNewCourier("REDBOX");
+                      } else if (newCourier === "REDBOX" || (newCourier === "GOORITA" && next !== "Australia")) {
+                        setNewCourier("DHL");
+                      }
+                    }}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   >
-                    {DESTINATION_RATES.map((d) => (
-                      <option key={d.countryCode} value={d.countryName}>
-                        {d.countryName}
+                    <option value="">Select destination...</option>
+                    {OFFICIAL_COUNTRIES.map((d) => (
+                      <option key={d.code} value={d.name}>
+                        {d.name}
                       </option>
                     ))}
                   </select>

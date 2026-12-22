@@ -64,9 +64,17 @@ export default function CustomerInvoicesPage() {
     setErrorMsg(null);
     const file = e.target.files?.[0];
     if (!file) return;
-    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) {
-      setErrorMsg("Bukti transfer wajib berformat PDF (.pdf).");
+    const lower = file.name.toLowerCase();
+    const isAllowed =
+      file.type === "application/pdf" ||
+      file.type === "image/jpeg" ||
+      file.type === "image/png" ||
+      lower.endsWith(".pdf") ||
+      lower.endsWith(".jpg") ||
+      lower.endsWith(".jpeg") ||
+      lower.endsWith(".png");
+    if (!isAllowed) {
+      setErrorMsg("Bukti transfer harus berformat JPG, PNG, atau PDF.");
       return;
     }
     setProofFiles((prev) => ({ ...prev, [id]: file }));
@@ -80,11 +88,20 @@ export default function CustomerInvoicesPage() {
         let proofUrl = "";
         const picked = proofFiles[id];
         if (picked) {
-          proofUrl = await uploadPdfToPresignedUrl("PAYMENT_PROOF", picked);
+          if (picked.type.startsWith("image/")) {
+            proofUrl = await new Promise<string>((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+              reader.onerror = () => resolve("");
+              reader.readAsDataURL(picked);
+            });
+          } else {
+            proofUrl = await uploadPdfToPresignedUrl("PAYMENT_PROOF", picked);
+          }
         }
         await apiFetch(`/customer/invoices/${id}/pay`, {
           method: "POST",
-          body: JSON.stringify({ proofUrl }),
+          body: JSON.stringify({ proofFileKey: proofUrl }),
         });
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : "Gagal konfirmasi pembayaran.");
@@ -113,11 +130,11 @@ export default function CustomerInvoicesPage() {
         <p className="mt-1">
           Bank: <span className="font-medium">BCA (Bank Central Asia)</span> · Account Name:{" "}
           <span className="font-semibold">PT YAN TRADING AND LOGISTICS</span> · Account Number:{" "}
-          <span className="font-mono font-semibold">8880888219</span>
+          <span className="font-mono font-semibold">888088821</span>
         </p>
         <p className="mt-0.5 text-slate-500">
-          Transfer exact invoice amount, then upload your transfer receipt (.pdf) via{" "}
-          <span className="font-medium text-slate-700">Upload Proof</span> for admin verification.
+          Transfer exact invoice amount, then upload your transfer receipt and click{" "}
+          <span className="font-medium text-slate-700">I Have Paid</span> for admin verification.
         </p>
       </div>
 
@@ -253,10 +270,10 @@ export default function CustomerInvoicesPage() {
                     {inv.status === "UNPAID" && (
                       <>
                         <label className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-medium text-slate-600 hover:border-[var(--brand-accent)] cursor-pointer">
-                          {proofFiles[inv.id] ? proofFiles[inv.id].name : "Attach Proof (PDF)"}
+                          {proofFiles[inv.id] ? proofFiles[inv.id].name : "Attach Proof (IMG/PDF)"}
                           <input
                             type="file"
-                            accept=".pdf,application/pdf"
+                            accept=".pdf,application/pdf,image/*"
                             onChange={(e) => handleProofPick(inv.id, e)}
                             className="hidden"
                           />
@@ -267,7 +284,7 @@ export default function CustomerInvoicesPage() {
                           onClick={() => markPaid(inv.id)}
                           className="rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
                         >
-                          {payingId === inv.id ? "Sending..." : "Confirm Payment"}
+                          {payingId === inv.id ? "Sending..." : "I Have Paid"}
                         </button>
                       </>
                     )}

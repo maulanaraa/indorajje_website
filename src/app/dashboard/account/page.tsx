@@ -5,7 +5,7 @@ import { DEMO_CUSTOMER } from "@/data/mock-dashboard";
 import { apiFetch, hasAuthToken, type AuthUser } from "@/lib/api-client";
 import { DESTINATION_RATES } from "@/data/mock-rates";
 import { OFFICIAL_COUNTRIES } from "@/lib/calculate-rate";
-import { CheckCircle2, Mail, Phone, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Mail, Phone, ShieldCheck, Trash2 } from "lucide-react";
 
 export default function AccountInformationPage() {
   const [fullName, setFullName] = useState(DEMO_CUSTOMER.name);
@@ -29,6 +29,7 @@ export default function AccountInformationPage() {
     }>
   >([]);
   const [newAddrLabel, setNewAddrLabel] = useState("Home");
+  const [customAddrLabel, setCustomAddrLabel] = useState("");
   const [newAddrCountryCode, setNewAddrCountryCode] = useState("MV");
   const [newAddrCity, setNewAddrCity] = useState("");
   const [newAddrLine, setNewAddrLine] = useState("");
@@ -47,7 +48,16 @@ export default function AccountInformationPage() {
   const isFullyVerified = emailVerified && phoneVerified;
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      try {
+        const raw = localStorage.getItem("demo_customer_addresses");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) setSavedAddresses(parsed);
+        }
+      } catch {}
+      return;
+    }
     apiFetch<{ user: AuthUser }>("/auth/me")
       .then((res) => {
         if (res.user) {
@@ -60,7 +70,17 @@ export default function AccountInformationPage() {
       .catch(() => {});
 
     apiFetch<{
+      addresses?: Array<{
+        id?: string;
+        label: string;
+        country: string;
+        city: string;
+        addressLine: string;
+        postalCode?: string;
+        isDefault: boolean;
+      }>;
       items?: Array<{
+        id?: string;
         label: string;
         country: string;
         city: string;
@@ -70,8 +90,9 @@ export default function AccountInformationPage() {
       }>;
     }>("/customer/addresses")
       .then((res) => {
-        if (Array.isArray(res.items)) setSavedAddresses(res.items);
-        const def = res.items?.find((a) => a.isDefault) || res.items?.[0];
+        const list = res.addresses ?? res.items ?? [];
+        setSavedAddresses(list);
+        const def = list.find((a) => a.isDefault) || list[0];
         if (!def) return;
         const key = def.country.trim().toLowerCase();
         const dest = DESTINATION_RATES.find(
@@ -360,11 +381,46 @@ export default function AccountInformationPage() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-[var(--dark-main)]">{addr.label}</span>
-                  {addr.isDefault && (
-                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      Default
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {addr.isDefault && (
+                      <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                        Default
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      title="Delete address"
+                      onClick={async () => {
+                        if (hasAuthToken() && addr.id) {
+                          try {
+                            await apiFetch(`/customer/addresses/${addr.id}`, {
+                              method: "DELETE",
+                            });
+                          } catch (err) {
+                            setAddrMsg(
+                              err instanceof Error ? err.message : "Failed to delete address."
+                            );
+                            return;
+                          }
+                        }
+                        const nextList = savedAddresses.filter((_, i) => i !== idx);
+                        setSavedAddresses(nextList);
+                        if (!hasAuthToken()) {
+                          try {
+                            localStorage.setItem(
+                              "demo_customer_addresses",
+                              JSON.stringify(nextList)
+                            );
+                          } catch {}
+                        }
+                        setAddrMsg("Address deleted.");
+                        setTimeout(() => setAddrMsg(null), 2500);
+                      }}
+                      className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
                 <p className="mt-1 text-slate-700">{addr.addressLine}</p>
                 <p className="mt-0.5 text-slate-500">
@@ -384,6 +440,8 @@ export default function AccountInformationPage() {
               OFFICIAL_COUNTRIES.find((d) => d.code === newAddrCountryCode)?.name ??
               newAddrCountryCode;
             const isFirst = savedAddresses.length === 0;
+            const resolvedLabel =
+              newAddrLabel === "Other" ? customAddrLabel.trim() || "Other" : newAddrLabel;
             setAddingAddr(true);
             setAddrMsg(null);
             try {
@@ -391,7 +449,7 @@ export default function AccountInformationPage() {
                 await apiFetch("/customer/addresses", {
                   method: "POST",
                   body: JSON.stringify({
-                    label: newAddrLabel.trim() || "Home",
+                    label: resolvedLabel,
                     country,
                     city: newAddrCity.trim(),
                     addressLine: newAddrLine.trim(),
@@ -399,18 +457,26 @@ export default function AccountInformationPage() {
                   }),
                 });
               }
-              setSavedAddresses((prev) => [
-                ...prev,
+              const nextList = [
+                ...savedAddresses,
                 {
-                  label: newAddrLabel.trim() || "Home",
+                  id: `addr-${Date.now()}`,
+                  label: resolvedLabel,
                   country,
                   city: newAddrCity.trim(),
                   addressLine: newAddrLine.trim(),
                   isDefault: isFirst,
                 },
-              ]);
+              ];
+              setSavedAddresses(nextList);
+              if (!hasAuthToken()) {
+                try {
+                  localStorage.setItem("demo_customer_addresses", JSON.stringify(nextList));
+                } catch {}
+              }
               setNewAddrCity("");
               setNewAddrLine("");
+              setCustomAddrLabel("");
               setShowAddForm(false);
               setAddrMsg(isFirst ? "Address saved." : "New address added successfully.");
               setTimeout(() => setAddrMsg(null), 3000);
@@ -434,6 +500,16 @@ export default function AccountInformationPage() {
               <option value="Warehouse">Warehouse</option>
               <option value="Other">Other</option>
             </select>
+            {newAddrLabel === "Other" && (
+              <input
+                type="text"
+                required
+                value={customAddrLabel}
+                onChange={(e) => setCustomAddrLabel(e.target.value)}
+                placeholder="Enter custom label (e.g. Store, Parents)"
+                className="mt-2 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
+              />
+            )}
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700">Destination Country</label>

@@ -3,6 +3,7 @@ import { CourierCode, StandardTrackingStatus } from "./logistics";
 export type AssistedStatus =
   | "PENDING_QUOTE"
   | "QUOTED"
+  | "APPROVED"
   | "PAID"
   | "PURCHASED"
   | "IN_WAREHOUSE"
@@ -48,6 +49,8 @@ export interface WarehousePackage {
   volumetricWeightKg: number;
   receivedAt: string;
   invoiceVerified: boolean;
+  missingDocsRemarks?: string;
+  items?: { id: string; name: string; qty: number; amount: number }[];
   // "READY_TO_SHIP" and "IN_REVIEW" are legacy mock values kept for demo mode.
   status:
     | "DRAFT"

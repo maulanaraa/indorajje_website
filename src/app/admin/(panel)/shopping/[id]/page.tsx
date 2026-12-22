@@ -9,6 +9,7 @@ import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingT
 import { ADMIN_PACKAGES, ADMIN_SHOPPING } from "@/data/mock-admin";
 import {
   Check,
+  ChevronDown,
   ChevronRight,
   Copy,
   Info,
@@ -18,6 +19,7 @@ import {
   MoreVertical,
   PackageCheck,
   Phone,
+  Receipt,
   Printer,
   ReceiptText,
   Search,
@@ -94,11 +96,23 @@ function getStatusMeta(status: string): { label: string; cls: string } {
   return { label: s || "REQUESTED", cls: "border-slate-300 bg-slate-50 text-slate-700" };
 }
 
-function getCompletedStepCount(status: string): number {
+function getCompletedStepCount(status: string, invoiceStatus?: string, orderStatus?: string): number {
   const s = (status || "").toUpperCase();
-  if (s === "IN_WAREHOUSE" || s === "COMPLETED" || s === "PURCHASED" || s === "ORDER PLACED") return 7;
-  if (s === "PAID") return 6;
-  if (s === "INVOICED") return 4;
+  const inv = (invoiceStatus || "").toUpperCase();
+  const os = (orderStatus || "").toUpperCase();
+  if (
+    s === "IN_WAREHOUSE" ||
+    s === "COMPLETED" ||
+    s === "PURCHASED" ||
+    s === "ORDER PLACED" ||
+    os === "ORDERED" ||
+    os === "RECEIVED"
+  ) {
+    return 7;
+  }
+  if (s === "PAID" || inv === "PAID") return 6;
+  if (inv === "PENDING_APPROVAL") return 5;
+  if (s === "INVOICED" || s === "APPROVED" || inv === "UNPAID") return 4;
   if (s === "QUOTED" || s === "QUOTATION READY") return 2;
   return 1;
 }
@@ -161,12 +175,33 @@ export default function AdminShoppingDetailPage() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
 
+  const [reqInvoice, setReqInvoice] = useState<{
+    id: string;
+    invoiceNo: string;
+    amountUsd: number;
+    status: string;
+    proofFileKey: string;
+  } | null>(null);
+  const [approvingInv, setApprovingInv] = useState(false);
+  const [orderStatus, setOrderStatus] = useState<"" | "ORDERED" | "RECEIVED" | "REFUNDED">("");
+  const [previewProofUrl, setPreviewProofUrl] = useState<string | null>(null);
+
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<{ request: ShoppingDetail }>(`/admin/shopping/${params.id}`)
+    apiFetch<{
+      request: ShoppingDetail & { orderStatus?: string };
+      invoice?: { id: string; invoiceNo: string; amountUsd: number; status: string; proofFileKey: string };
+    }>(`/admin/shopping/${params.id}`)
       .then((res) => {
+        if (res.invoice) setReqInvoice(res.invoice);
         const found = res.request;
         if (found) {
+          const os = (found.orderStatus || "").toUpperCase();
+          if (os === "ORDERED" || os === "RECEIVED" || os === "REFUNDED") {
+            setOrderStatus(os);
+          } else {
+            setOrderStatus("");
+          }
           setReq(found);
           setStatus(found.status);
           if (found.itemPriceUsd && found.qty > 0) {
@@ -431,10 +466,8 @@ export default function AdminShoppingDetailPage() {
   }
 
   const badge = getStatusMeta(status);
-  const completedSteps = getCompletedStepCount(status);
+  const completedSteps = getCompletedStepCount(status, reqInvoice?.status, orderStatus);
   const showOrderStatusCol = status === "PAID" || status === "PURCHASED" || status === "IN_WAREHOUSE";
-  const showInvoicesSection =
-    status === "PAID" || status === "PURCHASED" || status === "IN_WAREHOUSE" || status === "INVOICED";
   const isRequestedOrQuoted = status === "PENDING_QUOTE" || status === "QUOTED";
 
   return (
@@ -588,7 +621,7 @@ export default function AdminShoppingDetailPage() {
                   <th className="w-10 px-4 py-3.5" />
                   <th className="px-4 py-3.5">Item Name</th>
                   <th className="px-4 py-3.5">Brand</th>
-                  <th className="px-4 py-3.5">Color/Size</th>
+                  <th className="px-4 py-3.5">Variant</th>
                   <th className="px-4 py-3.5">Available</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5">Quantity</th>
@@ -621,10 +654,6 @@ export default function AdminShoppingDetailPage() {
                         >
                           View link
                         </a>
-                        <div className="flex items-start gap-1.5 pt-0.5 text-[12px] text-slate-500">
-                          <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                          <span>{req.notes || "-"}</span>
-                        </div>
                       </div>
                     </div>
                   </td>
@@ -632,8 +661,7 @@ export default function AdminShoppingDetailPage() {
                     {req.brand || "-"}
                   </td>
                   <td className="px-4 py-4 text-[12px] text-slate-700">
-                    <div>Color: {req.color || "-"}</div>
-                    <div>Size: {req.size || "-"}</div>
+                    {req.notes || [req.color, req.size].filter(Boolean).join(" / ") || "-"}
                   </td>
                   <td className="px-4 py-4">
                     {(status !== "PENDING_QUOTE" || unitPrice > 0) && (
@@ -664,9 +692,45 @@ export default function AdminShoppingDetailPage() {
                   </td>
                   {showOrderStatusCol && (
                     <td className="px-4 py-4">
-                      <span className="inline-flex items-center gap-1 rounded border border-amber-400 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-amber-700">
-                        {status === "IN_WAREHOUSE" ? "RECEIVED" : "ORDERED"}
-                      </span>
+                      <select
+                        value={orderStatus}
+                        onChange={async (e) => {
+                          const val = e.target.value as "" | "ORDERED" | "RECEIVED" | "REFUNDED";
+                          setOrderStatus(val);
+                          if (hasAuthToken()) {
+                            try {
+                              await apiFetch(`/admin/shopping/${params.id}/order-status`, {
+                                method: "PATCH",
+                                body: JSON.stringify({ orderStatus: val }),
+                              });
+                            } catch (err) {
+                              showToast(
+                                err instanceof Error ? err.message : "Failed to save order status.",
+                                "error"
+                              );
+                              return;
+                            }
+                          }
+                          showToast(
+                            val ? `Order status updated to ${val}.` : "Order status removed.",
+                            "success"
+                          );
+                        }}
+                        className={`rounded border px-2.5 py-1 text-[11px] font-semibold uppercase focus:outline-none cursor-pointer ${
+                          orderStatus === "ORDERED"
+                            ? "border-amber-400 bg-amber-50 text-amber-800"
+                            : orderStatus === "RECEIVED"
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                            : orderStatus === "REFUNDED"
+                            ? "border-rose-400 bg-rose-50 text-rose-700"
+                            : "border-slate-300 bg-white text-slate-600"
+                        }`}
+                      >
+                        <option value="">Remove Status</option>
+                        <option value="ORDERED">Ordered</option>
+                        <option value="RECEIVED">Received</option>
+                        <option value="REFUNDED">Refunded</option>
+                      </select>
                     </td>
                   )}
                   <td className="relative px-4 py-4 text-right">
@@ -775,7 +839,7 @@ export default function AdminShoppingDetailPage() {
       </div>
 
       {/* Section 2: Invoices (visible when invoiced/paid/order placed) */}
-      {showInvoicesSection && (
+      {false && (
         <div className="space-y-3">
           <h2 className="text-[18px] font-semibold text-slate-800">Invoices</h2>
           <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
@@ -848,6 +912,154 @@ export default function AdminShoppingDetailPage() {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Section 2.5: Invoices & Customer Payment Proof */}
+      {reqInvoice && (
+        <div className="space-y-3">
+          <h2 className="text-[18px] font-semibold text-slate-800">Invoices</h2>
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50/70 text-[12px] font-medium text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Invoice No.</th>
+                  <th className="px-4 py-3">Amount</th>
+                  <th className="px-4 py-3">Total</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-slate-100">
+                  <td className="px-4 py-3 font-semibold text-slate-900">
+                    <button
+                      type="button"
+                      onClick={() => setInvoiceExpanded((v) => !v)}
+                      className="inline-flex items-center gap-1.5 hover:text-[#0f172a] cursor-pointer"
+                    >
+                      <ChevronDown
+                        className={`h-4 w-4 text-slate-400 transition-transform ${
+                          invoiceExpanded ? "rotate-0" : "-rotate-90"
+                        }`}
+                      />
+                      <span>{reqInvoice.invoiceNo}</span>
+                    </button>
+                  </td>
+                  <td className="px-4 py-3 tabular-nums">${reqInvoice.amountUsd.toFixed(2)}</td>
+                  <td className="px-4 py-3 tabular-nums font-bold text-slate-900">${reqInvoice.amountUsd.toFixed(2)}</td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                        reqInvoice.status === "PAID"
+                          ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                          : reqInvoice.status === "PENDING_APPROVAL"
+                          ? "border-amber-400 bg-amber-50 text-amber-800"
+                          : "border-rose-300 bg-rose-50 text-rose-700"
+                      }`}
+                    >
+                      {reqInvoice.status.replace(/_/g, " ")}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        title="Print Invoice"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f172a] text-white hover:bg-[#1e293b] cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        title="Print Receipt"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Receipt className="h-3.5 w-3.5" />
+                      </button>
+                      {reqInvoice.status !== "PAID" && (
+                        <button
+                          type="button"
+                          disabled={approvingInv}
+                          onClick={async () => {
+                            setApprovingInv(true);
+                            try {
+                              await apiFetch(`/admin/invoices/${reqInvoice.id}/approve`, {
+                                method: "POST",
+                                body: JSON.stringify({ action: "APPROVE" }),
+                              });
+                              setReqInvoice((prev) => (prev ? { ...prev, status: "PAID" } : prev));
+                              setStatus("PAID");
+                              showToast("Payment approved.", "success");
+                            } catch (err) {
+                              showToast(err instanceof Error ? err.message : "Failed to approve payment.", "error");
+                            } finally {
+                              setApprovingInv(false);
+                            }
+                          }}
+                          className="rounded-md bg-[#0f172a] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1e293b] disabled:opacity-50 cursor-pointer"
+                        >
+                          {approvingInv ? "Approving..." : "Approve Payment"}
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            {invoiceExpanded && (
+            <div className="space-y-3 p-4">
+              {reqInvoice.proofFileKey ? (
+                <div>
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Customer Transfer Proof
+                  </p>
+                  <div className="inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                    {reqInvoice.proofFileKey.startsWith("data:image/") ||
+                    reqInvoice.proofFileKey.startsWith("http") ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={reqInvoice.proofFileKey}
+                        alt="Payment proof"
+                        onClick={() => setPreviewProofUrl(reqInvoice.proofFileKey)}
+                        className="h-full w-full cursor-pointer object-cover"
+                      />
+                    ) : (
+                      <a
+                        href={reqInvoice.proofFileKey}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-semibold text-sky-700 underline"
+                      >
+                        PDF
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">No transfer proof uploaded by customer yet.</p>
+              )}
+              <div className="overflow-hidden rounded-lg border border-slate-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-[11px] text-slate-500">
+                    <tr>
+                      <th className="px-3 py-2">Item Name</th>
+                      <th className="px-3 py-2 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="px-3 py-2 text-slate-800">{req.productName}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-medium">${reqInvoice.amountUsd.toFixed(2)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            )}
           </div>
         </div>
       )}
@@ -1224,6 +1436,20 @@ export default function AdminShoppingDetailPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+      {previewProofUrl && (
+        <div
+          onClick={() => setPreviewProofUrl(null)}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewProofUrl}
+            alt="Payment proof preview"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+          />
         </div>
       )}
     </div>

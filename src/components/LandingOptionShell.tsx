@@ -80,8 +80,13 @@ export function LandingOptionHeader({ activeOption }: { activeOption: "opsi-1" |
             height={40}
             className="h-10 w-10 rounded-full object-cover"
           />
-          <span className="text-base font-extrabold tracking-tight text-[#0068A8]">
-            INDORAAJJE <span className="text-[#E01A35]">EXPRESS</span>
+          <span className="flex flex-col leading-none">
+            <span className="text-base font-extrabold tracking-tight text-[#0068A8]">
+              INDORAAJJE
+            </span>
+            <span className="mt-0.5 text-[10px] font-bold tracking-[0.22em] text-[#E01A35]">
+              EXPRESS
+            </span>
           </span>
         </Link>
 

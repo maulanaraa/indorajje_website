@@ -414,14 +414,14 @@ export default function AdminShipmentDetailPage() {
                 : "bg-[var(--brand-accent)] text-white"
             }`}
           >
-            {approved ? "Payment Approved" : "Approve Payment"}
+            {approved ? "Update to Departed" : "Approve Payment"}
           </button>
           <button
             type="button"
             onClick={() => void openShippingLabelPreview()}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 py-2 text-[13px] font-medium text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
           >
-            <Printer className="h-3.5 w-3.5" /> Print Hold Label
+            <Printer className="h-3.5 w-3.5" /> Carrier Label
           </button>
           <button
             type="button"
@@ -651,7 +651,7 @@ export default function AdminShipmentDetailPage() {
                 : "bg-[var(--brand-accent)] text-white cursor-pointer"
             }`}
           >
-            {approved ? "Payment Approved" : "Approve Payment"}
+            {approved ? "Update to Departed" : "Approve Payment"}
           </button>
         </div>
           <table className="w-full text-left text-xs">

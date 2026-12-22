@@ -8,10 +8,12 @@ import { formatDate } from "@/lib/format-date";
 import { useDemoMode } from "@/lib/use-demo-mode";
 import { WarehousePackage } from "@/types/dashboard";
 import { CURRENCY_RATES, DESTINATION_RATES } from "@/data/mock-rates";
+import { calculateOfficialRate, OFFICIAL_COUNTRIES } from "@/lib/calculate-rate";
 import { CourierCode, SERVICE_TIER_LABELS } from "@/types/logistics";
 import { CurrencyFlag } from "@/components/CurrencyFlag";
 import { DashboardEmptyState, DashboardErrorState, ListSkeleton } from "@/components/dashboard/DashboardStates";
-import { CheckCircle2, PackageOpen } from "lucide-react";
+import { CheckCircle2, Eye, FileText, PackageOpen, Upload, X } from "lucide-react";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
 
 const COURIER_OPTIONS: { code: CourierCode; label: string }[] = [
   { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
@@ -38,9 +40,14 @@ type SavedAddress = {
 
 function findDestination(country: string) {
   const key = country.trim().toLowerCase();
-  return DESTINATION_RATES.find(
+  const fromRates = DESTINATION_RATES.find(
     (d) => d.countryCode.toLowerCase() === key || d.countryName.toLowerCase() === key
   );
+  if (fromRates) return fromRates;
+  const fromOfficial = OFFICIAL_COUNTRIES.find(
+    (d) => d.code.toLowerCase() === key || d.name.toLowerCase() === key
+  );
+  return fromOfficial ? { countryCode: fromOfficial.code, countryName: fromOfficial.name } : undefined;
 }
 
 export default function WarehouseCheckoutPage() {
@@ -61,9 +68,38 @@ export default function WarehouseCheckoutPage() {
   );
   const [checkedOutCode, setCheckedOutCode] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [uploadingPkgId, setUploadingPkgId] = useState<string | null>(null);
+  const [uploadedInvoices, setUploadedInvoices] = useState<
+    Record<string, { name: string; url: string }>
+  >({});
+  const [detailPkg, setDetailPkg] = useState<(WarehousePackage & { photoKeys?: string[]; invoiceFileKey?: string }) | null>(null);
+  const [previewImg, setPreviewImg] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
+
+  function showToast(msg: string, variant: FloatingToastVariant = "success") {
+    setToastVariant(variant);
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3500);
+  }
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      try {
+        const raw = localStorage.getItem("demo_customer_addresses");
+        if (raw) {
+          const list = JSON.parse(raw) as SavedAddress[];
+          if (Array.isArray(list) && list.length > 0) {
+            setAddresses(list);
+            const preferred = list.find((a) => a.isDefault) ?? list[0];
+            setAddressId(preferred.id);
+            const dest = findDestination(preferred.country);
+            if (dest) setCountryCode(dest.countryCode);
+          }
+        }
+      } catch {}
+      return;
+    }
     apiFetch<{ packages?: WarehousePackage[]; items?: WarehousePackage[] }>("/customer/packages")
       .then((res) => {
         const list = res.packages ?? res.items ?? [];
@@ -72,9 +108,9 @@ export default function WarehouseCheckoutPage() {
       })
       .catch(() => setPackageError(true));
 
-    apiFetch<{ items?: SavedAddress[] }>("/customer/addresses")
+    apiFetch<{ addresses?: SavedAddress[]; items?: SavedAddress[] }>("/customer/addresses")
       .then((res) => {
-        const list = res.items ?? [];
+        const list = res.addresses ?? res.items ?? [];
         setAddresses(list);
         const preferred = list.find((a) => a.isDefault) ?? list[0];
         if (!preferred) return;
@@ -102,6 +138,9 @@ export default function WarehouseCheckoutPage() {
 
   const packageList = isDemo ? INITIAL_WAREHOUSE_PACKAGES : packages ?? [];
   const selectedAddress = addresses?.find((a) => a.id === addressId);
+  const hasReadyPackage = packageList.some(
+    (p) => p.status === "READY_TO_SEND" || p.status === "READY_TO_SHIP"
+  );
   const selectedPackages = packageList.filter((p) =>
     selectedIds.includes(p.id)
   );
@@ -111,11 +150,36 @@ export default function WarehouseCheckoutPage() {
   );
   const destination =
     DESTINATION_RATES.find((d) => d.countryCode === countryCode) ?? DESTINATION_RATES[0];
+  const availableCouriers: { code: CourierCode; label: string }[] =
+    countryCode === "MV"
+      ? [{ code: "REDBOX" as CourierCode, label: SERVICE_TIER_LABELS.REDBOX }]
+      : [
+          { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
+          { code: "EMS", label: SERVICE_TIER_LABELS.EMS },
+          ...(countryCode === "AU"
+            ? [{ code: "GOORITA" as CourierCode, label: "Priority (Goorita)" }]
+            : []),
+        ];
   const effectiveCourier: CourierCode =
-    courier === "EMS" && countryCode === "MV" ? "EMS" : courier === "EMS" && countryCode === "AU" ? "GOORITA" : courier;
-  const shippingFeeUsd = totalChargeableKg * destination.ratesPerKgUsd[effectiveCourier];
-  const shippingFeeIdr = Math.round(shippingFeeUsd * CURRENCY_RATES.IDR);
-  const shippingFeeMvr = shippingFeeUsd * CURRENCY_RATES.MVR;
+    countryCode === "MV"
+      ? "REDBOX"
+      : courier === "REDBOX"
+      ? "DHL"
+      : courier === "GOORITA" && countryCode !== "AU"
+      ? "DHL"
+      : courier;
+  const officialQuote =
+    totalChargeableKg > 0
+      ? calculateOfficialRate({
+          countryCode,
+          courier: effectiveCourier,
+          weightKg: totalChargeableKg,
+          packageType: "PACKAGE",
+        })
+      : null;
+  const shippingFeeUsd = officialQuote?.usd ?? 0;
+  const shippingFeeIdr = officialQuote?.idr ?? Math.round(shippingFeeUsd * CURRENCY_RATES.IDR);
+  const shippingFeeMvr = officialQuote?.mvr ?? shippingFeeUsd * CURRENCY_RATES.MVR;
 
   function togglePackage(id: string, ready: boolean) {
     if (!ready) return;
@@ -152,7 +216,13 @@ export default function WarehouseCheckoutPage() {
           }),
         });
         setCheckedOutCode(res.trackingCode || res.shipmentNo || "CREATED");
-        setPackages((prev) => (prev ?? []).filter((p) => !selectedIds.includes(p.id)));
+        setPackages((prev) =>
+          (prev ?? []).map((p) =>
+            selectedIds.includes(p.id)
+              ? { ...p, status: "SHIP_REQUESTED" as WarehousePackage["status"] }
+              : p
+          )
+        );
         setSelectedIds([]);
         return;
       } catch (err) {
@@ -165,6 +235,11 @@ export default function WarehouseCheckoutPage() {
 
   return (
     <div className="space-y-6">
+      <FloatingToast
+        message={toastMsg}
+        variant={toastVariant}
+        onClose={() => setToastMsg(null)}
+      />
       {checkoutError && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
           {checkoutError}
@@ -192,28 +267,19 @@ export default function WarehouseCheckoutPage() {
             <DashboardEmptyState
               icon={PackageOpen}
               title="No packages in your warehouse yet"
-              description="Packages show up here once they arrive at our Indonesia hub. Register a pre-alert first so we can receive them under your suite."
-              action={
-                <Link
-                  href="/dashboard/self-shopping"
-                  className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white"
-                >
-                  Register a pre-alert
-                </Link>
-              }
+              description="Packages show up here once they arrive at our Indonesia hub. Use your warehouse address & Suite ID to start shipping."
             />
           ) : (
             packageList.map((pkg) => {
             const ready =
-              (pkg.status === "READY_TO_SEND" || pkg.status === "READY_TO_SHIP") &&
-              pkg.invoiceVerified;
+              pkg.status === "READY_TO_SEND" || pkg.status === "READY_TO_SHIP";
             const checked = selectedIds.includes(pkg.id);
             const chargeable = Math.max(pkg.actualWeightKg, pkg.volumetricWeightKg);
             const statusLabel =
               pkg.status === "SHIPPED"
                 ? "Shipped"
                 : pkg.status === "SHIP_REQUESTED"
-                ? "Ship Requested"
+                ? "Request to Ship"
                 : pkg.status === "ACTION_REQUIRED"
                 ? "Action Required"
                 : pkg.status === "DISCARDED"
@@ -225,12 +291,12 @@ export default function WarehouseCheckoutPage() {
             return (
               <label
                 key={pkg.id}
-                className={`flex cursor-pointer flex-wrap items-center justify-between gap-4 rounded-xl border p-4 transition-colors ${
+                className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 transition-colors ${
                   !ready
-                    ? "cursor-not-allowed border-slate-200 bg-slate-50 opacity-75"
+                    ? "border-slate-200 bg-white"
                     : checked
-                    ? "border-[var(--brand-accent)] bg-[var(--brand-accent)]/5"
-                    : "border-slate-200 hover:border-slate-300"
+                    ? "cursor-pointer border-[var(--brand-accent)] bg-[var(--brand-accent)]/5"
+                    : "cursor-pointer border-slate-200 hover:border-slate-300"
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -261,16 +327,117 @@ export default function WarehouseCheckoutPage() {
                     <p className="mt-0.5 text-xs text-slate-500">
                       Received: {formatDate(pkg.receivedAt)} · Dimensions: {pkg.lengthCm}×{pkg.widthCm}×{pkg.heightCm} cm
                     </p>
+                    {pkg.status === "ACTION_REQUIRED" && (pkg as { rejectReason?: string }).rejectReason && (
+                      <p className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">
+                        Admin note: {(pkg as { rejectReason?: string }).rejectReason}
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                <div className="text-right text-xs">
-                  <p className="text-slate-500">
-                    Actual {pkg.actualWeightKg} kg · Vol {pkg.volumetricWeightKg} kg
-                  </p>
-                  <p className="tabular-nums text-sm font-semibold text-[var(--dark-main)]">
-                    {chargeable.toFixed(2)} kg
-                  </p>
+                <div className="flex flex-col items-end gap-2 text-right text-xs">
+                  <div>
+                    <p className="text-slate-500">
+                      Actual {pkg.actualWeightKg} kg · Vol {pkg.volumetricWeightKg} kg
+                    </p>
+                    <p className="tabular-nums text-sm font-semibold text-[var(--dark-main)]">
+                      {chargeable.toFixed(2)} kg
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDetailPkg(pkg as WarehousePackage & { photoKeys?: string[]; invoiceFileKey?: string });
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <Eye className="h-3 w-3 text-slate-500" />
+                      View Details
+                    </button>
+                    {uploadedInvoices[pkg.id] && (
+                      <a
+                        href={uploadedInvoices[pkg.id].url}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <FileText className="h-3 w-3 text-slate-500" />
+                        View Invoice
+                      </a>
+                    )}
+                  </div>
+                  {pkg.status === "ACTION_REQUIRED" && (
+                    <label
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-3.5 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
+                    >
+                      <Upload className="h-3 w-3" />
+                      {uploadingPkgId === pkg.id
+                        ? "Uploading..."
+                        : (pkg as { invoiceFileKey?: string }).invoiceFileKey || uploadedInvoices[pkg.id]
+                        ? "Re-upload Invoice"
+                        : "Upload Invoice"}
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                        className="hidden"
+                        disabled={uploadingPkgId === pkg.id}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          if (file.size > 5 * 1024 * 1024) {
+                            showToast("Max file size is 5MB (PDF/JPG/PNG).", "error");
+                            return;
+                          }
+                          setUploadingPkgId(pkg.id);
+                          try {
+                            let fileKeyToSave = file.name;
+                            if (file.type.startsWith("image/")) {
+                              fileKeyToSave = await new Promise<string>((resolve, reject) => {
+                                const reader = new FileReader();
+                                reader.onload = () => resolve(String(reader.result || file.name));
+                                reader.onerror = () => reject(new Error("Failed reading image file."));
+                                reader.readAsDataURL(file);
+                              });
+                            }
+                            if (hasAuthToken()) {
+                              await apiFetch(`/customer/packages/${pkg.id}/invoice`, {
+                                method: "POST",
+                                body: JSON.stringify({ fileKey: fileKeyToSave }),
+                              });
+                            }
+                            setPackages((prev) =>
+                              (prev ?? []).map((item) =>
+                                item.id === pkg.id
+                                  ? { ...item, status: "IN_REVIEW" as WarehousePackage["status"] }
+                                  : item
+                              )
+                            );
+                            const previewUrl = URL.createObjectURL(file);
+                            setUploadedInvoices((prev) => ({
+                              ...prev,
+                              [pkg.id]: { name: file.name, url: previewUrl },
+                            }));
+                            showToast(
+                              `Invoice uploaded for ${pkg.packageNo}. Waiting for admin review.`,
+                              "success"
+                            );
+                          } catch (err) {
+                            showToast(
+                              err instanceof Error ? err.message : "Failed to upload invoice.",
+                              "error"
+                            );
+                          } finally {
+                            setUploadingPkgId(null);
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
                 </div>
               </label>
             );
@@ -279,46 +446,14 @@ export default function WarehouseCheckoutPage() {
         </div>
       </div>
 
+      {hasReadyPackage && (
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-base font-semibold text-[var(--dark-main)]">
           Shipping Checkout ({selectedPackages.length > 1 ? "Consolidated" : "Single Package"})
         </h2>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {isDemo ? (
-            <>
-              <div>
-                <label htmlFor="chk-country" className="block text-xs font-medium text-slate-700">
-                  Destination Country (Worldwide)
-                </label>
-                <select
-                  id="chk-country"
-                  value={countryCode}
-                  onChange={(e) => setCountryCode(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
-                >
-                  {DESTINATION_RATES.map((d) => (
-                    <option key={d.countryCode} value={d.countryCode}>
-                      {d.countryName} ({d.region})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="chk-addr" className="block text-xs font-medium text-slate-700">
-                  Recipient Full Address
-                </label>
-                <input
-                  id="chk-addr"
-                  type="text"
-                  value={recipientAddress}
-                  onChange={(e) => setRecipientAddress(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
-                />
-              </div>
-            </>
-          ) : addressError ? (
+          {addressError ? (
             <div className="sm:col-span-2">
               <DashboardErrorState
                 title="Delivery addresses could not be loaded"
@@ -382,11 +517,20 @@ export default function WarehouseCheckoutPage() {
         <div className="mt-4">
           <p className="mb-2 text-xs font-medium text-slate-700">Select Shipping Service</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {COURIER_OPTIONS.map((opt) => {
-              const active = courier === opt.code;
-              const estUsd = totalChargeableKg * destination.ratesPerKgUsd[opt.code];
-              const estIdr = Math.round(estUsd * CURRENCY_RATES.IDR);
-              const estMvr = estUsd * CURRENCY_RATES.MVR;
+            {availableCouriers.map((opt) => {
+              const active = effectiveCourier === opt.code;
+              const q =
+                totalChargeableKg > 0
+                  ? calculateOfficialRate({
+                      countryCode,
+                      courier: opt.code,
+                      weightKg: totalChargeableKg,
+                      packageType: "PACKAGE",
+                    })
+                  : null;
+              const estUsd = q?.usd ?? 0;
+              const estIdr = q?.idr ?? Math.round(estUsd * CURRENCY_RATES.IDR);
+              const estMvr = q?.mvr ?? estUsd * CURRENCY_RATES.MVR;
               return (
                 <button
                   key={opt.code}
@@ -486,6 +630,174 @@ export default function WarehouseCheckoutPage() {
           </div>
         )}
       </div>
+      )}
+
+      {/* Package Detail Modal (shows Photos/Documents from Admin) */}
+      {detailPkg && (
+        <div
+          onClick={() => setDetailPkg(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-base font-bold text-[var(--dark-main)]">
+                  Package {detailPkg.packageNo}
+                </h2>
+                <p className="text-xs text-slate-500">{detailPkg.description}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailPkg(null)}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <p className="text-slate-400">Actual Weight</p>
+                <p className="font-semibold text-[var(--dark-main)]">{detailPkg.actualWeightKg} kg</p>
+              </div>
+              <div>
+                <p className="text-slate-400">Volumetric Weight</p>
+                <p className="font-semibold text-[var(--dark-main)]">{detailPkg.volumetricWeightKg} kg</p>
+              </div>
+              <div>
+                <p className="text-slate-400">Dimensions</p>
+                <p className="font-semibold text-[var(--dark-main)]">
+                  {detailPkg.lengthCm}×{detailPkg.widthCm}×{detailPkg.heightCm} cm
+                </p>
+              </div>
+              <div>
+                <p className="text-slate-400">Received Date</p>
+                <p className="font-semibold text-[var(--dark-main)]">{formatDate(detailPkg.receivedAt)}</p>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-3">
+              <p className="text-xs font-bold text-[var(--dark-main)]">Package Items</p>
+              {!detailPkg.items || detailPkg.items.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-400">No items added by admin yet.</p>
+              ) : (
+                <div className="mt-2 overflow-hidden rounded-lg border border-slate-200">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-[11px] text-slate-500">
+                      <tr>
+                        <th className="px-3 py-1.5">Item</th>
+                        <th className="px-3 py-1.5 text-center">Qty</th>
+                        <th className="px-3 py-1.5 text-right">Amount</th>
+                        <th className="px-3 py-1.5 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {detailPkg.items.map((it) => (
+                        <tr key={it.id}>
+                          <td className="px-3 py-1.5 font-medium text-[var(--dark-main)]">{it.name}</td>
+                          <td className="px-3 py-1.5 text-center">{it.qty}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">${it.amount.toFixed(2)}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums font-semibold">
+                            ${(it.qty * it.amount).toFixed(2)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {detailPkg.missingDocsRemarks && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <p className="font-bold">Admin Remarks (Missing Documents)</p>
+                <p className="mt-1">{detailPkg.missingDocsRemarks}</p>
+              </div>
+            )}
+
+            <div className="border-t border-slate-100 pt-3">
+              <p className="text-xs font-bold text-[var(--dark-main)]">
+                Photos &amp; Documents (from Warehouse)
+              </p>
+              {!detailPkg.photoKeys || detailPkg.photoKeys.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-400">
+                  No photos uploaded by admin yet.
+                </p>
+              ) : (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {detailPkg.photoKeys.map((doc, idx) => (
+                    <div
+                      key={`${doc}-${idx}`}
+                      className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
+                    >
+                      {doc.startsWith("http") ||
+                      doc.startsWith("data:image/") ||
+                      doc.startsWith("blob:") ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={doc}
+                          alt="Warehouse photo"
+                          onClick={() => setPreviewImg(doc)}
+                          className="h-full w-full cursor-pointer object-cover"
+                        />
+                      ) : (
+                        <FileText className="h-5 w-5 text-slate-400" />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {detailPkg.invoiceFileKey && (
+              <div className="border-t border-slate-100 pt-3">
+                <p className="text-xs font-bold text-[var(--dark-main)]">Your Uploaded Invoice</p>
+                <div className="mt-2 flex h-16 w-16 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                  {detailPkg.invoiceFileKey.startsWith("http") ||
+                  detailPkg.invoiceFileKey.startsWith("data:image/") ||
+                  detailPkg.invoiceFileKey.startsWith("blob:") ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={detailPkg.invoiceFileKey}
+                      alt="Uploaded invoice"
+                      onClick={() => setPreviewImg(detailPkg.invoiceFileKey || null)}
+                      className="h-full w-full cursor-pointer object-cover"
+                    />
+                  ) : (
+                    <FileText className="h-5 w-5 text-emerald-600" />
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Full Image Lightbox */}
+      {previewImg && (
+        <div
+          onClick={() => setPreviewImg(null)}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewImg(null)}
+            className="absolute right-5 top-5 rounded-full bg-white/15 p-2 text-white hover:bg-white/25 cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewImg}
+            alt="Full preview"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+          />
+        </div>
+      )}
     </div>
   );
 }

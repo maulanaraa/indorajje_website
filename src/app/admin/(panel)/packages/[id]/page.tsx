@@ -38,6 +38,7 @@ type ExtendedPkgDetail = AdminPackageRow & {
   customerPhone?: string;
   description?: string;
   createdByName?: string;
+  invoiceFileKey?: string;
   lengthCm?: number;
   widthCm?: number;
   heightCm?: number;
@@ -188,11 +189,63 @@ export default function AdminPackageDetailPage() {
   const [missingDocsError, setMissingDocsError] = useState("");
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [actionModalOpen, setActionModalOpen] = useState(false);
+  const [editingLogId, setEditingLogId] = useState<string | null>(null);
   const [actionIssue, setActionIssue] = useState("Missing Documents");
+  const [actionCustomIssue, setActionCustomIssue] = useState("");
   const [actionRemarks, setActionRemarks] = useState("");
   const [generatingOcr, setGeneratingOcr] = useState(false);
   const logAttachmentRef = useRef<HTMLInputElement>(null);
   const [activeLogIdForUpload, setActiveLogIdForUpload] = useState<string | null>(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [ocrModalOpen, setOcrModalOpen] = useState(false);
+  const [ocrItems, setOcrItems] = useState<PkgItem[]>([]);
+  const [ocrError, setOcrError] = useState<string | null>(null);
+
+  const runOcrScan = async () => {
+    if (!hasAuthToken()) {
+      showToast("Generate Items requires live backend session.", "warning");
+      return;
+    }
+    setOcrError(null);
+    setOcrItems([]);
+    setOcrModalOpen(true);
+    setGeneratingOcr(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; raw?: string }>(
+        `/admin/packages/${params.id}/ocr-items`,
+        { method: "POST" }
+      );
+      const match = res.raw?.match(/\[[\s\S]*\]/);
+      if (match) {
+        const parsed = JSON.parse(match[0]) as Array<{
+          name?: string;
+          qty?: number;
+          amountUsd?: number;
+        }>;
+        const next = parsed
+          .filter((it) => it.name)
+          .map((it, idx) => ({
+            id: `ocr-${Date.now()}-${idx}`,
+            name: String(it.name),
+            qty: Math.max(1, Number(it.qty) || 1),
+            amount: Math.max(0, Number(it.amountUsd) || 0),
+          }));
+        if (next.length > 0) {
+          setOcrItems(next);
+        } else {
+          setOcrError("No items detected from invoice in Action Log.");
+        }
+      } else {
+        setOcrError("OCR completed, but no structured items were returned.");
+      }
+    } catch (err) {
+      setOcrError(
+        err instanceof Error ? err.message : "Failed to generate items from invoice."
+      );
+    } finally {
+      setGeneratingOcr(false);
+    }
+  };
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -205,17 +258,28 @@ export default function AdminPackageDetailPage() {
   const [newChargeLabel, setNewChargeLabel] = useState("Repacking Fee");
   const [newChargeAmount, setNewChargeAmount] = useState("3");
 
-  function handleAddItem() {
+  async function handleAddItem() {
     if (!newName.trim()) return;
-    setItems([
-      ...items,
-      {
-        id: `i-${Date.now()}`,
-        name: newName.trim(),
-        qty: Math.max(1, Number(newQty) || 1),
-        amount: Math.max(0, Number(newAmt) || 0),
-      },
-    ]);
+    const payload = {
+      name: newName.trim(),
+      qty: Math.max(1, Number(newQty) || 1),
+      amount: Math.max(0, Number(newAmt) || 0),
+    };
+    if (hasAuthToken()) {
+      try {
+        const res = await apiFetch<{ id: string; name: string; qty: number; amount: number }>(
+          `/admin/packages/${params.id}/items`,
+          { method: "POST", body: JSON.stringify(payload) }
+        );
+        setItems((prev) => [...prev, { id: res.id, name: res.name, qty: res.qty, amount: res.amount }]);
+        showToast("Item saved.", "success");
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to save item.", "error");
+        return;
+      }
+    } else {
+      setItems((prev) => [...prev, { id: `i-${Date.now()}`, ...payload }]);
+    }
     setNewName("");
     setAddingItem(false);
   }
@@ -376,9 +440,9 @@ export default function AdminPackageDetailPage() {
         </div>
       </div>
 
-      {/* Main Layout: 2-Column (READY TO SEND) vs Stacked + 50/50 Logs/Docs (IN REVIEW / SHIP REQUESTED) */}
-      <div className={status === "READY TO SEND" ? "grid gap-5 lg:grid-cols-12" : "space-y-6"}>
-        <div className={status === "READY TO SEND" ? "space-y-5 lg:col-span-7" : "space-y-6"}>
+      {/* Main Layout: Stacked + 50/50 Logs/Docs */}
+      <div className="space-y-6">
+        <div className="space-y-6">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[var(--dark-main)]">Package Details</h2>
@@ -517,50 +581,7 @@ export default function AdminPackageDetailPage() {
                 <button
                   type="button"
                   disabled={generatingOcr}
-                  onClick={async () => {
-                    if (!hasAuthToken()) {
-                      showToast("Generate Items requires live backend session.", "warning");
-                      return;
-                    }
-                    setGeneratingOcr(true);
-                    try {
-                      const res = await apiFetch<{ ok: boolean; raw?: string }>(
-                        `/admin/packages/${params.id}/ocr-items`,
-                        { method: "POST" }
-                      );
-                      const match = res.raw?.match(/\[[\s\S]*\]/);
-                      if (match) {
-                        const parsed = JSON.parse(match[0]) as Array<{
-                          name?: string;
-                          qty?: number;
-                          amountUsd?: number;
-                        }>;
-                        const next = parsed
-                          .filter((it) => it.name)
-                          .map((it, idx) => ({
-                            id: `ocr-${Date.now()}-${idx}`,
-                            name: String(it.name),
-                            qty: Math.max(1, Number(it.qty) || 1),
-                            amount: Math.max(0, Number(it.amountUsd) || 0),
-                          }));
-                        if (next.length > 0) {
-                          setItems((prev) => [...prev, ...next]);
-                          showToast(`Generated ${next.length} item(s) from invoice.`, "success");
-                        } else {
-                          showToast("No items detected from invoice.", "warning");
-                        }
-                      } else {
-                        showToast("OCR completed, please verify items.", "neutral");
-                      }
-                    } catch (err) {
-                      showToast(
-                        err instanceof Error ? err.message : "Failed to generate items from invoice.",
-                        "error"
-                      );
-                    } finally {
-                      setGeneratingOcr(false);
-                    }
-                  }}
+                  onClick={runOcrScan}
                   className="rounded-md border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-medium text-slate-700 hover:border-slate-300 disabled:opacity-50 cursor-pointer"
                 >
                   {generatingOcr ? "Generating..." : "Generate Items"}
@@ -614,24 +635,35 @@ export default function AdminPackageDetailPage() {
                   />
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       if (editingItemId) {
+                        const existing = items.find((it) => it.id === editingItemId);
+                        const payload = {
+                          name: newName.trim() || existing?.name || "",
+                          qty: Math.max(1, Number(newQty) || 1),
+                          amount: Math.max(0, Number(newAmt) || 0),
+                        };
+                        if (hasAuthToken() && !editingItemId.startsWith("i-")) {
+                          try {
+                            await apiFetch(`/admin/packages/${params.id}/items/${editingItemId}`, {
+                              method: "PATCH",
+                              body: JSON.stringify(payload),
+                            });
+                            showToast("Item updated.", "success");
+                          } catch (err) {
+                            showToast(err instanceof Error ? err.message : "Failed to update item.", "error");
+                            return;
+                          }
+                        }
                         setItems((prev) =>
                           prev.map((it) =>
-                            it.id === editingItemId
-                              ? {
-                                  ...it,
-                                  name: newName.trim() || it.name,
-                                  qty: Number(newQty) || 1,
-                                  amount: Number(newAmt) || 0,
-                                }
-                              : it
+                            it.id === editingItemId ? { ...it, ...payload } : it
                           )
                         );
                         setEditingItemId(null);
                         setAddingItem(false);
                       } else {
-                        handleAddItem();
+                        await handleAddItem();
                       }
                     }}
                     className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 font-semibold text-white cursor-pointer"
@@ -685,7 +717,20 @@ export default function AdminPackageDetailPage() {
                             <button
                               type="button"
                               title="Delete Item"
-                              onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
+                              onClick={async () => {
+                                if (hasAuthToken() && !item.id.startsWith("i-")) {
+                                  try {
+                                    await apiFetch(`/admin/packages/${params.id}/items/${item.id}`, {
+                                      method: "DELETE",
+                                    });
+                                    showToast("Item deleted.", "success");
+                                  } catch (err) {
+                                    showToast(err instanceof Error ? err.message : "Failed to delete item.", "error");
+                                    return;
+                                  }
+                                }
+                                setItems((prev) => prev.filter((x) => x.id !== item.id));
+                              }}
                               className="rounded-full bg-[#D02126] p-1.5 text-white hover:bg-[#b51b20] cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -701,21 +746,17 @@ export default function AdminPackageDetailPage() {
           </div>
         </div>
 
-        {/* Right Column (READY TO SEND) or 50/50 Logs & Docs + Charges (IN REVIEW / SHIP REQUESTED) */}
-        <div
-          className={
-            status === "READY TO SEND"
-              ? "space-y-5 lg:col-span-5"
-              : "grid grid-cols-1 gap-5 lg:grid-cols-2"
-          }
-        >
+        {/* 50/50 Logs & Docs + Charges */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[var(--dark-main)]">Action Logs</h3>
               <button
                 type="button"
                 onClick={() => {
+                  setEditingLogId(null);
                   setActionIssue("Missing Documents");
+                  setActionCustomIssue("");
                   setActionRemarks("");
                   setActionModalOpen(true);
                 }}
@@ -745,75 +786,6 @@ export default function AdminPackageDetailPage() {
               }}
             />
             <div className="mt-3 space-y-2.5 text-xs">
-              {/* Missing Documents (ShopMe-style resolve + undo, requires items.length > 0) */}
-              <div className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[var(--dark-main)]">
-                    Missing Documents
-                  </span>
-                  {missingDocsResolved ? (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        setMissingDocsError("");
-                        if (hasAuthToken()) {
-                          try {
-                            await apiFetch(`/admin/packages/${params.id}/missing-docs`, {
-                              method: "POST",
-                              body: JSON.stringify({ resolved: false }),
-                            });
-                          } catch {}
-                        }
-                        setMissingDocsResolved(false);
-                        setStatus("ACTION REQUIRED");
-                      }}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 hover:underline cursor-pointer"
-                    >
-                      <RotateCcw className="h-3 w-3" /> Undo
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        setMissingDocsError("");
-                        if (items.length === 0) {
-                          const msg = "Please add at least 1 Package Item before resolving.";
-                          setMissingDocsError(msg);
-                          showToast(msg, "error");
-                          return;
-                        }
-                        if (hasAuthToken()) {
-                          try {
-                            await apiFetch(`/admin/packages/${params.id}/missing-docs`, {
-                              method: "POST",
-                              body: JSON.stringify({ resolved: true }),
-                            });
-                          } catch (err) {
-                            setMissingDocsError(
-                              err instanceof Error ? err.message : "Failed resolving missing docs"
-                            );
-                            return;
-                          }
-                        }
-                        setMissingDocsResolved(true);
-                        setStatus("READY TO SEND");
-                      }}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:underline cursor-pointer"
-                    >
-                      <Check className="h-3 w-3" /> Resolve
-                    </button>
-                  )}
-                </div>
-                <p className="mt-0.5 text-slate-500">
-                  {missingDocsResolved
-                    ? "Verified & marked Ready to Send"
-                    : "Please upload/verify package items"}
-                </p>
-                {missingDocsError && (
-                  <p className="mt-1 text-[11px] font-medium text-red-600">{missingDocsError}</p>
-                )}
-              </div>
-
               {logs.length === 0 ? (
                 <p className="py-2 text-center text-slate-400">No additional logs</p>
               ) : (
@@ -825,11 +797,40 @@ export default function AdminPackageDetailPage() {
                     <button
                       type="button"
                       title={log.resolved ? "Click to revert" : "Click to resolved"}
-                      onClick={() =>
+                      onClick={async () => {
+                        const nextResolved = !log.resolved;
+                        if (log.title === "Missing Documents") {
+                          if (nextResolved && items.length === 0) {
+                            showToast("Please add at least 1 Package Item before resolving.", "error");
+                            return;
+                          }
+                          if (hasAuthToken()) {
+                            try {
+                              await apiFetch(`/admin/packages/${params.id}/missing-docs`, {
+                                method: "POST",
+                                body: JSON.stringify({ resolved: nextResolved }),
+                              });
+                            } catch (err) {
+                              showToast(
+                                err instanceof Error ? err.message : "Failed updating status.",
+                                "error"
+                              );
+                              return;
+                            }
+                          }
+                          setMissingDocsResolved(nextResolved);
+                          setStatus(nextResolved ? "READY TO SEND" : "ACTION REQUIRED");
+                          showToast(
+                            nextResolved
+                              ? "Missing Documents resolved — package is Ready to Send."
+                              : "Reverted to Action Required.",
+                            "success"
+                          );
+                        }
                         setLogs((prev) =>
-                          prev.map((l) => (l.id === log.id ? { ...l, resolved: !l.resolved } : l))
-                        )
-                      }
+                          prev.map((l) => (l.id === log.id ? { ...l, resolved: nextResolved } : l))
+                        );
+                      }}
                       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer ${
                         log.resolved
                           ? "border-emerald-500 bg-emerald-50 text-emerald-600"
@@ -839,16 +840,72 @@ export default function AdminPackageDetailPage() {
                       <Check className="h-3 w-3" strokeWidth={2.5} />
                     </button>
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <p className="font-bold text-[var(--dark-main)]">{log.title}</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold text-[var(--dark-main)]">{log.title}</p>
+                        <button
+                          type="button"
+                          title="Edit action log"
+                          onClick={() => {
+                            setEditingLogId(log.id);
+                            if (log.title === "Missing Documents") {
+                              setActionIssue("Missing Documents");
+                              setActionCustomIssue("");
+                            } else {
+                              setActionIssue("Other");
+                              setActionCustomIssue(log.title);
+                            }
+                            setActionRemarks(log.message);
+                            setActionModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1 rounded p-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                      </div>
                       <p className="text-slate-600">{log.message}</p>
                       <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {log.title === "Missing Documents" && pkg.invoiceFileKey && (
+                          <div
+                            title={pkg.invoiceFileKey.split("/").pop() || pkg.invoiceFileKey}
+                            className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
+                          >
+                            {pkg.invoiceFileKey.startsWith("http") ||
+                            pkg.invoiceFileKey.startsWith("data:image/") ||
+                            pkg.invoiceFileKey.startsWith("blob:") ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={pkg.invoiceFileKey}
+                                alt="Customer invoice"
+                                onClick={() => setPreviewImageUrl(pkg.invoiceFileKey || null)}
+                                className="h-full w-full cursor-pointer object-cover"
+                              />
+                            ) : (
+                              <FileText className="h-5 w-5 text-emerald-600" />
+                            )}
+                            <button
+                              type="button"
+                              aria-label="Remove customer invoice"
+                              onClick={() =>
+                                setPkg((prev) => ({ ...prev, invoiceFileKey: "" }))
+                              }
+                              className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        )}
                         {(log.attachments ?? []).map((att, idx) => (
                           <div
                             key={`${log.id}-att-${idx}`}
                             className="relative h-12 w-12 overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={att} alt="Attachment" className="h-full w-full object-cover" />
+                            <img
+                              src={att}
+                              alt="Attachment"
+                              onClick={() => setPreviewImageUrl(att)}
+                              className="h-full w-full cursor-pointer object-cover"
+                            />
                             <button
                               type="button"
                               aria-label="Remove attachment"
@@ -914,12 +971,23 @@ export default function AdminPackageDetailPage() {
                   }
                   setUploadingPhoto(true);
                   try {
-                    const objectKey = await uploadPackagePhotoToPresignedUrl(file);
-                    const res = await apiFetch<{ photoKeys: string[] }>(`/admin/packages/${params.id}/photos`, {
+                    let objectKey = file.name;
+                    if (file.type.startsWith("image/")) {
+                      objectKey = await new Promise<string>((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(String(reader.result || file.name));
+                        reader.onerror = () => reject(new Error("Failed reading image file."));
+                        reader.readAsDataURL(file);
+                      });
+                    } else {
+                      objectKey = await uploadPackagePhotoToPresignedUrl(file);
+                    }
+                    await apiFetch<{ photoKeys: string[] }>(`/admin/packages/${params.id}/photos`, {
                       method: "POST",
                       body: JSON.stringify({ objectKey }),
                     });
-                    setDocuments(res.photoKeys ?? []);
+                    setDocuments((prev) => [...prev, objectKey]);
+                    showToast("Photo uploaded.", "success");
                   } catch (err) {
                     const msg = err instanceof Error ? err.message : "Upload failed";
                     setPhotoError(msg);
@@ -939,27 +1007,81 @@ export default function AdminPackageDetailPage() {
               </button>
             </div>
             {photoError && <p className="mt-2 text-[11px] font-medium text-red-600">{photoError}</p>}
-            <div className="mt-3 space-y-2 text-xs">
+            <div className="mt-3 text-xs">
               {documents.length === 0 ? (
                 <p className="py-3 text-center text-slate-400">No photo / document found</p>
               ) : (
-                documents.map((doc) => (
-                  <button
-                    key={doc}
-                    type="button"
-                    onClick={async () => {
-                      if (!hasAuthToken() || !doc.includes("/")) return;
-                      try {
-                        const url = await getPresignedViewUrl(doc);
-                        if (url) window.open(url, "_blank", "noopener,noreferrer");
-                      } catch {}
-                    }}
-                    className="flex w-full items-center gap-2 rounded-xl border border-slate-200 p-2.5 text-left hover:border-[var(--brand-accent)] cursor-pointer"
-                  >
-                    <FileText className="h-4 w-4 shrink-0 text-[var(--brand-accent)]" />
-                    <span className="truncate tabular-nums text-slate-700">{doc.split("/").pop() || doc}</span>
-                  </button>
-                ))
+                <div className="flex flex-wrap items-center gap-2">
+                  {documents.map((doc, idx) => (
+                    <div
+                      key={`${doc}-${idx}`}
+                      title={doc.split("/").pop() || doc}
+                      className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
+                    >
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (
+                            doc.startsWith("http") ||
+                            doc.startsWith("blob:") ||
+                            doc.startsWith("data:image/")
+                          ) {
+                            setPreviewImageUrl(doc);
+                            return;
+                          }
+                          if (doc.startsWith("data:")) {
+                            window.open(doc, "_blank", "noopener,noreferrer");
+                            return;
+                          }
+                          if (!hasAuthToken() || !doc.includes("/")) return;
+                          try {
+                            const url = await getPresignedViewUrl(doc);
+                            if (url) setPreviewImageUrl(url);
+                          } catch {}
+                        }}
+                        className="flex h-full w-full items-center justify-center cursor-pointer"
+                      >
+                        {doc.startsWith("http") ||
+                        doc.startsWith("data:image/") ||
+                        doc.startsWith("blob:") ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={doc}
+                            alt="Package photo"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <FileText className="h-5 w-5 text-[var(--brand-accent)]" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Remove document"
+                        onClick={async () => {
+                          if (hasAuthToken()) {
+                            try {
+                              await apiFetch(`/admin/packages/${params.id}/photos`, {
+                                method: "DELETE",
+                                body: JSON.stringify({ index: idx }),
+                              });
+                            } catch (err) {
+                              showToast(
+                                err instanceof Error ? err.message : "Failed deleting photo.",
+                                "error"
+                              );
+                              return;
+                            }
+                          }
+                          setDocuments((prev) => prev.filter((_, i) => i !== idx));
+                          showToast("Photo removed.", "success");
+                        }}
+                        className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
@@ -967,19 +1089,211 @@ export default function AdminPackageDetailPage() {
         </div>
       </div>
 
-      {/* Modal: Add Action Log (matching Shopme) */}
+      {/* Modal: OCR Generated Items Preview */}
+      {ocrModalOpen && (
+        <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-base font-bold text-[var(--dark-main)]">
+                Generated Package Items (OCR)
+              </h2>
+              <button
+                type="button"
+                onClick={() => setOcrModalOpen(false)}
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">
+              Scanning invoice from Action Log (Missing Documents) using Gemini OCR.
+            </p>
+            {generatingOcr ? (
+              <div className="flex flex-col items-center justify-center py-8 gap-3">
+                <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-[var(--brand-accent)]" />
+                <p className="text-xs font-medium text-slate-600">Scanning invoice, please wait...</p>
+              </div>
+            ) : ocrError ? (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 space-y-3">
+                <p className="font-semibold">Failed to scan invoice</p>
+                <p>{ocrError}</p>
+              </div>
+            ) : (
+              <div className="max-h-64 space-y-2 overflow-y-auto text-xs">
+                {ocrItems.map((it) => (
+                  <div key={it.id} className="grid grid-cols-12 items-center gap-2">
+                    <input
+                      type="text"
+                      value={it.name}
+                      onChange={(e) =>
+                        setOcrItems((prev) =>
+                          prev.map((x) => (x.id === it.id ? { ...x, name: e.target.value } : x))
+                        )
+                      }
+                      className="col-span-6 rounded-lg border border-slate-300 px-2.5 py-1.5"
+                    />
+                    <input
+                      type="number"
+                      min="1"
+                      value={it.qty}
+                      onChange={(e) =>
+                        setOcrItems((prev) =>
+                          prev.map((x) =>
+                            x.id === it.id ? { ...x, qty: Math.max(1, Number(e.target.value) || 1) } : x
+                          )
+                        )
+                      }
+                      className="col-span-2 rounded-lg border border-slate-300 px-2 py-1.5 text-center"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={it.amount}
+                      onChange={(e) =>
+                        setOcrItems((prev) =>
+                          prev.map((x) =>
+                            x.id === it.id ? { ...x, amount: Math.max(0, Number(e.target.value) || 0) } : x
+                          )
+                        )
+                      }
+                      className="col-span-3 rounded-lg border border-slate-300 px-2 py-1.5 text-right"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setOcrItems((prev) => prev.filter((x) => x.id !== it.id))}
+                      className="col-span-1 flex justify-center text-red-500 hover:text-red-700 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setOcrModalOpen(false)}
+                className="rounded-md border border-slate-200 px-4 py-2 text-xs font-medium text-slate-600 cursor-pointer"
+              >
+                {ocrError ? "Close" : "Cancel"}
+              </button>
+              {!generatingOcr && !ocrError && (
+                <button
+                  type="button"
+                  disabled={ocrItems.length === 0}
+                  onClick={async () => {
+                    if (hasAuthToken()) {
+                      try {
+                        const saved: PkgItem[] = [];
+                        for (const it of ocrItems) {
+                          const res = await apiFetch<{ id: string; name: string; qty: number; amount: number }>(
+                            `/admin/packages/${params.id}/items`,
+                            {
+                              method: "POST",
+                              body: JSON.stringify({ name: it.name, qty: it.qty, amount: it.amount }),
+                            }
+                          );
+                          saved.push({ id: res.id, name: res.name, qty: res.qty, amount: res.amount });
+                        }
+                        setItems((prev) => [...prev, ...saved]);
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : "Failed to save OCR items.", "error");
+                        return;
+                      }
+                    } else {
+                      setItems((prev) => [...prev, ...ocrItems]);
+                    }
+                    setOcrModalOpen(false);
+                    showToast(`Added ${ocrItems.length} item(s) to Package Items.`, "success");
+                  }}
+                  className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+                >
+                  Add to Package Items
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Full Image Lightbox */}
+      {previewImageUrl && (
+        <div
+          onClick={() => setPreviewImageUrl(null)}
+          className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-black/80 p-4"
+        >
+          <button
+            type="button"
+            aria-label="Close preview"
+            onClick={() => setPreviewImageUrl(null)}
+            className="absolute right-5 top-5 rounded-full bg-white/15 p-2 text-white hover:bg-white/25 cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewImageUrl}
+            alt="Full preview"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[82vh] max-w-[92vw] rounded-xl object-contain shadow-2xl"
+          />
+          {pkg.invoiceFileKey && previewImageUrl === pkg.invoiceFileKey && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setPreviewImageUrl(null);
+                void runOcrScan();
+              }}
+              className="rounded-full bg-[var(--brand-accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-lg hover:opacity-95 cursor-pointer"
+            >
+              Generate Items
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Modal: Add / Edit Action Log (matching Shopme) */}
       {actionModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               if (!actionRemarks.trim()) return;
+              const resolvedTitle =
+                actionIssue === "Other" ? actionCustomIssue.trim() || "Other" : actionIssue;
+              if (editingLogId) {
+                if (resolvedTitle === "Missing Documents" && hasAuthToken()) {
+                  try {
+                    await apiFetch(`/admin/packages/${params.id}/missing-docs`, {
+                      method: "POST",
+                      body: JSON.stringify({ resolved: false, remarks: actionRemarks.trim() }),
+                    });
+                  } catch {}
+                }
+                if (resolvedTitle === "Missing Documents") {
+                  setMissingDocsResolved(false);
+                  setStatus("ACTION REQUIRED");
+                }
+                setLogs((prev) =>
+                  prev.map((l) =>
+                    l.id === editingLogId
+                      ? { ...l, title: resolvedTitle, message: actionRemarks.trim(), resolved: false }
+                      : l
+                  )
+                );
+                setActionModalOpen(false);
+                setEditingLogId(null);
+                showToast("Action log updated & sent back to customer.", "success");
+                return;
+              }
               if (hasAuthToken()) {
                 try {
                   await apiFetch(`/admin/packages/${params.id}/logs`, {
                     method: "POST",
                     body: JSON.stringify({
-                      title: actionIssue,
+                      title: resolvedTitle,
                       message: actionRemarks.trim(),
                     }),
                   });
@@ -988,7 +1302,7 @@ export default function AdminPackageDetailPage() {
               setLogs((prev) => [
                 {
                   id: `l-${Date.now()}`,
-                  title: actionIssue,
+                  title: resolvedTitle,
                   message: actionRemarks.trim(),
                   user: createdByName || "Admin Indo",
                   at: new Date().toLocaleString("en-US", {
@@ -1012,7 +1326,10 @@ export default function AdminPackageDetailPage() {
               <h2 className="text-base font-bold text-[var(--dark-main)]">Action</h2>
               <button
                 type="button"
-                onClick={() => setActionModalOpen(false)}
+                onClick={() => {
+                  setActionModalOpen(false);
+                  setEditingLogId(null);
+                }}
                 className="rounded-full bg-slate-100 p-1 text-slate-500 hover:bg-slate-200 cursor-pointer"
               >
                 <X className="h-4 w-4" />
@@ -1030,6 +1347,19 @@ export default function AdminPackageDetailPage() {
                   <option value="Other">Other</option>
                 </select>
               </div>
+              {actionIssue === "Other" && (
+                <div>
+                  <label className="mb-1 block font-medium text-slate-700">Specify Issue</label>
+                  <input
+                    type="text"
+                    required
+                    value={actionCustomIssue}
+                    onChange={(e) => setActionCustomIssue(e.target.value)}
+                    placeholder="Specify Issue"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  />
+                </div>
+              )}
               <div>
                 <label className="mb-1 block font-medium text-slate-700">Remarks *</label>
                 <textarea
@@ -1048,10 +1378,10 @@ export default function AdminPackageDetailPage() {
             <div className="flex justify-end">
               <button
                 type="submit"
-                disabled={!actionRemarks.trim()}
+                disabled={!actionRemarks.trim() || (actionIssue === "Other" && !actionCustomIssue.trim())}
                 className="rounded-md bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
               >
-                Add
+                {editingLogId ? "Update" : "Add"}
               </button>
             </div>
           </form>

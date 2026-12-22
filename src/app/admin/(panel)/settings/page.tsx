@@ -126,6 +126,7 @@ export default function AdminSettingsPage() {
           </div>
           <input
             type="password"
+            autoComplete="new-password"
             value={geminiApiKey}
             onChange={(e) => setGeminiApiKey(e.target.value)}
             placeholder={
