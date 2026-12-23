@@ -837,20 +837,21 @@ export default function AdminShipmentsPage() {
                   <label className="mb-1 block font-medium text-slate-600">Carrier Tier</label>
                   <select
                     value={newCourier}
-                    onChange={(e) => setNewCourier(e.target.value as CourierCode | "")}
+                    onChange={(e) => {
+                      const next = e.target.value as CourierCode | "";
+                      setNewCourier(next);
+                      if (next === "REDBOX") {
+                        setNewCountry("Maldives");
+                      }
+                    }}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   >
                     <option value="">Select carrier tier...</option>
-                    {newCountry === "Maldives" ? (
-                      <option value="REDBOX">{SERVICE_TIER_LABELS.REDBOX}</option>
-                    ) : (
-                      <>
-                        <option value="DHL">{SERVICE_TIER_LABELS.DHL}</option>
-                        <option value="EMS">{SERVICE_TIER_LABELS.EMS}</option>
-                        {newCountry === "Australia" && (
-                          <option value="GOORITA">Priority (Goorita)</option>
-                        )}
-                      </>
+                    <option value="DHL">{SERVICE_TIER_LABELS.DHL}</option>
+                    <option value="EMS">{SERVICE_TIER_LABELS.EMS}</option>
+                    <option value="REDBOX">{SERVICE_TIER_LABELS.REDBOX}</option>
+                    {newCountry === "Australia" && (
+                      <option value="GOORITA">Priority (Goorita)</option>
                     )}
                   </select>
                 </div>
@@ -861,9 +862,7 @@ export default function AdminShipmentsPage() {
                     onChange={(e) => {
                       const next = e.target.value;
                       setNewCountry(next);
-                      if (next === "Maldives") {
-                        setNewCourier("REDBOX");
-                      } else if (newCourier === "REDBOX" || (newCourier === "GOORITA" && next !== "Australia")) {
+                      if (newCourier === "GOORITA" && next !== "Australia") {
                         setNewCourier("DHL");
                       }
                     }}

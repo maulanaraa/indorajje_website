@@ -25,7 +25,12 @@ export default function CustomerShipmentsPage() {
       .then((res) => {
         const list = res.shipments ?? res.items ?? [];
         setShipments(
-          list.map((item) => ({
+          list
+            .filter((item) => {
+              const s = (item.status || "").toUpperCase();
+              return s === "SHIPPED" || s === "DEPARTED" || s === "DEPARTED_FROM_ORIGIN" || s === "DELIVERED";
+            })
+            .map((item) => ({
             ...item,
             destination:
               DESTINATION_RATES.find((d) => d.countryCode === item.destination)?.countryName ??

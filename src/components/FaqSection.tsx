@@ -6,10 +6,12 @@ export default function FaqSection({
   theme = "default",
   showBottomNotch = true,
   headingClassName,
+  opsi3Button = false,
 }: {
   theme?: "default" | "light-brand";
   showBottomNotch?: boolean;
   headingClassName?: string;
+  opsi3Button?: boolean;
 } = {}) {
   const isLightBrand = theme === "light-brand";
 
@@ -104,6 +106,8 @@ export default function FaqSection({
             className={
               isLightBrand
                 ? "button-brand-blue inline-flex items-center justify-center px-7 py-3.5 text-sm sm:text-base font-semibold"
+                : opsi3Button
+                ? "button-primary rounded-full bg-[#E01A35] text-white inline-flex items-center justify-center px-7 py-3.5 text-sm sm:text-base font-medium"
                 : "inline-flex items-center justify-center rounded-full bg-[var(--dark-main)] px-7 py-3.5 text-sm sm:text-base font-medium text-[#f9f9ff] transition-colors hover:bg-[var(--brand-accent)]"
             }
           >

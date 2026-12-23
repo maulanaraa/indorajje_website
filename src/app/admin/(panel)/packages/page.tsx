@@ -11,6 +11,7 @@ import { ADMIN_CUSTOMERS, ADMIN_PACKAGES, ADMIN_RACKS, AdminPackageRow } from "@
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Eye,
   Filter,
@@ -80,7 +81,35 @@ export default function AdminPackagesPage() {
   ]);
   const [allowCustomerItems, setAllowCustomerItems] = useState(false);
   const [invoiceReceived, setInvoiceReceived] = useState(false);
+  const [customerRequests, setCustomerRequests] = useState<
+    Array<{
+      id: string;
+      orderNo: string;
+      suiteNo: string;
+      productName: string;
+      qty: number;
+      notes?: string;
+      requestedAt?: string;
+      totalQuoteUsd?: number;
+      status: string;
+      mappedPackageId?: string;
+    }>
+  >([]);
+  const [expandedOrderIds, setExpandedOrderIds] = useState<string[]>([]);
+  const [selectedMapIds, setSelectedMapIds] = useState<string[]>([]);
   const [remarks, setRemarks] = useState("");
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
+    };
+  }, [modalOpen]);
 
   useEffect(() => {
     if (!hasAuthToken()) return;
@@ -222,6 +251,14 @@ export default function AdminPackagesPage() {
           }
         );
         const nextSeq = packages.length + 1;
+        if (res.id) {
+          for (const srId of selectedMapIds) {
+            await apiFetch(`/admin/shopping/${srId}/map`, {
+              method: "POST",
+              body: JSON.stringify({ packageId: res.id }),
+            }).catch(() => {});
+          }
+        }
         const created: ExtendedPackageRow = {
           id: res.id || `pkg-${nextSeq}`,
           packageNo: res.packageNo || `PKG-${nextSeq}`,
@@ -514,8 +551,14 @@ export default function AdminPackagesPage() {
 
       {/* Modal: Register Package (Full Multi-Piece + Supplier) */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div
+          onWheel={(e) => e.stopPropagation()}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/45 p-4"
+        >
+          <div
+            onWheel={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl max-h-[90vh] overflow-y-auto overscroll-contain"
+          >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-[var(--dark-main)]">Register Package</h2>
               <button
@@ -553,7 +596,7 @@ export default function AdminPackagesPage() {
                     onChange={(e) => setRack(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   >
-                    <option value="">Select customer...</option>
+                    <option value="">Select rack slot...</option>
                     {ADMIN_RACKS.map((r) => (
                       <option key={r.id} value={r.label}>
                         {r.label}
@@ -586,7 +629,7 @@ export default function AdminPackagesPage() {
                     onChange={(e) => setCategories(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   >
-                    <option value="">Select customer...</option>
+                    <option value="">Select category...</option>
                     <option value="GENERAL CARGO">GENERAL CARGO</option>
                     <option value="FASHION & APPAREL">FASHION &amp; APPAREL</option>
                     <option value="COSMETICS & SKINCARE">COSMETICS &amp; SKINCARE</option>
@@ -681,7 +724,11 @@ export default function AdminPackagesPage() {
                   <input
                     type="checkbox"
                     checked={allowCustomerItems}
-                    onChange={(e) => setAllowCustomerItems(e.target.checked)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setAllowCustomerItems(checked);
+                      if (checked) setInvoiceReceived(false);
+                    }}
                     className="h-4 w-4 accent-[var(--brand-accent)]"
                   />
                   Allow customer to add items?
@@ -690,12 +737,162 @@ export default function AdminPackagesPage() {
                   <input
                     type="checkbox"
                     checked={invoiceReceived}
-                    onChange={(e) => setInvoiceReceived(e.target.checked)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setInvoiceReceived(checked);
+                      if (checked) {
+                        setAllowCustomerItems(false);
+                        if (hasAuthToken()) {
+                          apiFetch<{
+                            requests: Array<{
+                              id: string;
+                              orderNo: string;
+                              suiteNo: string;
+                              productName: string;
+                              qty: number;
+                              totalQuoteUsd?: number;
+                              status: string;
+                              mappedPackageId?: string;
+                            }>;
+                          }>("/admin/shopping?limit=100")
+                            .then((res) => {
+                              if (Array.isArray(res.requests)) {
+                                setCustomerRequests(res.requests);
+                              }
+                            })
+                            .catch(() => {});
+                        }
+                      }
+                    }}
                     className="h-4 w-4 accent-[var(--brand-accent)]"
                   />
                   Shop Invoice Received?
                 </label>
               </div>
+
+              {invoiceReceived && customerId && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                  <p className="text-xs font-bold text-[var(--dark-main)]">
+                    Map Paid Shopping Request Items (Suite:{" "}
+                    {customersList.find((c) => c.id === customerId)?.suiteNo || "-"})
+                  </p>
+                  {(() => {
+                    const custSuite = customersList.find((c) => c.id === customerId)?.suiteNo;
+                    const eligible = customerRequests.filter(
+                      (r) =>
+                        (!custSuite || r.suiteNo === custSuite) &&
+                        ["PAID", "PURCHASED", "IN_WAREHOUSE", "ORDER_PLACED"].includes(
+                          (r.status || "").toUpperCase()
+                        )
+                    );
+                    if (eligible.length === 0) {
+                      return (
+                        <p className="text-[11px] text-slate-500">
+                          No paid shopping requests found for this customer.
+                        </p>
+                      );
+                    }
+                    return (
+                      <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white">
+                        <div className="grid grid-cols-12 items-center border-b border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold text-slate-500">
+                          <span className="col-span-4">Order No.</span>
+                          <span className="col-span-3">Requested At</span>
+                          <span className="col-span-3">Status</span>
+                          <span className="col-span-2 text-right">No. of items</span>
+                        </div>
+                        <div className="divide-y divide-slate-100">
+                          {eligible.map((r) => {
+                            const expanded = expandedOrderIds.includes(r.id);
+                            const mapped = Boolean(r.mappedPackageId);
+                            const checked = selectedMapIds.includes(r.id);
+                            return (
+                              <div key={r.id} className="text-xs">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedOrderIds((prev) =>
+                                      prev.includes(r.id)
+                                        ? prev.filter((x) => x !== r.id)
+                                        : [...prev, r.id]
+                                    )
+                                  }
+                                  className="grid w-full grid-cols-12 items-center px-3 py-2.5 text-left hover:bg-slate-50 cursor-pointer"
+                                >
+                                  <span className="col-span-4 inline-flex items-center gap-1.5 font-semibold text-[var(--dark-main)]">
+                                    <ChevronDown
+                                      className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                                        expanded ? "rotate-0" : "-rotate-90"
+                                      }`}
+                                    />
+                                    <span>{r.orderNo}</span>
+                                  </span>
+                                  <span className="col-span-3 text-[11px] text-slate-500">
+                                    {r.requestedAt || "-"}
+                                  </span>
+                                  <span className="col-span-3">
+                                    <span className="inline-block rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700">
+                                      {r.status.replace(/_/g, " ")}
+                                    </span>
+                                  </span>
+                                  <span className="col-span-2 text-right tabular-nums text-slate-600">
+                                    1
+                                  </span>
+                                </button>
+                                {expanded && (
+                                  <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-2">
+                                    <div className="grid grid-cols-12 items-center pb-1.5 text-[10px] font-semibold uppercase text-slate-400">
+                                      <span className="col-span-6">Item Name</span>
+                                      <span className="col-span-4">Variant</span>
+                                      <span className="col-span-2 text-right">Quantity</span>
+                                    </div>
+                                    <label
+                                      className={`grid grid-cols-12 items-center gap-2 rounded border border-slate-200 bg-white px-2.5 py-2 ${
+                                        mapped ? "opacity-60 cursor-not-allowed" : "cursor-pointer"
+                                      }`}
+                                    >
+                                      <span className="col-span-6 flex items-center gap-2">
+                                        <input
+                                          type="checkbox"
+                                          disabled={mapped}
+                                          checked={checked}
+                                          onChange={(e) => {
+                                            if (e.target.checked) {
+                                              setSelectedMapIds((prev) => [...prev, r.id]);
+                                            } else {
+                                              setSelectedMapIds((prev) =>
+                                                prev.filter((x) => x !== r.id)
+                                              );
+                                            }
+                                          }}
+                                          className="h-3.5 w-3.5 shrink-0 accent-[var(--brand-accent)]"
+                                        />
+                                        <span className="truncate font-medium text-slate-800">
+                                          {r.productName}
+                                        </span>
+                                      </span>
+                                      <span className="col-span-4 truncate text-[11px] text-slate-500">
+                                        {r.notes || "-"}
+                                      </span>
+                                      <span className="col-span-2 flex items-center justify-end gap-1.5 tabular-nums text-slate-700">
+                                        <span>{r.qty}</span>
+                                        {mapped && (
+                                          <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600">
+                                            Already Mapped
+                                          </span>
+                                        )}
+                                      </span>
+                                    </label>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-medium text-slate-600">Remarks</label>

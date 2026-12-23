@@ -422,7 +422,7 @@ export default function AdminPackageDetailPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           {isLocked && (
             <Link
-              href="/admin/shipments"
+              href={(pkg as { shipmentId?: string }).shipmentId ? `/admin/shipments/${(pkg as { shipmentId?: string }).shipmentId}` : "/admin/shipments"}
               className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white transition"
             >
               View Shipment

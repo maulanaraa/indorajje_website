@@ -183,6 +183,7 @@ export default function AdminShoppingDetailPage() {
     proofFileKey: string;
   } | null>(null);
   const [approvingInv, setApprovingInv] = useState(false);
+  const [quotationEdited, setQuotationEdited] = useState(false);
   const [orderStatus, setOrderStatus] = useState<"" | "ORDERED" | "RECEIVED" | "REFUNDED">("");
   const [previewProofUrl, setPreviewProofUrl] = useState<string | null>(null);
 
@@ -437,6 +438,7 @@ export default function AdminShoppingDetailPage() {
       color: modalColorInput.trim(),
       size: modalSizeInput.trim(),
     }));
+    setQuotationEdited(true);
     setUnitPrice(nextUnitPrice);
     setAvailable(modalAvailableInput);
     setEditItemModalOpen(false);
@@ -467,8 +469,9 @@ export default function AdminShoppingDetailPage() {
 
   const badge = getStatusMeta(status);
   const completedSteps = getCompletedStepCount(status, reqInvoice?.status, orderStatus);
-  const showOrderStatusCol = status === "PAID" || status === "PURCHASED" || status === "IN_WAREHOUSE";
-  const isRequestedOrQuoted = status === "PENDING_QUOTE" || status === "QUOTED";
+  const showOrderStatusCol =
+    status === "PAID" || status === "PURCHASED" || status === "IN_WAREHOUSE" || status === "ORDER PLACED";
+  const canSendQuotation = status === "PENDING_QUOTE" || (status === "QUOTED" && quotationEdited);
 
   return (
     <div className="space-y-6">
@@ -552,16 +555,21 @@ export default function AdminShoppingDetailPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {isRequestedOrQuoted && (
+          {(status === "PENDING_QUOTE" || status === "QUOTED") && (
             <>
-              <button
-                type="button"
-                disabled={busyAction}
-                onClick={handleSendQuotation}
-                className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition disabled:opacity-60 cursor-pointer"
-              >
-                Send Quotation
-              </button>
+              {canSendQuotation && (
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={async () => {
+                    await handleSendQuotation();
+                    setQuotationEdited(false);
+                  }}
+                  className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white shadow-xs transition disabled:opacity-60 cursor-pointer"
+                >
+                  Send Quotation
+                </button>
+              )}
               <button
                 type="button"
                 disabled={busyAction}
@@ -614,7 +622,7 @@ export default function AdminShoppingDetailPage() {
         </div>
 
         <div className="overflow-visible rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
-          <div className="overflow-x-auto">
+          <div className="overflow-visible">
             <table className="w-full text-left text-[13px]">
               <thead className="border-b border-slate-200/80 bg-white text-[12px] font-medium text-slate-500">
                 <tr>
@@ -654,6 +662,16 @@ export default function AdminShoppingDetailPage() {
                         >
                           View link
                         </a>
+                        {req.mappedPackageId && (
+                          <div>
+                            <Link
+                              href={`/admin/packages/${req.mappedPackageId}`}
+                              className="inline-block text-[12px] font-semibold text-[var(--brand-accent)] underline hover:opacity-80"
+                            >
+                              View Mapped Package
+                            </Link>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </td>
@@ -678,7 +696,15 @@ export default function AdminShoppingDetailPage() {
                   </td>
                   <td className="px-4 py-4">
                     {status !== "PENDING_QUOTE" && (
-                      <span className="inline-flex rounded border border-emerald-500 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-700">
+                      <span
+                        className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                          (itemStatus || "").toUpperCase() === "REJECTED"
+                            ? "border-rose-400 bg-rose-50 text-rose-700"
+                            : (itemStatus || "").toUpperCase() === "PENDING"
+                            ? "border-amber-400 bg-amber-50 text-amber-800"
+                            : "border-emerald-500 bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
                         {itemStatus || "APPROVED"}
                       </span>
                     )}
@@ -695,7 +721,8 @@ export default function AdminShoppingDetailPage() {
                       <select
                         value={orderStatus}
                         onChange={async (e) => {
-                          const val = e.target.value as "" | "ORDERED" | "RECEIVED" | "REFUNDED";
+                          const raw = e.target.value;
+                          const val = (raw === "__REMOVE__" ? "" : raw) as "" | "ORDERED" | "RECEIVED" | "REFUNDED";
                           setOrderStatus(val);
                           if (hasAuthToken()) {
                             try {
@@ -710,6 +737,9 @@ export default function AdminShoppingDetailPage() {
                               );
                               return;
                             }
+                          }
+                          if (val === "ORDERED") {
+                            setStatus("ORDER PLACED");
                           }
                           showToast(
                             val ? `Order status updated to ${val}.` : "Order status removed.",
@@ -726,7 +756,10 @@ export default function AdminShoppingDetailPage() {
                             : "border-slate-300 bg-white text-slate-600"
                         }`}
                       >
-                        <option value="">Remove Status</option>
+                        <option value="" disabled hidden>
+                          Select Status
+                        </option>
+                        <option value="__REMOVE__">Remove Status</option>
                         <option value="ORDERED">Ordered</option>
                         <option value="RECEIVED">Received</option>
                         <option value="REFUNDED">Refunded</option>
@@ -1364,6 +1397,11 @@ export default function AdminShoppingDetailPage() {
                 <p className="text-xs text-slate-500">
                   Search warehouse package by local tracking no. or package no.
                 </p>
+                {status !== "PAID" && status !== "PURCHASED" && status !== "IN_WAREHOUSE" && (
+                  <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+                    Note: Map Items can only be performed after the customer&apos;s payment has been approved.
+                  </p>
+                )}
               </div>
               <button
                 type="button"

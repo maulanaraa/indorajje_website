@@ -8,10 +8,12 @@ import ScrollRevealText from "@/components/ScrollRevealText";
 export default function CoreSolutionsSection({
   theme = "default",
   showNotches = true,
+  showTopNotch = true,
   headingClassName,
 }: {
   theme?: "default" | "light-brand";
   showNotches?: boolean;
+  showTopNotch?: boolean;
   headingClassName?: string;
 } = {}) {
   const isLightBrand = theme === "light-brand";
@@ -54,7 +56,7 @@ export default function CoreSolutionsSection({
       }
     >
       {/* Top upward-protruding light tab into dark (#02040a) */}
-      {showNotches && (
+      {showNotches && showTopNotch && (
         <div className="w-full bg-[#02040a] -mb-[3px] relative z-10 overflow-hidden">
           <div className="h-[39px] translate-y-[1px] bg-[#f0f0f0] notch-top-light" />
         </div>

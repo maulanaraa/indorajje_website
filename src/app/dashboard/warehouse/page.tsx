@@ -150,20 +150,18 @@ export default function WarehouseCheckoutPage() {
   );
   const destination =
     DESTINATION_RATES.find((d) => d.countryCode === countryCode) ?? DESTINATION_RATES[0];
-  const availableCouriers: { code: CourierCode; label: string }[] =
-    countryCode === "MV"
+  const availableCouriers: { code: CourierCode; label: string }[] = [
+    { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
+    { code: "EMS", label: SERVICE_TIER_LABELS.EMS },
+    ...(countryCode === "AU"
+      ? [{ code: "GOORITA" as CourierCode, label: "Priority (Goorita)" }]
+      : []),
+    ...(countryCode === "MV"
       ? [{ code: "REDBOX" as CourierCode, label: SERVICE_TIER_LABELS.REDBOX }]
-      : [
-          { code: "DHL", label: SERVICE_TIER_LABELS.DHL },
-          { code: "EMS", label: SERVICE_TIER_LABELS.EMS },
-          ...(countryCode === "AU"
-            ? [{ code: "GOORITA" as CourierCode, label: "Priority (Goorita)" }]
-            : []),
-        ];
+      : []),
+  ];
   const effectiveCourier: CourierCode =
-    countryCode === "MV"
-      ? "REDBOX"
-      : courier === "REDBOX"
+    courier === "REDBOX" && countryCode !== "MV"
       ? "DHL"
       : courier === "GOORITA" && countryCode !== "AU"
       ? "DHL"

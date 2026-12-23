@@ -2,9 +2,13 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Search } from "lucide-react";
 import { ASSETS, SERVICES } from "@/data/indoraajjeData";
 
-export default function HeroSection() {
+export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean }) {
+  const router = useRouter();
+  const [trackingCode, setTrackingCode] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -59,13 +63,26 @@ export default function HeroSection() {
       {/* Main Hero Copy (Top-Left) */}
       <div className="relative z-10 max-w-[1440px] w-full mx-auto px-6 md:px-12 pt-8 md:pt-14">
         <div className="max-w-4xl">
-          <p className="animate-hero-1 text-base md:text-lg font-normal tracking-[-0.02em] text-[#f9f9ff]/85 mb-5">
-            Licensed. Trusted. Transparent.
-          </p>
+          {!opsi3Hero && (
+            <p className="animate-hero-1 text-base md:text-lg font-normal tracking-[-0.02em] text-[#f9f9ff]/85 mb-5">
+              Licensed. Trusted. Transparent.
+            </p>
+          )}
 
-          <h1 className="animate-hero-2 text-[2.75rem] sm:text-[4rem] md:text-[5rem] lg:text-[5.5rem] font-medium leading-[98%] tracking-[-0.025em] text-[#f9f9ff]">
-            Global Freight Forwarding &amp; Customs Brokerage
-          </h1>
+          {opsi3Hero ? (
+            <>
+              <h1 className="animate-hero-2 text-[2.75rem] sm:text-[4rem] md:text-[5rem] lg:text-[5.5rem] font-medium leading-[98%] tracking-[-0.025em] text-[#f9f9ff]">
+                Your World. Our Connection.
+              </h1>
+              <p className="animate-hero-1 mt-5 max-w-2xl text-base md:text-xl font-normal leading-relaxed text-[#f9f9ff]/85">
+                Global shipping made simple. Send packages, documents, and more from Indonesia to destinations around the world.
+              </p>
+            </>
+          ) : (
+            <h1 className="animate-hero-2 text-[2.75rem] sm:text-[4rem] md:text-[5rem] lg:text-[5.5rem] font-medium leading-[98%] tracking-[-0.025em] text-[#f9f9ff]">
+              Global Freight Forwarding &amp; Customs Brokerage
+            </h1>
+          )}
         </div>
       </div>
 
@@ -77,20 +94,57 @@ export default function HeroSection() {
       >
         <div className="max-w-[1440px] mx-auto px-6 md:px-12 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           {/* Bottom-Left CTAs */}
-          <div className="animate-hero-3 flex flex-wrap items-center gap-4 shrink-0 lg:pb-2">
-            <Link
-              href="/contact"
-              className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"
+          {opsi3Hero ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const code = trackingCode.trim();
+                router.push(code ? `/track?code=${encodeURIComponent(code)}` : "/track");
+              }}
+              className="animate-hero-3 flex flex-col gap-3.5 shrink-0 lg:pb-2 w-full sm:w-[460px] xl:w-[520px] max-w-full"
             >
-              <span>Request a Quote</span>
-            </Link>
-            <Link
-              href="/track"
-              className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"
-            >
-              Track a Shipment
-            </Link>
-          </div>
+              <div className="flex items-center rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-6 py-3 transition-colors focus-within:bg-white/20 focus-within:border-white/50">
+                <Search className="w-4 h-4 text-white/75 shrink-0 mr-3" />
+                <input
+                  type="text"
+                  value={trackingCode}
+                  onChange={(e) => setTrackingCode(e.target.value)}
+                  placeholder="Enter tracking code (e.g. IND-123456)..."
+                  aria-label="Tracking code"
+                  className="w-full bg-transparent text-base md:text-lg font-normal tracking-[-0.02em] text-white placeholder:text-white/65 !outline-none focus:outline-none focus-visible:!outline-none min-w-0"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="submit"
+                  className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em] cursor-pointer"
+                >
+                  <span>Track a Shipment</span>
+                </button>
+                <a
+                  href="#opsi3-calculator"
+                  className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"
+                >
+                  Calculate Rate
+                </a>
+              </div>
+            </form>
+          ) : (
+            <div className="animate-hero-3 flex flex-wrap items-center gap-4 shrink-0 lg:pb-2">
+              <Link
+                href="/contact"
+                className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"
+              >
+                <span>Request a Quote</span>
+              </Link>
+              <Link
+                href="/track"
+                className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"
+              >
+                Track a Shipment
+              </Link>
+            </div>
+          )}
 
           {/* Bottom-Right Half (~48% width): Progress Bar + 6-card Slider */}
           <div className="w-full lg:w-[49%] lg:-mr-12">
@@ -147,7 +201,9 @@ export default function HeroSection() {
                       <Link
                         href={service.slug}
                         onClick={(e) => e.stopPropagation()}
-                        className="text-[11px] uppercase tracking-wider text-[var(--brand-accent)] hover:underline font-semibold w-fit"
+                        className={`text-[11px] uppercase tracking-wider hover:underline font-semibold w-fit ${
+                          opsi3Hero ? "text-white" : "text-[var(--brand-accent)]"
+                        }`}
                       >
                         Explore &rarr;
                       </Link>

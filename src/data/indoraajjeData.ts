@@ -1,3 +1,30 @@
+export interface MarketplaceItem {
+  name: string;
+  logo: string;
+  url: string;
+  isWordmark?: boolean;
+  compact?: boolean;
+}
+
+export const OFFICIAL_MARKETPLACES: MarketplaceItem[] = [
+  { name: "Shopee", logo: "/logos/shopee.svg", url: "https://shopee.co.id/", isWordmark: false },
+  { name: "Tokopedia", logo: "/logos/tokopedia.png", url: "https://www.tokopedia.com", isWordmark: false },
+  { name: "Lazada", logo: "/logos/lazada.png", url: "https://www.lazada.co.id/", isWordmark: false },
+  { name: "TikTok Shop", logo: "/logos/tiktok.svg", url: "https://www.tiktok.com/shop", isWordmark: false },
+  { name: "Blibli", logo: "/logos/blibli.png", url: "https://www.blibli.com/", isWordmark: false },
+  { name: "Bukalapak", logo: "/logos/bukalapak.png", url: "https://www.bukalapak.com/", isWordmark: false },
+  { name: "ZALORA", logo: "/logos/zalora.svg", url: "https://zalora.co.id", isWordmark: true, compact: true },
+  { name: "OLX", logo: "/logos/olx.svg", url: "https://www.olx.co.id", isWordmark: true },
+  { name: "UNIQLO", logo: "/logos/uniqlo.svg", url: "https://www.uniqlo.com/id/", isWordmark: true },
+  { name: "H&M", logo: "/logos/hm.svg", url: "https://id.hm.com/", isWordmark: true },
+  { name: "ZARA", logo: "/logos/zara.svg", url: "https://www.zara.com/id/", isWordmark: true, compact: true },
+  { name: "MATAHARI", logo: "/logos/matahari.svg", url: "https://www.matahari.com/", isWordmark: true, compact: true },
+  { name: "SOCIOLLA", logo: "/logos/sociolla.svg", url: "https://www.sociolla.com/", isWordmark: true, compact: true },
+  { name: "IKEA", logo: "/logos/ikea.svg", url: "https://www.ikea.co.id/in", isWordmark: true },
+  { name: "MONOTARO", logo: "/logos/monotaro.svg", url: "https://www.monotaro.id/", isWordmark: true },
+  { name: "Marks & Spencer", logo: "/logos/marksandspencer.svg", url: "https://www.marksandspencer.com/my/l/women/", isWordmark: true },
+];
+
 export const ASSETS = {
   logoWhite:
     "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb444edb8877e07db3481f_Mask%20group.avif",

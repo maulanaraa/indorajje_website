@@ -80,15 +80,38 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const displaySuite = user?.suiteNo || DEMO_CUSTOMER.suiteId;
 
   return (
-    <div className="portal-theme min-h-screen overflow-x-hidden bg-[#f9f9ff] text-[var(--dark-main)]">
-      {/* Dark var(--dark-main) Header Bar matching Landing Page */}
-      <header className="bg-[var(--dark-main)] text-[#f9f9ff]">
+    <div
+      style={
+        {
+          "--brand-accent": "#0068A8",
+          "--brand-accent-hover": "#005488",
+        } as React.CSSProperties
+      }
+      className="portal-theme min-h-screen overflow-x-hidden bg-[#f9f9ff] text-[var(--dark-main)]"
+    >
+      {/* White Header Bar with Opsi-1 Blue & Red accents */}
+      <header className="border-b border-slate-200 bg-white text-slate-800">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
           <div className="flex items-center gap-6">
-            <Link href="/" className="inline-flex items-center transition-opacity hover:opacity-85">
-              <IndoRaajjeLogo />
+            <Link href="/" className="inline-flex items-center gap-2.5 transition-opacity hover:opacity-85">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/indoraajje-express-logo.jpg"
+                alt="IndoRaajje Express"
+                width={38}
+                height={38}
+                className="h-9.5 w-9.5 rounded-full object-cover"
+              />
+              <span className="flex flex-col leading-[0.95]">
+                <span className="text-base font-extrabold tracking-tight text-[#0068A8]">
+                  INDORAAJJE
+                </span>
+                <span className="-mt-0.5 text-[10px] font-bold tracking-[0.22em] text-[#E01A35]">
+                  EXPRESS
+                </span>
+              </span>
             </Link>
-            <nav className="hidden items-center gap-4 text-xs font-medium text-[#f9f9ff]/70 sm:flex">
+            <nav className="hidden items-center gap-4 text-xs font-medium text-slate-600 sm:flex">
               <Link href="/track" className="hover:text-[var(--brand-accent)] transition-colors">
                 Track Shipment
               </Link>
@@ -103,13 +126,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2.5 sm:gap-4">
             <div className="hidden text-right sm:block">
-              <p className="text-[11px] uppercase tracking-wider text-[#f9f9ff]/55">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">
                 Customer Portal
               </p>
-              <p className="text-sm font-semibold text-[#f9f9ff]">{displayName}</p>
+              <p className="text-sm font-semibold text-slate-900">{displayName}</p>
             </div>
-            <div className="rounded-full border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/15 px-3 py-1 sm:px-4 sm:py-1.5 text-right">
-              <span className="text-[11px] font-medium text-[#f9f9ff]/75">Suite ID: </span>
+            <div className="rounded-full border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-3 py-1 sm:px-4 sm:py-1.5 text-right">
+              <span className="text-[11px] font-medium text-slate-600">Suite ID: </span>
               <span className="tabular-nums text-xs font-bold text-[var(--brand-accent)]">
                 {displaySuite}
               </span>
@@ -122,7 +145,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   setUser(null);
                   router.push("/login");
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-[#f9f9ff]/80 hover:border-red-400/60 hover:text-red-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-[#E01A35] hover:text-[#E01A35] transition-colors cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Log Out</span>

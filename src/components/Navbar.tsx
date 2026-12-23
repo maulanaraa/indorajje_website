@@ -22,7 +22,7 @@ const NAVBAR_SERVICES = SERVICES.filter(
   href: `/#${s.id}`,
 }));
 
-export default function Navbar() {
+export default function Navbar({ logoVariant = "default" }: { logoVariant?: "default" | "opsi1" }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -183,7 +183,36 @@ export default function Navbar() {
             className="inline-flex items-center transition-opacity hover:opacity-85 shrink-0"
             aria-label="IndoRaajje Home"
           >
-            <IndoRaajjeLogo dark={lightMode} />
+            {logoVariant === "opsi1" ? (
+              <span className="inline-flex items-center gap-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/indoraajje-express-logo.jpg"
+                  alt="IndoRaajje Express"
+                  width={36}
+                  height={36}
+                  className="h-9 w-9 rounded-full object-cover"
+                />
+                <span className="flex flex-col leading-[0.95]">
+                  <span
+                    className={`text-base font-extrabold tracking-tight transition-colors ${
+                      lightMode ? "text-[#0068A8]" : "text-white"
+                    }`}
+                  >
+                    INDORAAJJE
+                  </span>
+                  <span
+                    className={`-mt-0.5 text-[10px] font-bold tracking-[0.22em] transition-colors ${
+                      lightMode ? "text-[#E01A35]" : "text-white"
+                    }`}
+                  >
+                    EXPRESS
+                  </span>
+                </span>
+              </span>
+            ) : (
+              <IndoRaajjeLogo dark={lightMode} />
+            )}
           </Link>
 
           {/* Center: Desktop Nav Links (Plasma-style pill hover) */}

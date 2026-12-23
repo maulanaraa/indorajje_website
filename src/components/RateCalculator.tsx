@@ -19,11 +19,15 @@ export function RateCalculator({
   showSectionHeader = true,
   theme = "default",
   headingClassName,
+  hideQuoteRequest = false,
+  keepCardNotch = false,
 }: {
   embedded?: boolean;
   showSectionHeader?: boolean;
   theme?: "default" | "light-brand";
   headingClassName?: string;
+  hideQuoteRequest?: boolean;
+  keepCardNotch?: boolean;
 }) {
   const isLightBrand = theme === "light-brand";
   const [countryCode, setCountryCode] = useState("MV");
@@ -207,7 +211,11 @@ export function RateCalculator({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+        <div
+          className={`grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 ${
+            hideQuoteRequest ? "items-stretch" : "items-start"
+          }`}
+        >
           {/* Left Column: Clean Underline Inputs + Slider */}
           <div className="min-w-0 lg:col-span-6">
             <p className="text-sm font-normal text-[var(--dark-main)]/40 mb-1">Calculator</p>
@@ -428,20 +436,26 @@ export function RateCalculator({
           </div>
 
           {/* Right Column: Results Card */}
-          <div className="min-w-0 lg:col-span-6 relative">
+          <div className={`min-w-0 lg:col-span-6 relative ${hideQuoteRequest ? "flex flex-col" : ""}`}>
             <div
               className={
                 isLightBrand
-                  ? "relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#004473] via-[#0068A8] to-[#0284C7] text-white p-7 sm:p-9 shadow-xl"
-                  : "relative overflow-hidden rounded-2xl bg-[var(--dark-main)] text-[#f9f9ff] p-7 sm:p-9 shadow-xl"
+                  ? `relative overflow-hidden ${
+                      keepCardNotch ? "rounded-2xl" : "rounded-3xl"
+                    } bg-gradient-to-br from-[#004473] via-[#0068A8] to-[#0284C7] text-white p-7 sm:p-9 shadow-xl ${
+                      hideQuoteRequest ? "flex-1 flex flex-col justify-center" : ""
+                    }`
+                  : `relative overflow-hidden rounded-2xl bg-[var(--dark-main)] text-[#f9f9ff] p-7 sm:p-9 shadow-xl ${
+                      hideQuoteRequest ? "flex-1 flex flex-col justify-center" : ""
+                    }`
               }
               style={
-                isLightBrand
-                  ? undefined
-                  : {
+                !isLightBrand || keepCardNotch
+                  ? {
                       clipPath:
                         "polygon(0 20px, 44% 20px, 48% 0, 100% 0, 100% 100%, 0 100%)",
                     }
+                  : undefined
               }
             >
               {/* Ambient Glow */}
@@ -455,7 +469,7 @@ export function RateCalculator({
               />
 
               {/* Top Summary */}
-              <div className="relative z-10 pt-1">
+              <div className={`relative z-10 ${keepCardNotch ? "pt-4" : "pt-1"}`}>
                 <p
                   className={
                     isLightBrand
@@ -639,88 +653,90 @@ export function RateCalculator({
               </div>
 
               {/* Embedded CTA Sub-card */}
-              <div
-                className={
-                  isLightBrand
-                    ? "relative z-10 mt-7 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xs p-5 sm:p-6"
-                    : "relative z-10 mt-7 rounded-xl border border-white/10 bg-white/[0.06] p-5 sm:p-6"
-                }
-              >
-                <h4
+              {!hideQuoteRequest && (
+                <div
                   className={
                     isLightBrand
-                      ? "text-lg sm:text-xl font-bold text-white tracking-[-0.02em]"
-                      : "text-lg sm:text-xl font-normal text-white tracking-[-0.02em]"
+                      ? "relative z-10 mt-7 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xs p-5 sm:p-6"
+                      : "relative z-10 mt-7 rounded-xl border border-white/10 bg-white/[0.06] p-5 sm:p-6"
                   }
                 >
-                  Want to know more?
-                </h4>
-                <p
-                  className={
-                    isLightBrand
-                      ? "mt-1.5 text-xs sm:text-sm text-white/80 leading-relaxed"
-                      : "mt-1.5 text-xs sm:text-sm text-white/65 leading-relaxed"
-                  }
-                >
-                  Enter your email below if you would like a custom bulk quote or assisted
-                  shopping estimate from our team.
-                </p>
-
-                {quoteSent ? (
+                  <h4
+                    className={
+                      isLightBrand
+                        ? "text-lg sm:text-xl font-bold text-white tracking-[-0.02em]"
+                        : "text-lg sm:text-xl font-normal text-white tracking-[-0.02em]"
+                    }
+                  >
+                    Want to know more?
+                  </h4>
                   <p
                     className={
                       isLightBrand
-                        ? "mt-4 rounded-2xl bg-white/15 border border-white/25 px-4 py-3 text-xs sm:text-sm text-white"
-                        : "mt-4 rounded-lg bg-[var(--brand-accent)]/20 border border-[var(--brand-accent)]/40 px-4 py-3 text-xs sm:text-sm text-emerald-200"
+                        ? "mt-1.5 text-xs sm:text-sm text-white/80 leading-relaxed"
+                        : "mt-1.5 text-xs sm:text-sm text-white/65 leading-relaxed"
                     }
                   >
-                    Thank you! Our team will send a tailored shipping quote to{" "}
-                    <strong className="text-white">{quoteEmail}</strong>.
+                    Enter your email below if you would like a custom bulk quote or assisted
+                    shopping estimate from our team.
                   </p>
-                ) : (
-                  <form
-                    onSubmit={handleQuoteSubmit}
-                    className="mt-5 flex flex-col sm:flex-row sm:items-end gap-4"
-                  >
-                    <div className="flex-1">
-                      <label
-                        htmlFor="calc-cta-email"
-                        className={
-                          isLightBrand
-                            ? "block text-xs font-medium text-white/85 mb-1"
-                            : "block text-xs text-white/75 mb-1"
-                        }
-                      >
-                        Work Email
-                      </label>
-                      <input
-                        id="calc-cta-email"
-                        type="email"
-                        required
-                        value={quoteEmail}
-                        onChange={(e) => setQuoteEmail(e.target.value)}
-                        placeholder="name@email.com"
-                        className={
-                          isLightBrand
-                            ? "w-full border-b border-white/35 focus:border-white bg-transparent pb-2.5 pt-1 text-sm text-white placeholder:text-white/55 focus:outline-none"
-                            : "w-full border-b border-white/25 focus:border-[var(--brand-accent)] bg-transparent pb-2.5 pt-1 text-sm text-white placeholder:text-white/40 focus:outline-none"
-                        }
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={!quoteEmail.trim()}
+
+                  {quoteSent ? (
+                    <p
                       className={
                         isLightBrand
-                          ? "button-brand-red h-[46px] px-7 disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] cursor-pointer shrink-0"
-                          : "h-[48px] px-7 rounded-lg bg-[#f0f0f0] text-[var(--dark-main)] hover:bg-[var(--brand-accent)] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 cursor-pointer shrink-0"
+                          ? "mt-4 rounded-2xl bg-white/15 border border-white/25 px-4 py-3 text-xs sm:text-sm text-white"
+                          : "mt-4 rounded-lg bg-[var(--brand-accent)]/20 border border-[var(--brand-accent)]/40 px-4 py-3 text-xs sm:text-sm text-emerald-200"
                       }
                     >
-                      <span>SUBMIT</span>
-                    </button>
-                  </form>
-                )}
-              </div>
+                      Thank you! Our team will send a tailored shipping quote to{" "}
+                      <strong className="text-white">{quoteEmail}</strong>.
+                    </p>
+                  ) : (
+                    <form
+                      onSubmit={handleQuoteSubmit}
+                      className="mt-5 flex flex-col sm:flex-row sm:items-end gap-4"
+                    >
+                      <div className="flex-1">
+                        <label
+                          htmlFor="calc-cta-email"
+                          className={
+                            isLightBrand
+                              ? "block text-xs font-medium text-white/85 mb-1"
+                              : "block text-xs text-white/75 mb-1"
+                          }
+                        >
+                          Work Email
+                        </label>
+                        <input
+                          id="calc-cta-email"
+                          type="email"
+                          required
+                          value={quoteEmail}
+                          onChange={(e) => setQuoteEmail(e.target.value)}
+                          placeholder="name@email.com"
+                          className={
+                            isLightBrand
+                              ? "w-full border-b border-white/35 focus:border-white bg-transparent pb-2.5 pt-1 text-sm text-white placeholder:text-white/55 focus:outline-none"
+                              : "w-full border-b border-white/25 focus:border-[var(--brand-accent)] bg-transparent pb-2.5 pt-1 text-sm text-white placeholder:text-white/40 focus:outline-none"
+                          }
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={!quoteEmail.trim()}
+                        className={
+                          isLightBrand
+                            ? "button-brand-red h-[46px] px-7 disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] cursor-pointer shrink-0"
+                            : "h-[48px] px-7 rounded-lg bg-[#f0f0f0] text-[var(--dark-main)] hover:bg-[var(--brand-accent)] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 cursor-pointer shrink-0"
+                        }
+                      >
+                        <span>SUBMIT</span>
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

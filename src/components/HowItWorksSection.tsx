@@ -71,7 +71,15 @@ const STEPS: HowItWorksStep[] = [
   },
 ];
 
-export default function HowItWorksSection() {
+export default function HowItWorksSection({
+  opsi3Colors = false,
+  hideCardButtons = false,
+  headingClassName,
+}: {
+  opsi3Colors?: boolean;
+  hideCardButtons?: boolean;
+  headingClassName?: string;
+} = {}) {
   return (
     <section
       data-theme="light"
@@ -87,7 +95,12 @@ export default function HowItWorksSection() {
           <span className="block text-sm md:text-base font-normal tracking-[-0.02em] text-[var(--dark-main)]/70 mb-2">
             How It Works
           </span>
-          <h2 className="text-[1.75rem] sm:text-[2.25rem] md:text-[2.625rem] font-medium leading-[112%] tracking-[-0.02em]">
+          <h2
+            className={
+              headingClassName ??
+              "text-[1.75rem] sm:text-[2.25rem] md:text-[2.625rem] font-medium leading-[112%] tracking-[-0.02em]"
+            }
+          >
             Shop in Indonesia,
             <br />
             Delivered Worldwide
@@ -100,7 +113,9 @@ export default function HowItWorksSection() {
             const Icon = item.icon;
             const frontStyles =
               item.variant === "dark"
-                ? "bg-[var(--dark-main)] text-[#f9f9ff]"
+                ? opsi3Colors
+                  ? "bg-[#0068A8] text-[#f9f9ff]"
+                  : "bg-[var(--dark-main)] text-[#f9f9ff]"
                 : item.variant === "green"
                 ? "bg-[var(--brand-accent)] text-[#f9f9ff]"
                 : "bg-[#f9f9ff] text-[var(--dark-main)] border border-[var(--dark-main)]/10";
@@ -158,12 +173,14 @@ export default function HowItWorksSection() {
                       <p className="text-xs text-[#f9f9ff]/75 leading-relaxed">
                         {item.description}
                       </p>
-                      <Link
-                        href={item.ctaHref}
-                        className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-4 py-2 text-xs font-medium w-fit mt-0.5"
-                      >
-                        {item.ctaLabel}
-                      </Link>
+                      {!hideCardButtons && (
+                        <Link
+                          href={item.ctaHref}
+                          className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-4 py-2 text-xs font-medium w-fit mt-0.5"
+                        >
+                          {item.ctaLabel}
+                        </Link>
+                      )}
                     </div>
                   </div>
                 </div>

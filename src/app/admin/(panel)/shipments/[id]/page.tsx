@@ -414,11 +414,18 @@ export default function AdminShipmentDetailPage() {
                 : "bg-[var(--brand-accent)] text-white"
             }`}
           >
-            {approved ? "Update to Departed" : "Approve Payment"}
+            {approved ? "Update to Departed from Origin" : "Approve Payment"}
           </button>
           <button
             type="button"
-            onClick={() => void openShippingLabelPreview()}
+            onClick={() => {
+              void openShippingLabelPreview();
+              setDetail((prev) =>
+                prev
+                  ? { ...prev, shipment: { ...prev.shipment, status: "READY_TO_SHIP" } }
+                  : prev
+              );
+            }}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 py-2 text-[13px] font-medium text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" /> Carrier Label
@@ -651,7 +658,7 @@ export default function AdminShipmentDetailPage() {
                 : "bg-[var(--brand-accent)] text-white cursor-pointer"
             }`}
           >
-            {approved ? "Update to Departed" : "Approve Payment"}
+            {approved ? "Update to Departed from Origin" : "Approve Payment"}
           </button>
         </div>
           <table className="w-full text-left text-xs">
@@ -792,30 +799,44 @@ export default function AdminShipmentDetailPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-3">
-          <h2 className="text-sm font-bold text-[var(--dark-main)]">Tracking</h2>
-          <ol className="mt-4 space-y-3 text-xs">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_3px_rgba(15,23,42,0.05)] lg:col-span-3">
+          <h2 className="text-[18px] font-semibold text-slate-800">Tracking</h2>
+          <div className="mt-4 space-y-0">
             {TIMELINE_STEPS.map((step, idx) => {
               const done = idx <= activeIdx;
+              const isLast = idx === TIMELINE_STEPS.length - 1;
               return (
-                <li key={step} className="flex items-start gap-2.5">
-                  <CheckCircle2
-                    className={`mt-0.5 h-4 w-4 shrink-0 ${
-                      done ? "text-[var(--brand-accent)]" : "text-slate-300"
+                <div key={step} className="relative flex gap-3.5 pb-5 last:pb-0">
+                  {!isLast && (
+                    <span
+                      className={`absolute left-[10px] top-6 bottom-0 w-[1.5px] ${
+                        done ? "bg-emerald-500" : "bg-slate-200"
+                      }`}
+                    />
+                  )}
+                  <span
+                    className={`relative z-10 mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ${
+                      done
+                        ? "bg-[#16a34a] text-white"
+                        : "border-2 border-slate-300 bg-white"
                     }`}
-                  />
-                  <div>
-                    <p className={done ? "font-semibold text-[var(--dark-main)]" : "text-slate-400"}>
-                      {step}
-                    </p>
-                    <p className="text-[11px] text-slate-400">
+                  >
+                    {done ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <span className="h-2 w-2 rounded-full bg-slate-300" />
+                    )}
+                  </span>
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-[13px] font-semibold text-slate-900">{step}</p>
+                    <p className="text-[12px] text-slate-400">
                       {done ? `${step} completed · ${sh.createdAt}` : "Pending next checkpoint"}
                     </p>
                   </div>
-                </li>
+                </div>
               );
             })}
-          </ol>
+          </div>
         </div>
 
       {/* Shipment Photos + Action Logs */}

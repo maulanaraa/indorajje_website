@@ -27,6 +27,9 @@ export default function AssistedShoppingPage() {
   const [productUrl, setProductUrl] = useState("");
   const [qty, setQty] = useState("1");
   const [notes, setNotes] = useState("");
+  const [extraItems, setExtraItems] = useState<
+    Array<{ productName: string; productUrl: string; qty: string; notes: string }>
+  >([]);
   const [detailReq, setDetailReq] = useState<AssistedRequest | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -91,6 +94,36 @@ export default function AssistedShoppingPage() {
         setProductUrl("");
         setQty("1");
         setNotes("");
+        for (const extra of extraItems) {
+          if (!extra.productName.trim()) continue;
+          const exRes = await apiFetch<{
+            id: string;
+            orderNo: string;
+            status: AssistedStatus;
+          }>("/customer/assisted-shopping", {
+            method: "POST",
+            body: JSON.stringify({
+              productName: extra.productName.trim(),
+              productUrl: extra.productUrl.trim(),
+              qty: Math.max(1, Number(extra.qty) || 1),
+              notes: extra.notes.trim(),
+            }),
+          });
+          setRequests((prev) => [
+            {
+              id: exRes.id,
+              orderNo: exRes.orderNo,
+              productName: extra.productName.trim(),
+              productUrl: extra.productUrl.trim(),
+              qty: Math.max(1, Number(extra.qty) || 1),
+              notes: extra.notes.trim(),
+              status: exRes.status,
+              createdAt: "Just now",
+            },
+            ...(prev ?? []),
+          ]);
+        }
+        setExtraItems([]);
       } catch (err) {
         setApiError(err instanceof Error ? err.message : "Gagal mengirim request.");
       }
@@ -205,12 +238,84 @@ export default function AssistedShoppingPage() {
             />
           </div>
 
-          <div className="sm:col-span-2">
+          {extraItems.map((item, idx) => (
+            <div key={idx} className="sm:col-span-2 grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
+              <div className="sm:col-span-2 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-700">Additional Item #{idx + 2}</span>
+                <button
+                  type="button"
+                  onClick={() => setExtraItems((prev) => prev.filter((_, i) => i !== idx))}
+                  className="text-xs font-medium text-rose-600 hover:underline cursor-pointer"
+                >
+                  Remove
+                </button>
+              </div>
+              <input
+                type="text"
+                placeholder="Product Name"
+                value={item.productName}
+                onChange={(e) =>
+                  setExtraItems((prev) =>
+                    prev.map((x, i) => (i === idx ? { ...x, productName: e.target.value } : x))
+                  )
+                }
+                className="sm:col-span-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="url"
+                placeholder="Product Link (https://...)"
+                value={item.productUrl}
+                onChange={(e) =>
+                  setExtraItems((prev) =>
+                    prev.map((x, i) => (i === idx ? { ...x, productUrl: e.target.value } : x))
+                  )
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="number"
+                min="1"
+                placeholder="Quantity"
+                value={item.qty}
+                onChange={(e) =>
+                  setExtraItems((prev) =>
+                    prev.map((x, i) => (i === idx ? { ...x, qty: e.target.value } : x))
+                  )
+                }
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Variant / Special Notes"
+                value={item.notes}
+                onChange={(e) =>
+                  setExtraItems((prev) =>
+                    prev.map((x, i) => (i === idx ? { ...x, notes: e.target.value } : x))
+                  )
+                }
+                className="sm:col-span-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+          ))}
+
+          <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
             <button
               type="submit"
               className="rounded-full bg-[var(--brand-accent)] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
             >
               Submit Purchase Request
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setExtraItems((prev) => [
+                  ...prev,
+                  { productName: "", productUrl: "", qty: "1", notes: "" },
+                ])
+              }
+              className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              + Add Another Item
             </button>
           </div>
         </form>
@@ -267,26 +372,6 @@ export default function AssistedShoppingPage() {
                     <Eye className="h-3.5 w-3.5" />
                     View Details
                   </button>
-                  {req.status === "QUOTED" && req.totalQuoteUsd !== undefined && (
-                    <div className="flex flex-wrap items-center gap-4 rounded-xl bg-slate-50 px-4 py-3">
-                      <div className="text-xs">
-                        <p className="text-slate-500">
-                          Item: ${req.itemPriceUsd?.toFixed(2)} + Fee/Margin: $
-                          {req.marginUsd?.toFixed(2)}
-                        </p>
-                        <p className="tabular-nums text-sm font-bold text-[var(--dark-main)]">
-                          Total Quote: ${req.totalQuoteUsd.toFixed(2)} USD
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleApproveAndPay(req.id)}
-                        className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
-                      >
-                        Approve Quotation
-                      </button>
-                    </div>
-                  )}
                 </div>
               </div>
             );
@@ -334,6 +419,12 @@ export default function AssistedShoppingPage() {
                   {(STATUS_LABEL[detailReq.status]?.text ?? detailReq.status)}
                 </p>
               </div>
+              <div>
+                <p className="text-slate-400">Available</p>
+                <p className="font-semibold text-[var(--dark-main)]">
+                  {detailReq.status === "REJECTED" ? "No" : "Yes"}
+                </p>
+              </div>
               {detailReq.notes && (
                 <div className="col-span-2">
                   <p className="text-slate-400">Variant / Special Notes</p>
@@ -365,6 +456,46 @@ export default function AssistedShoppingPage() {
                   <span>Total Quotation</span>
                   <span className="tabular-nums">${detailReq.totalQuoteUsd.toFixed(2)} USD</span>
                 </div>
+                {detailReq.status === "QUOTED" && (
+                  <div className="flex justify-end gap-2 pt-3">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (hasAuthToken()) {
+                          try {
+                            await apiFetch(`/customer/assisted-shopping/${detailReq.id}/reject`, {
+                              method: "POST",
+                            });
+                          } catch (err) {
+                            setApiError(
+                              err instanceof Error ? err.message : "Failed to reject quotation."
+                            );
+                            return;
+                          }
+                        }
+                        setRequests((prev) =>
+                          (prev ?? []).map((item) =>
+                            item.id === detailReq.id ? { ...item, status: "REJECTED" as AssistedStatus } : item
+                          )
+                        );
+                        setDetailReq(null);
+                      }}
+                      className="rounded-full border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await handleApproveAndPay(detailReq.id);
+                        setDetailReq(null);
+                      }}
+                      className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      Approve Quotation
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
