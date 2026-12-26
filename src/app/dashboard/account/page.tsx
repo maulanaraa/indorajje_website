@@ -2,13 +2,14 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { DEMO_CUSTOMER } from "@/data/mock-dashboard";
-import { apiFetch, hasAuthToken, type AuthUser } from "@/lib/api-client";
+import { apiFetch, getStoredAuth, hasAuthToken, setStoredAuth, type AuthUser } from "@/lib/api-client";
 import { DESTINATION_RATES } from "@/data/mock-rates";
 import { OFFICIAL_COUNTRIES } from "@/lib/calculate-rate";
 import { CheckCircle2, Mail, Phone, ShieldCheck, Trash2 } from "lucide-react";
 
 export default function AccountInformationPage() {
   const [fullName, setFullName] = useState(DEMO_CUSTOMER.name);
+  const [suiteId, setSuiteId] = useState(DEMO_CUSTOMER.suiteId);
   const [email, setEmail] = useState(DEMO_CUSTOMER.email);
   const [phone, setPhone] = useState("+960 778 4412");
   const [countryCode, setCountryCode] = useState("MV");
@@ -40,12 +41,10 @@ export default function AccountInformationPage() {
   const [emailVerified, setEmailVerified] = useState(true);
   const [emailOtpSent, setEmailOtpSent] = useState(false);
   const [emailOtp, setEmailOtp] = useState("");
+  const [emailOtpBusy, setEmailOtpBusy] = useState(false);
+  const [emailOtpErr, setEmailOtpErr] = useState<string | null>(null);
 
-  const [phoneVerified, setPhoneVerified] = useState(false);
-  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
-  const [phoneOtp, setPhoneOtp] = useState("");
-
-  const isFullyVerified = emailVerified && phoneVerified;
+  const isFullyVerified = emailVerified;
 
   useEffect(() => {
     if (!hasAuthToken()) {
@@ -62,6 +61,7 @@ export default function AccountInformationPage() {
       .then((res) => {
         if (res.user) {
           setFullName(res.user.name || DEMO_CUSTOMER.name);
+          if (res.user.suiteNo) setSuiteId(res.user.suiteNo);
           setEmail(res.user.email || DEMO_CUSTOMER.email);
           if (res.user.phone) setPhone(res.user.phone);
           setEmailVerified(Boolean(res.user.verified));
@@ -108,24 +108,82 @@ export default function AccountInformationPage() {
   async function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
     setSaveError(null);
+    if (hasAuthToken()) {
+      try {
+        const res = await apiFetch<{ user: AuthUser }>("/customer/profile", {
+          method: "PATCH",
+          body: JSON.stringify({ name: fullName.trim(), phone: phone.trim() }),
+        });
+        const stored = getStoredAuth();
+        if (stored && res.user) {
+          setStoredAuth({
+            accessToken: stored.accessToken,
+            refreshToken: stored.refreshToken,
+            user: res.user,
+          });
+        }
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : "Failed to save profile");
+        return;
+      }
+    }
     setProfileSaved(true);
     setTimeout(() => setProfileSaved(false), 2500);
   }
 
-  function handleVerifyEmail(e: FormEvent) {
+  async function handleSendEmailCode() {
+    setEmailOtpErr(null);
+    if (!hasAuthToken()) {
+      setEmailOtpSent(true);
+      return;
+    }
+    setEmailOtpBusy(true);
+    try {
+      await apiFetch("/customer/verify-email/send", { method: "POST" });
+      setEmailOtpSent(true);
+    } catch (err) {
+      setEmailOtpErr(err instanceof Error ? err.message : "Failed to send verification code");
+    } finally {
+      setEmailOtpBusy(false);
+    }
+  }
+
+  async function handleVerifyEmail(e: FormEvent) {
     e.preventDefault();
-    if (emailOtp.trim().length < 4) return;
+    setEmailOtpErr(null);
+    const code = emailOtp.trim();
+    if (code.length !== 6) {
+      setEmailOtpErr("Please enter the 6-digit verification code.");
+      return;
+    }
+    if (hasAuthToken()) {
+      setEmailOtpBusy(true);
+      try {
+        await apiFetch("/customer/verify-email/confirm", {
+          method: "POST",
+          body: JSON.stringify({ code }),
+        });
+        const stored = getStoredAuth();
+        if (stored && stored.user) {
+          setStoredAuth({
+            accessToken: stored.accessToken,
+            refreshToken: stored.refreshToken,
+            user: {
+              ...stored.user,
+              verified: true,
+            },
+          });
+        }
+      } catch (err) {
+        setEmailOtpErr(err instanceof Error ? err.message : "Invalid or expired verification code");
+        setEmailOtpBusy(false);
+        return;
+      }
+      setEmailOtpBusy(false);
+    }
     setEmailVerified(true);
     setEmailOtpSent(false);
     setEmailOtp("");
-  }
-
-  function handleVerifyPhone(e: FormEvent) {
-    e.preventDefault();
-    if (phoneOtp.trim().length < 4) return;
-    setPhoneVerified(true);
-    setPhoneOtpSent(false);
-    setPhoneOtp("");
   }
 
   return (
@@ -177,30 +235,36 @@ export default function AccountInformationPage() {
             </div>
 
             {!emailVerified && (
-              <div className="mt-4">
+              <div className="mt-4 space-y-2">
+                {emailOtpErr && (
+                  <p className="text-xs font-medium text-rose-600">{emailOtpErr}</p>
+                )}
                 {!emailOtpSent ? (
                   <button
                     type="button"
-                    onClick={() => setEmailOtpSent(true)}
-                    className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                    disabled={emailOtpBusy}
+                    onClick={handleSendEmailCode}
+                    className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
                   >
-                    Send Verification Code
+                    {emailOtpBusy ? "Sending..." : "Send Verification Code"}
                   </button>
                 ) : (
                   <form onSubmit={handleVerifyEmail} className="flex items-center gap-2">
                     <input
                       type="text"
                       required
+                      maxLength={6}
                       value={emailOtp}
                       onChange={(e) => setEmailOtp(e.target.value)}
-                      placeholder="Enter 6-digit code (e.g. 123456)"
+                      placeholder="Enter 6-digit code"
                       className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
                     />
                     <button
                       type="submit"
-                      className="shrink-0 rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                      disabled={emailOtpBusy}
+                      className="shrink-0 rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
                     >
-                      Verify
+                      {emailOtpBusy ? "Verifying..." : "Verify"}
                     </button>
                   </form>
                 )}
@@ -208,7 +272,7 @@ export default function AccountInformationPage() {
             )}
           </div>
 
-          {/* Phone / WhatsApp Verification */}
+          {/* Phone / WhatsApp Contact Info */}
           <div className="rounded-xl border border-slate-200 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -217,50 +281,16 @@ export default function AccountInformationPage() {
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-[var(--dark-main)]">WhatsApp / Phone</p>
-                  <p className="tabular-nums text-xs text-slate-500">{phone}</p>
+                  <p className="tabular-nums text-xs text-slate-500">{phone || "Not set"}</p>
                 </div>
               </div>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  phoneVerified
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-amber-50 text-amber-800"
-                }`}
-              >
-                {phoneVerified ? "Verified" : "Unverified"}
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                Contact Number
               </span>
             </div>
-
-            {!phoneVerified && (
-              <div className="mt-4">
-                {!phoneOtpSent ? (
-                  <button
-                    type="button"
-                    onClick={() => setPhoneOtpSent(true)}
-                    className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
-                  >
-                    Send OTP via WhatsApp
-                  </button>
-                ) : (
-                  <form onSubmit={handleVerifyPhone} className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      required
-                      value={phoneOtp}
-                      onChange={(e) => setPhoneOtp(e.target.value)}
-                      placeholder="Enter OTP (e.g. 123456)"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="shrink-0 rounded-full bg-[var(--brand-accent)] px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                    >
-                      Verify
-                    </button>
-                  </form>
-                )}
-              </div>
-            )}
+            <p className="mt-4 text-xs text-slate-500">
+              Used by our operations team for courier delivery &amp; WhatsApp updates. Update below and click Save Changes.
+            </p>
           </div>
         </div>
       </div>
@@ -275,7 +305,7 @@ export default function AccountInformationPage() {
             </p>
           </div>
           <span className="rounded-full bg-slate-100 px-3.5 py-1 tabular-nums text-xs font-semibold text-[var(--dark-main)]">
-            {DEMO_CUSTOMER.suiteId}
+            {suiteId}
           </span>
         </div>
 
@@ -320,10 +350,7 @@ export default function AccountInformationPage() {
               type="tel"
               required
               value={phone}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                setPhoneVerified(false);
-              }}
+              onChange={(e) => setPhone(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
             />
           </div>

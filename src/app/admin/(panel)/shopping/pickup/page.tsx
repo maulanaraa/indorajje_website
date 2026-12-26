@@ -112,8 +112,10 @@ export default function AdminPickupRequestsPage() {
       .catch(() => {});
   }, []);
 
+  const [page, setPage] = useState(1);
   const filtered = rows.filter((r) => statusFilter === "ALL" || r.status.toUpperCase() === statusFilter);
-  const paginated = filtered.slice(0, 15);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 15)));
+  const paginated = filtered.slice((safePage - 1) * 15, safePage * 15);
 
   const requestedCount = rows.filter((r) => r.status === "REQUESTED" || r.status === "SCHEDULED").length;
   const pendingConfCount = rows.filter((r) => r.status === "QUOTED").length;
@@ -261,7 +263,7 @@ export default function AdminPickupRequestsPage() {
           </table>
         </div>
 
-        <AdminPaginator total={filtered.length} />
+        <AdminPaginator total={filtered.length} page={safePage} pageSize={15} onPageChange={setPage} />
       </div>
     </div>
   );

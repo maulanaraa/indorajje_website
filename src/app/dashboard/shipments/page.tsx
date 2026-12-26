@@ -15,29 +15,37 @@ import { Check, Copy, ExternalLink, PlaneTakeoff } from "lucide-react";
 export default function CustomerShipmentsPage() {
   const isDemo = useDemoMode();
   const [shipments, setShipments] = useState<CustomerShipment[] | null>(null);
+  const [activeTab, setActiveTab] = useState<"HISTORY" | "IN_PROGRESS">("HISTORY");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.search.includes("tab=in-progress")) {
+      setActiveTab("IN_PROGRESS");
+    }
+  }, []);
 
   useEffect(() => {
     if (!hasAuthToken()) return;
     apiFetch<{ shipments?: CustomerShipment[]; items?: CustomerShipment[] }>("/customer/shipments")
       .then((res) => {
         const list = res.shipments ?? res.items ?? [];
-        setShipments(
-          list
-            .filter((item) => {
-              const s = (item.status || "").toUpperCase();
-              return s === "SHIPPED" || s === "DEPARTED" || s === "DEPARTED_FROM_ORIGIN" || s === "DELIVERED";
-            })
-            .map((item) => ({
-            ...item,
-            destination:
-              DESTINATION_RATES.find((d) => d.countryCode === item.destination)?.countryName ??
-              item.destination,
-            createdAt: item.createdAt?.slice(0, 10) || "",
-          }))
-        );
+        const mapped = list.map((item) => ({
+          ...item,
+          destination:
+            DESTINATION_RATES.find((d) => d.countryCode === item.destination)?.countryName ??
+            item.destination,
+          createdAt: item.createdAt?.slice(0, 10) || "",
+        }));
+        setShipments(mapped);
+        const hasHistory = mapped.some((item) => {
+          const s = (item.status || "").toUpperCase();
+          return s === "SHIPPED" || s === "DEPARTED" || s === "DEPARTED_FROM_ORIGIN" || s === "DELIVERED";
+        });
+        if (!hasHistory && mapped.length > 0) {
+          setActiveTab("IN_PROGRESS");
+        }
       })
       .catch(() => setFailed(true));
   }, [reloadKey]);
@@ -59,14 +67,59 @@ export default function CustomerShipmentsPage() {
     }
   }
 
-  const shipmentList = isDemo ? INITIAL_SHIPMENTS : shipments;
+  const rawList = isDemo ? INITIAL_SHIPMENTS : shipments;
+  const isDispatchedStatus = (status: string) => {
+    const s = (status || "").toUpperCase();
+    return s === "SHIPPED" || s === "DEPARTED" || s === "DEPARTED_FROM_ORIGIN" || s === "DELIVERED";
+  };
+  const historyList = rawList ? rawList.filter((sh) => isDispatchedStatus(sh.status)) : null;
+  const inProgressList = rawList ? rawList.filter((sh) => !isDispatchedStatus(sh.status)) : null;
+  const visibleList = activeTab === "HISTORY" ? historyList : inProgressList;
+
+  const statusBadgeClass = (status: string) => {
+    const s = (status || "").toUpperCase();
+    if (isDispatchedStatus(s)) return "bg-emerald-50 text-emerald-700";
+    if (s === "READY_TO_SHIP") return "bg-[#0068A8]/10 text-[#0068A8]";
+    if (s === "IN_REVIEW" || s === "PAYMENT_APPROVAL_PENDING") return "bg-amber-50 text-amber-700";
+    return "bg-red-50 text-[#E01A35]";
+  };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-lg font-semibold text-[var(--dark-main)]">Shipment History</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Monitor outgoing shipments and share public tracking links with your recipients.
-      </p>
+    <div className="space-y-4">
+      <div className="inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab("IN_PROGRESS")}
+          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            activeTab === "IN_PROGRESS"
+              ? "bg-[#f0f0f0] text-[#070a0f]"
+              : "text-slate-600 hover:text-[#070a0f]"
+          }`}
+        >
+          In Progress ({inProgressList?.length ?? 0})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("HISTORY")}
+          className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            activeTab === "HISTORY"
+              ? "bg-[#f0f0f0] text-[#070a0f]"
+              : "text-slate-600 hover:text-[#070a0f]"
+          }`}
+        >
+          Shipment History ({historyList?.length ?? 0})
+        </button>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div>
+          <h1 className="text-lg font-semibold text-[var(--dark-main)]">
+            {activeTab === "HISTORY" ? "Shipment History" : "Shipments In Progress"}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Monitor outgoing shipments and share public tracking links with your recipients.
+          </p>
+        </div>
 
       <div className="mt-5 space-y-3">
         {failed ? (
@@ -74,16 +127,20 @@ export default function CustomerShipmentsPage() {
             title="Shipments could not be loaded"
             onRetry={retry}
           />
-        ) : shipmentList === null ? (
+        ) : visibleList === null ? (
           <ListSkeleton rows={2} />
-        ) : shipmentList.length === 0 ? (
+        ) : visibleList.length === 0 ? (
           <DashboardEmptyState
             icon={PlaneTakeoff}
-            title="No shipments yet"
-            description="Once you check out packages from the warehouse, each shipment and its public tracking link will appear here."
+            title={activeTab === "HISTORY" ? "No dispatched shipments yet" : "No shipments in progress"}
+            description={
+              activeTab === "HISTORY"
+                ? "Shipments will appear here once they depart from our Indonesia warehouse."
+                : "Once you check out packages from Warehouse & Ship, they will appear here until dispatched."
+            }
           />
         ) : (
-          shipmentList.map((sh) => (
+          visibleList.map((sh) => (
           <div
             key={sh.id}
             className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4"
@@ -96,8 +153,8 @@ export default function CustomerShipmentsPage() {
                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-[var(--dark-main)]">
                   {SERVICE_TIER_LABELS[sh.courier]} · {sh.trackingCode}
                 </span>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                  {sh.status}
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadgeClass(sh.status)}`}>
+                  {sh.status.replace(/_/g, " ")}
                 </span>
               </div>
               <p className="mt-1.5 text-sm font-semibold text-[var(--dark-main)]">
@@ -137,6 +194,7 @@ export default function CustomerShipmentsPage() {
           </div>
           ))
         )}
+      </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { CURRENCY_RATES } from "@/data/mock-rates";
 import {
@@ -13,13 +13,14 @@ import {
 } from "@/lib/calculate-rate";
 import { CourierCode, SERVICE_TIER_LABELS } from "@/types/logistics";
 import { CurrencyFlag } from "@/components/CurrencyFlag";
+import ScrollReveal from "@/components/ScrollReveal";
 
 export function RateCalculator({
   embedded = false,
   showSectionHeader = true,
   theme = "default",
   headingClassName,
-  hideQuoteRequest = false,
+  hideQuoteRequest = true,
   keepCardNotch = false,
 }: {
   embedded?: boolean;
@@ -37,8 +38,6 @@ export function RateCalculator({
   const [lengthCm, setLengthCm] = useState("30");
   const [widthCm, setWidthCm] = useState("20");
   const [heightCm, setHeightCm] = useState("15");
-  const [quoteEmail, setQuoteEmail] = useState("");
-  const [quoteSent, setQuoteSent] = useState(false);
   const [dbRates, setDbRates] = useState<
     Array<{
       countryCode: string;
@@ -120,62 +119,64 @@ export function RateCalculator({
     return OFFICIAL_COUNTRIES;
   }, [effectiveCourier]);
 
-  const activeQuote: RateQuoteResult = useMemo(() => {
-    const fallback = calculateOfficialRate({
-      countryCode,
-      courier: effectiveCourier,
-      weightKg: chargeableWeight,
-      packageType,
-      currencyRates,
-    });
-    const rows = dbRates.filter(
-      (r) =>
-        r.countryCode === countryCode &&
-        r.courier === effectiveCourier &&
-        (effectiveCourier !== "DHL" || r.packageType === packageType)
-    );
-    if (rows.length === 0) return fallback;
+  const resolveQuote = useCallback(
+    (courier: CourierCode): RateQuoteResult => {
+      const fallback = calculateOfficialRate({
+        countryCode,
+        courier,
+        weightKg: chargeableWeight,
+        packageType,
+        currencyRates,
+      });
+      const rows = dbRates.filter(
+        (r) =>
+          r.countryCode === countryCode &&
+          r.courier === courier &&
+          (courier !== "DHL" || r.packageType === packageType)
+      );
+      if (rows.length === 0) return fallback;
 
-    let idr = 0;
-    let sla = fallback.sla;
-    if (effectiveCourier === "EMS") {
-      const lookupKg = roundHalfKg(chargeableWeight);
-      const base = rows[0];
-      const extraSteps = Math.max(0, Math.round((Math.max(1, lookupKg) - 1) * 2));
-      idr = base.priceIdr + extraSteps * (base.addOnHalfKgIdr || 0);
-      sla = base.etaDays || fallback.sla;
-    } else if (effectiveCourier === "REDBOX") {
-      return fallback;
-    } else {
-      const lookupKg = roundHalfKg(chargeableWeight);
-      const exact = rows.find((r) => Math.abs(r.weightKg - lookupKg) < 0.01);
-      if (!exact) return fallback;
-      idr = exact.priceIdr;
-      sla = exact.etaDays || fallback.sla;
-    }
-    const roundedIdr = Math.round(idr);
-    const usd = Number((roundedIdr / currencyRates.IDR).toFixed(2));
-    const mvr = Number((usd * currencyRates.MVR).toFixed(2));
-    return {
-      available: true,
-      idr: roundedIdr,
-      usd,
-      mvr,
-      billedKg: chargeableWeight,
-      sla,
-    };
-  }, [chargeableWeight, countryCode, currencyRates, dbRates, effectiveCourier, packageType]);
+      let idr = 0;
+      let sla = fallback.sla;
+      if (courier === "EMS") {
+        const lookupKg = roundHalfKg(chargeableWeight);
+        const base = rows[0];
+        const extraSteps = Math.max(0, Math.round((Math.max(1, lookupKg) - 1) * 2));
+        idr = base.priceIdr + extraSteps * (base.addOnHalfKgIdr || 0);
+        sla = base.etaDays || fallback.sla;
+      } else if (courier === "REDBOX") {
+        return fallback;
+      } else {
+        const lookupKg = roundHalfKg(chargeableWeight);
+        const exact = rows.find((r) => Math.abs(r.weightKg - lookupKg) < 0.01);
+        if (!exact) return fallback;
+        idr = exact.priceIdr;
+        sla = exact.etaDays || fallback.sla;
+      }
+      const roundedIdr = Math.round(idr);
+      const usd = Number((roundedIdr / currencyRates.IDR).toFixed(2));
+      const mvr = Number((usd * currencyRates.MVR).toFixed(2));
+      return {
+        available: true,
+        idr: roundedIdr,
+        usd,
+        mvr,
+        billedKg: chargeableWeight,
+        sla,
+      };
+    },
+    [chargeableWeight, countryCode, currencyRates, dbRates, packageType]
+  );
+
+  const activeQuote: RateQuoteResult = useMemo(
+    () => resolveQuote(effectiveCourier),
+    [effectiveCourier, resolveQuote]
+  );
 
   const activeIdr = activeQuote.idr;
 
   const sliderVal = Math.min(30, Math.max(1, parsedActual));
   const sliderPct = ((sliderVal - 1) / (30 - 1)) * 100;
-
-  function handleQuoteSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!quoteEmail.trim()) return;
-    setQuoteSent(true);
-  }
 
   return (
     <section
@@ -190,7 +191,7 @@ export function RateCalculator({
     >
       <div className={embedded ? "w-full" : "max-w-[1320px] mx-auto px-6 md:px-12"}>
         {showSectionHeader && (
-          <div className="text-center mb-14 md:mb-20">
+          <ScrollReveal className="text-center mb-14 md:mb-20">
             <p
               className={
                 isLightBrand
@@ -208,7 +209,7 @@ export function RateCalculator({
             >
               What&apos;s your shipment costing you?
             </h2>
-          </div>
+          </ScrollReveal>
         )}
 
         <div
@@ -217,7 +218,7 @@ export function RateCalculator({
           }`}
         >
           {/* Left Column: Clean Underline Inputs + Slider */}
-          <div className="min-w-0 lg:col-span-6">
+          <ScrollReveal className="min-w-0 lg:col-span-6" delayMs={60}>
             <p className="text-sm font-normal text-[var(--dark-main)]/40 mb-1">Calculator</p>
             <h3 className="text-[1.75rem] sm:text-[2.375rem] font-normal leading-[1.05] tracking-[-0.02em] text-[var(--dark-main)] mb-8">
               Tell us about your package:
@@ -315,12 +316,7 @@ export function RateCalculator({
                     className="w-full border-b border-[var(--dark-main)]/20 focus:border-[var(--dark-main)] bg-transparent pb-3 pt-1 text-base text-[var(--dark-main)] focus:outline-none transition-colors cursor-pointer"
                   >
                     {visibleCouriers.map((c) => {
-                      const q = calculateOfficialRate({
-                        countryCode,
-                        courier: c.code,
-                        weightKg: chargeableWeight,
-                        packageType,
-                      });
+                      const q = resolveQuote(c.code);
                       return (
                         <option key={c.code} value={c.code}>
                           {c.label} {!q.available ? "(Not available)" : ""}
@@ -433,10 +429,13 @@ export function RateCalculator({
                 <span className="text-[var(--dark-main)]/40">30 KG - BULK</span>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Right Column: Results Card */}
-          <div className={`min-w-0 lg:col-span-6 relative ${hideQuoteRequest ? "flex flex-col" : ""}`}>
+          <ScrollReveal
+            delayMs={140}
+            className={`min-w-0 lg:col-span-6 relative ${hideQuoteRequest ? "flex flex-col" : ""}`}
+          >
             <div
               className={
                 isLightBrand
@@ -566,12 +565,7 @@ export function RateCalculator({
 
                 <div className="space-y-2.5">
                   {visibleCouriers.map(({ code, label }) => {
-                    const q = calculateOfficialRate({
-                      countryCode,
-                      courier: code,
-                      weightKg: chargeableWeight,
-                      packageType,
-                    });
+                    const q = resolveQuote(code);
                     const isSelected = effectiveCourier === code;
 
                     return (
@@ -581,7 +575,7 @@ export function RateCalculator({
                         onClick={() => setSelectedCourier(code)}
                         className={
                           isLightBrand
-                            ? `w-full flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left transition-colors cursor-pointer ${
+                            ? `w-full flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left transition-all duration-150 active:scale-[0.99] motion-reduce:transform-none cursor-pointer ${
                                 isSelected
                                   ? "bg-white text-[#004473] shadow-md ring-2 ring-[#E01A35]"
                                   : "bg-white/10 border border-white/20 text-white hover:bg-white/20"
@@ -651,94 +645,8 @@ export function RateCalculator({
                   })}
                 </div>
               </div>
-
-              {/* Embedded CTA Sub-card */}
-              {!hideQuoteRequest && (
-                <div
-                  className={
-                    isLightBrand
-                      ? "relative z-10 mt-7 rounded-2xl border border-white/20 bg-white/10 backdrop-blur-xs p-5 sm:p-6"
-                      : "relative z-10 mt-7 rounded-xl border border-white/10 bg-white/[0.06] p-5 sm:p-6"
-                  }
-                >
-                  <h4
-                    className={
-                      isLightBrand
-                        ? "text-lg sm:text-xl font-bold text-white tracking-[-0.02em]"
-                        : "text-lg sm:text-xl font-normal text-white tracking-[-0.02em]"
-                    }
-                  >
-                    Want to know more?
-                  </h4>
-                  <p
-                    className={
-                      isLightBrand
-                        ? "mt-1.5 text-xs sm:text-sm text-white/80 leading-relaxed"
-                        : "mt-1.5 text-xs sm:text-sm text-white/65 leading-relaxed"
-                    }
-                  >
-                    Enter your email below if you would like a custom bulk quote or assisted
-                    shopping estimate from our team.
-                  </p>
-
-                  {quoteSent ? (
-                    <p
-                      className={
-                        isLightBrand
-                          ? "mt-4 rounded-2xl bg-white/15 border border-white/25 px-4 py-3 text-xs sm:text-sm text-white"
-                          : "mt-4 rounded-lg bg-[var(--brand-accent)]/20 border border-[var(--brand-accent)]/40 px-4 py-3 text-xs sm:text-sm text-emerald-200"
-                      }
-                    >
-                      Thank you! Our team will send a tailored shipping quote to{" "}
-                      <strong className="text-white">{quoteEmail}</strong>.
-                    </p>
-                  ) : (
-                    <form
-                      onSubmit={handleQuoteSubmit}
-                      className="mt-5 flex flex-col sm:flex-row sm:items-end gap-4"
-                    >
-                      <div className="flex-1">
-                        <label
-                          htmlFor="calc-cta-email"
-                          className={
-                            isLightBrand
-                              ? "block text-xs font-medium text-white/85 mb-1"
-                              : "block text-xs text-white/75 mb-1"
-                          }
-                        >
-                          Work Email
-                        </label>
-                        <input
-                          id="calc-cta-email"
-                          type="email"
-                          required
-                          value={quoteEmail}
-                          onChange={(e) => setQuoteEmail(e.target.value)}
-                          placeholder="name@email.com"
-                          className={
-                            isLightBrand
-                              ? "w-full border-b border-white/35 focus:border-white bg-transparent pb-2.5 pt-1 text-sm text-white placeholder:text-white/55 focus:outline-none"
-                              : "w-full border-b border-white/25 focus:border-[var(--brand-accent)] bg-transparent pb-2.5 pt-1 text-sm text-white placeholder:text-white/40 focus:outline-none"
-                          }
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={!quoteEmail.trim()}
-                        className={
-                          isLightBrand
-                            ? "button-brand-red h-[46px] px-7 disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] cursor-pointer shrink-0"
-                            : "h-[48px] px-7 rounded-lg bg-[#f0f0f0] text-[var(--dark-main)] hover:bg-[var(--brand-accent)] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed font-mono text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 cursor-pointer shrink-0"
-                        }
-                      >
-                        <span>SUBMIT</span>
-                      </button>
-                    </form>
-                  )}
-                </div>
-              )}
             </div>
-          </div>
+          </ScrollReveal>
         </div>
       </div>
     </section>

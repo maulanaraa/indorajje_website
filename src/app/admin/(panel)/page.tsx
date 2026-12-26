@@ -131,13 +131,49 @@ const METRIC_CARDS = [
   },
 ];
 
+const DEMO_PKG_SHIPPED = [42, 55, 68, 61, 74, 83, 91, 102, 95, 114, 128, 136];
+const DEMO_PKG_RECEIVED = [48, 62, 73, 66, 82, 89, 98, 110, 104, 121, 134, 142];
+const DEMO_SHP_SHIPPED = [12, 16, 19, 15, 22, 24, 26, 29, 27, 31, 33, 35];
+const DEMO_SHP_RECEIVED = [10, 14, 17, 14, 19, 21, 24, 26, 25, 28, 30, 32];
+const ZERO_SERIES = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+function buildScale(values: number[], minMax: number): { yMax: number; yTicks: number[] } {
+  const peak = Math.max(minMax, ...values);
+  const step = Math.ceil(peak / 4 / 5) * 5 || 5;
+  const yMax = step * 4;
+  return { yMax, yTicks: [0, step, step * 2, step * 3, yMax] };
+}
+
 export default function AdminDashboardPage() {
   const [cards, setCards] = useState(METRIC_CARDS);
+  const [chartYear, setChartYear] = useState<number>(new Date().getFullYear());
+  const [pkgChart, setPkgChart] = useState<{ shipped: number[]; received: number[] }>({
+    shipped: DEMO_PKG_SHIPPED,
+    received: DEMO_PKG_RECEIVED,
+  });
+  const [shpChart, setShpChart] = useState<{ shipped: number[]; received: number[] }>({
+    shipped: DEMO_SHP_SHIPPED,
+    received: DEMO_SHP_RECEIVED,
+  });
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!hasAuthToken()) return;
-    apiFetch<Record<string, number>>("/admin/dashboard/metrics")
-      .then((m) => {
+    setCards((prev) => prev.map((c) => ({ ...c, value: 0 })));
+    setPkgChart({ shipped: ZERO_SERIES, received: ZERO_SERIES });
+    setShpChart({ shipped: ZERO_SERIES, received: ZERO_SERIES });
+
+    apiFetch<{
+      metrics?: Record<string, number>;
+      charts?: {
+        year?: number;
+        packages?: { shipped?: number[]; received?: number[] };
+        shipments?: { shipped?: number[]; received?: number[] };
+      };
+    }>("/admin/dashboard/metrics")
+      .then((res) => {
+        setLoadError(null);
+        const m = res.metrics ?? {};
         setCards((prev) =>
           prev.map((card) => {
             if (card.label === "Customers" && typeof m.customers === "number") {
@@ -146,33 +182,70 @@ export default function AdminDashboardPage() {
             if (card.label === "Draft" && typeof m.packagesDraft === "number") {
               return { ...card, value: m.packagesDraft };
             }
-            if (card.label === "Action Required" && typeof m.packagesActionRequired === "number") {
-              return { ...card, value: m.packagesActionRequired };
+            if (card.label === "Action Required" && typeof m.packagesActionReq === "number") {
+              return { ...card, value: m.packagesActionReq };
             }
-            if (card.label === "Ship Request" && typeof m.shipmentsRequested === "number") {
-              return { ...card, value: m.shipmentsRequested };
+            if (card.label === "Ship Request" && typeof m.shipmentsRequest === "number") {
+              return { ...card, value: m.shipmentsRequest };
             }
-            if (card.label === "Payment Pending" && typeof m.invoicesUnpaid === "number") {
-              return { ...card, value: m.invoicesUnpaid };
+            if (card.label === "Payment Pending" && typeof m.shipmentsPayUnpaid === "number") {
+              return { ...card, value: m.shipmentsPayUnpaid };
             }
-            if (card.label === "Payment Approval" && typeof m.invoicesPendingApproval === "number") {
-              return { ...card, value: m.invoicesPendingApproval };
+            if (
+              card.label === "Payment Approval" &&
+              card.group === "Shipment" &&
+              typeof m.invoicesApproval === "number"
+            ) {
+              return { ...card, value: m.invoicesApproval };
             }
-            if (card.label === "Ready to Ship" && typeof m.packagesReady === "number") {
-              return { ...card, value: m.packagesReady };
+            if (
+              card.label === "Payment Approval" &&
+              card.group === "Assist Purchase" &&
+              typeof m.assistPayApproval === "number"
+            ) {
+              return { ...card, value: m.assistPayApproval };
+            }
+            if (card.label === "Ready to Ship" && typeof m.shipmentsReady === "number") {
+              return { ...card, value: m.shipmentsReady };
             }
             if (card.label === "Shipped" && typeof m.shipmentsShipped === "number") {
               return { ...card, value: m.shipmentsShipped };
             }
-            if (card.label === "Shopping Requested" && typeof m.shoppingPendingQuote === "number") {
-              return { ...card, value: m.shoppingPendingQuote };
+            if (card.label === "Pickup Requested" && typeof m.pickupRequested === "number") {
+              return { ...card, value: m.pickupRequested };
+            }
+            if (card.label === "Shopping Requested" && typeof m.shoppingRequested === "number") {
+              return { ...card, value: m.shoppingRequested };
+            }
+            if (card.label === "Quotation Confirm" && typeof m.shoppingQuoted === "number") {
+              return { ...card, value: m.shoppingQuoted };
             }
             return card;
           })
         );
+        if (res.charts) {
+          if (typeof res.charts.year === "number") setChartYear(res.charts.year);
+          if (res.charts.packages) {
+            setPkgChart({
+              shipped: res.charts.packages.shipped ?? ZERO_SERIES,
+              received: res.charts.packages.received ?? ZERO_SERIES,
+            });
+          }
+          if (res.charts.shipments) {
+            setShpChart({
+              shipped: res.charts.shipments.shipped ?? ZERO_SERIES,
+              received: res.charts.shipments.received ?? ZERO_SERIES,
+            });
+          }
+        }
       })
-      .catch(() => {});
+      .catch((err) => {
+        setLoadError(err instanceof Error ? err.message : "Failed to load dashboard metrics");
+      });
   }, []);
+
+  const pkgScale = buildScale([...pkgChart.shipped, ...pkgChart.received], 20);
+  const shpScale = buildScale([...shpChart.shipped, ...shpChart.received], 20);
 
   return (
     <div className="space-y-6">
@@ -182,6 +255,12 @@ export default function AdminDashboardPage() {
           Operations &amp; Tangerang warehouse overview
         </p>
       </div>
+
+      {loadError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+          {loadError}
+        </div>
+      )}
 
       {/* 12 Uniform Light-Mode KPI Cards (4x3 grid) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -224,40 +303,40 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <AdminAreaChart
           title="Packages"
-          yearLabel="Year 2026"
-          yMax={150}
-          yTicks={[0, 30, 60, 90, 120, 150]}
+          yearLabel={`Year ${chartYear}`}
+          yMax={pkgScale.yMax}
+          yTicks={pkgScale.yTicks}
           months={MONTHS}
           series={[
             {
               name: "Shipped",
               color: "var(--brand-accent)",
-              data: [42, 55, 68, 61, 74, 83, 91, 102, 95, 114, 128, 136],
+              data: pkgChart.shipped,
             },
             {
               name: "Received",
               color: "var(--dark-main)",
-              data: [48, 62, 73, 66, 82, 89, 98, 110, 104, 121, 134, 142],
+              data: pkgChart.received,
             },
           ]}
         />
 
         <AdminAreaChart
           title="Shipments"
-          yearLabel="Year 2026"
-          yMax={36}
-          yTicks={[0, 9, 18, 27, 36]}
+          yearLabel={`Year ${chartYear}`}
+          yMax={shpScale.yMax}
+          yTicks={shpScale.yTicks}
           months={MONTHS}
           series={[
             {
               name: "Shipped",
               color: "var(--brand-accent)",
-              data: [12, 16, 19, 15, 22, 24, 26, 29, 27, 31, 33, 35],
+              data: shpChart.shipped,
             },
             {
               name: "Received",
               color: "#3B82F6",
-              data: [10, 14, 17, 14, 19, 21, 24, 26, 25, 28, 30, 32],
+              data: shpChart.received,
             },
           ]}
         />

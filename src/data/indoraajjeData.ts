@@ -166,5 +166,5 @@ export const COMPANY_LINKS = [
   { label: "Track Shipment", href: "/track" },
   { label: "Shipping Rates", href: "/rates" },
   { label: "FAQ", href: "/faq" },
-  { label: "Contact", href: "/contact" },
+  { label: "Contact", href: "https://wa.me/6281110003339" },
 ];

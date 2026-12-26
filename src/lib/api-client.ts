@@ -152,12 +152,24 @@ async function refreshAccessToken(scope: AuthScope): Promise<string | null> {
         clearStoredAuth(scope);
         return null;
       }
-      const data = (await res.json()) as { accessToken?: string; user?: AuthUser };
+      const data = (await res.json()) as {
+        accessToken?: string;
+        refreshToken?: string;
+        user?: AuthUser;
+      };
       if (!data.accessToken) {
         clearStoredAuth(scope);
         return null;
       }
-      setStoredAuth({ accessToken: data.accessToken, user: data.user }, undefined, scope);
+      setStoredAuth(
+        {
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+          user: data.user,
+        },
+        undefined,
+        scope
+      );
       return data.accessToken;
     } catch {
       return null;

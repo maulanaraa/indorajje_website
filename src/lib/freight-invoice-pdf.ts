@@ -52,14 +52,25 @@ export function computeFreightInvoiceTotals(data: FreightInvoiceData) {
 
 let cachedLogoDataUrl: string | null | undefined;
 
-async function loadIndoRaajjeLogoDataUrl(): Promise<string | null> {
+export function sanitizeFreightDescription(desc: string): string {
+  return desc
+    .replace(/\bINDORAAJJE_EXPRESS\b/gi, "IndoRaajje Express")
+    .replace(/\bINDORAAJJE_REGULAR\b/gi, "IndoRaajje Regular")
+    .replace(/\bINDORAAJJE_PRIORITY\b/gi, "IndoRaajje Priority")
+    .replace(/\bDHL\b/gi, "IndoRaajje Express")
+    .replace(/\bEMS\b/gi, "IndoRaajje Regular")
+    .replace(/\bGOORITA\b/gi, "IndoRaajje Priority")
+    .replace(/\bREDBOX\b/gi, "Redbox");
+}
+
+export async function loadIndoRaajjeLogoDataUrl(): Promise<string | null> {
   if (cachedLogoDataUrl !== undefined) return cachedLogoDataUrl;
   if (typeof window === "undefined" || typeof fetch === "undefined") {
     cachedLogoDataUrl = null;
     return null;
   }
   try {
-    const res = await fetch("/indoraajje-icon-transparent.png");
+    const res = await fetch("/indoraajje-logo-transparent.png");
     if (!res.ok) {
       cachedLogoDataUrl = null;
       return null;
@@ -84,7 +95,8 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 12;
-  const accent: [number, number, number] = [208, 33, 38];
+  const brandBlue: [number, number, number] = [0, 104, 168];
+  const brandRed: [number, number, number] = [208, 33, 38];
 
   // Header Logo + Company Info
   const textX = logoDataUrl ? margin + 19 : margin;
@@ -109,12 +121,12 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
   doc.text("Telp: +62 811-1000-8637 | Email: ekspress.logistik@indoraajje.id", textX, 29);
 
   // Right title box: INVOICE
-  doc.setDrawColor(...accent);
+  doc.setDrawColor(...brandRed);
   doc.setLineWidth(0.6);
   doc.rect(pageWidth - margin - 42, 14, 42, 12);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
-  doc.setTextColor(...accent);
+  doc.setTextColor(...brandRed);
   doc.text("INVOICE", pageWidth - margin - 21, 22.3, { align: "center" });
 
   // Helper to draw 2-column section cards
@@ -124,16 +136,17 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
     w: number,
     h: number,
     title: string,
-    lines: string[]
+    lines: string[],
+    color: [number, number, number]
   ) => {
-    doc.setFillColor(...accent);
+    doc.setFillColor(...color);
     doc.rect(x, y, w, 6, "F");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
     doc.setTextColor(255, 255, 255);
     doc.text(title, x + 3, y + 4.2);
 
-    doc.setDrawColor(...accent);
+    doc.setDrawColor(...color);
     doc.setLineWidth(0.3);
     doc.rect(x, y + 6, w, h - 6);
 
@@ -147,22 +160,25 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
 
   // Row 1: Bill To & Invoice Details
   const r1Y = 35;
-  drawCard(margin, r1Y, 80, 30, "Bill To", [
-    data.billTo.name,
-    data.billTo.addressLine,
-    data.billTo.cityZip,
-    data.billTo.phone || "-",
-  ]);
+  drawCard(
+    margin,
+    r1Y,
+    80,
+    30,
+    "Bill To",
+    [data.billTo.name, data.billTo.addressLine, data.billTo.cityZip, data.billTo.phone || "-"],
+    brandBlue
+  );
 
   const invX = margin + 84;
   const invW = pageWidth - margin - invX;
-  doc.setFillColor(...accent);
+  doc.setFillColor(...brandRed);
   doc.rect(invX, r1Y, invW, 6, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.setTextColor(255, 255, 255);
   doc.text("Invoice Details", invX + 3, r1Y + 4.2);
-  doc.setDrawColor(...accent);
+  doc.setDrawColor(...brandRed);
   doc.rect(invX, r1Y + 6, invW, 24);
 
   doc.setFont("helvetica", "normal");
@@ -186,19 +202,30 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
   // Row 2: Ship To & Shipment Details
   const r2Y = 70;
   const shipTo = data.shipTo || data.billTo;
-  drawCard(margin, r2Y, 80, 29, "Ship To", [
-    shipTo.name,
-    shipTo.addressLine,
-    shipTo.cityZip,
-    shipTo.phone || "-",
-  ]);
+  drawCard(
+    margin,
+    r2Y,
+    80,
+    29,
+    "Ship To",
+    [shipTo.name, shipTo.addressLine, shipTo.cityZip, shipTo.phone || "-"],
+    brandBlue
+  );
 
-  drawCard(invX, r2Y, invW, 29, "Shipment Details", [
-    `Shipped in # of box: ${data.shipmentDetails.boxesCount}`,
-    `Packages Consolidated: ${data.shipmentDetails.packagesConsolidated}`,
-    `Declared Value: USD ${data.shipmentDetails.declaredValueUsd.toFixed(2)}`,
-    `Chargeable Weight: ${data.shipmentDetails.chargeableWeightKg} KG`,
-  ]);
+  drawCard(
+    invX,
+    r2Y,
+    invW,
+    29,
+    "Shipment Details",
+    [
+      `Shipped in # of box: ${data.shipmentDetails.boxesCount}`,
+      `Packages Consolidated: ${data.shipmentDetails.packagesConsolidated}`,
+      `Declared Value: USD ${data.shipmentDetails.declaredValueUsd.toFixed(2)}`,
+      `Chargeable Weight: ${data.shipmentDetails.chargeableWeightKg} KG`,
+    ],
+    brandRed
+  );
 
   // Row 3: Order Item Table
   const { totalUsd, totalMvr } = computeFreightInvoiceTotals(data);
@@ -207,7 +234,7 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
     margin: { left: margin, right: margin },
     theme: "grid",
     headStyles: {
-      fillColor: accent,
+      fillColor: brandBlue,
       textColor: [255, 255, 255],
       fontStyle: "bold",
       fontSize: 8,
@@ -216,7 +243,7 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
       fontSize: 8,
       cellPadding: 2.2,
       textColor: [15, 23, 42],
-      lineColor: accent,
+      lineColor: brandBlue,
     },
     columnStyles: {
       0: { cellWidth: 42 },
@@ -225,7 +252,11 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
     },
     head: [["Order Item", "Description", "Amount"]],
     body: [
-      ...data.items.map((it) => [it.item, it.description, `USD ${it.amountUsd.toFixed(2)}`]),
+      ...data.items.map((it) => [
+        it.item,
+        sanitizeFreightDescription(it.description),
+        `USD ${it.amountUsd.toFixed(2)}`,
+      ]),
       [
         { content: "Total in USD", colSpan: 2, styles: { halign: "right", fontStyle: "bold" } },
         `USD ${totalUsd.toFixed(2)}`,
@@ -246,7 +277,7 @@ function buildFreightInvoiceDoc(data: FreightInvoiceData, logoDataUrl: string | 
   doc.text("Bank Name: BCA · Account Name: PT YAN TRADING AND LOGISTICS", margin, footY + 6);
   doc.text("Account Number: 8880888219", margin, footY + 11);
 
-  doc.setDrawColor(...accent);
+  doc.setDrawColor(...brandBlue);
   doc.line(margin, footY + 18, pageWidth - margin, footY + 18);
   doc.setFontSize(7);
   doc.setTextColor(100, 116, 139);

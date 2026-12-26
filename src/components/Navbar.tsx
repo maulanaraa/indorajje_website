@@ -395,14 +395,16 @@ export default function Navbar({ logoVariant = "default" }: { logoVariant?: "def
                 <span className="text-[var(--dark-main)]/60">
                   Need a custom cargo quote?
                 </span>
-                <Link
-                  href="/contact"
+                <a
+                  href="https://wa.me/6281110003339"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={() => setServicesOpen(false)}
                   className="inline-flex items-center gap-1 font-medium text-[var(--dark-main)] hover:text-[var(--brand-accent-dark)] transition-colors"
                 >
                   <span>Request a Quote</span>
                   <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                </a>
               </div>
             </div>
           </div>
@@ -458,13 +460,15 @@ export default function Navbar({ logoVariant = "default" }: { logoVariant?: "def
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href="/contact"
+              <a
+                href="https://wa.me/6281110003339"
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={() => setMobileOpen(false)}
                 className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-sm font-medium"
               >
                 <span>Request a Quote</span>
-              </Link>
+              </a>
               <Link
                 href={isCustomerLoggedIn ? "/dashboard" : "/login"}
                 aria-label={isCustomerLoggedIn ? "Customer Account" : "Login"}

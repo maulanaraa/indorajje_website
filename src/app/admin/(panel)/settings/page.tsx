@@ -110,7 +110,7 @@ export default function AdminSettingsPage() {
       >
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--dark-main)]">
+            <label htmlFor="settings-gemini-key" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--dark-main)]">
               <KeyRound className="h-3.5 w-3.5 text-slate-500" />
               <span>Gemini API Key (OCR Generate Items)</span>
             </label>
@@ -125,6 +125,7 @@ export default function AdminSettingsPage() {
             </span>
           </div>
           <input
+            id="settings-gemini-key"
             type="password"
             autoComplete="new-password"
             value={geminiApiKey}
@@ -143,7 +144,7 @@ export default function AdminSettingsPage() {
 
         <div className="space-y-2 border-t border-slate-100 pt-4">
           <div className="flex items-center justify-between">
-            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--dark-main)]">
+            <label htmlFor="settings-sheet-url" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--dark-main)]">
               <Sheet className="h-3.5 w-3.5 text-slate-500" />
               <span>Google Sheet Webhook URL (Assisted Shopping Sync)</span>
             </label>
@@ -158,6 +159,7 @@ export default function AdminSettingsPage() {
             </span>
           </div>
           <input
+            id="settings-sheet-url"
             type="url"
             value={sheetUrl}
             onChange={(e) => setSheetUrl(e.target.value)}

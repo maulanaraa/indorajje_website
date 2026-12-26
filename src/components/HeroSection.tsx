@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Calculator, Search } from "lucide-react";
 import { ASSETS, SERVICES } from "@/data/indoraajjeData";
 
 export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean }) {
@@ -77,6 +77,47 @@ export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean
               <p className="animate-hero-1 mt-5 max-w-2xl text-base md:text-xl font-normal leading-relaxed text-[#f9f9ff]/85">
                 Global shipping made simple. Send packages, documents, and more from Indonesia to destinations around the world.
               </p>
+
+              <div className="animate-hero-3 mt-7 flex flex-col gap-3 w-full sm:w-[490px] xl:w-[540px] max-w-full">
+                <div className="inline-flex w-fit items-center gap-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 p-1">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0068A8] px-4 py-1.5 text-xs sm:text-sm font-semibold text-white shadow-sm">
+                    <Search className="h-3.5 w-3.5" />
+                    <span>Tracking</span>
+                  </span>
+                  <Link
+                    href="/rates"
+                    className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    <Calculator className="h-3.5 w-3.5" />
+                    <span>Calculate Rate</span>
+                  </Link>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const code = trackingCode.trim();
+                    router.push(code ? `/track/${encodeURIComponent(code)}` : "/track");
+                  }}
+                  className="flex items-center rounded-full bg-white p-1.5 shadow-xl"
+                >
+                  <Search className="ml-4 h-4 w-4 shrink-0 text-[#0068A8]" />
+                  <input
+                    type="text"
+                    value={trackingCode}
+                    onChange={(e) => setTrackingCode(e.target.value)}
+                    placeholder="Enter your tracking number (e.g. IDRJ-261-001)"
+                    aria-label="Tracking code"
+                    className="w-full bg-transparent px-3 py-2.5 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 !outline-none focus:outline-none min-w-0"
+                  />
+                  <button
+                    type="submit"
+                    className="button-brand-red px-7 py-3 text-sm sm:text-base font-bold cursor-pointer shrink-0"
+                  >
+                    <span>Track</span>
+                  </button>
+                </form>
+              </div>
             </>
           ) : (
             <h1 className="animate-hero-2 text-[2.75rem] sm:text-[4rem] md:text-[5rem] lg:text-[5.5rem] font-medium leading-[98%] tracking-[-0.025em] text-[#f9f9ff]">
@@ -95,48 +136,17 @@ export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean
         <div className="max-w-[1440px] mx-auto px-6 md:px-12 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           {/* Bottom-Left CTAs */}
           {opsi3Hero ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const code = trackingCode.trim();
-                router.push(code ? `/track?code=${encodeURIComponent(code)}` : "/track");
-              }}
-              className="animate-hero-3 flex flex-col gap-3.5 shrink-0 lg:pb-2 w-full sm:w-[460px] xl:w-[520px] max-w-full"
-            >
-              <div className="flex items-center rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-6 py-3 transition-colors focus-within:bg-white/20 focus-within:border-white/50">
-                <Search className="w-4 h-4 text-white/75 shrink-0 mr-3" />
-                <input
-                  type="text"
-                  value={trackingCode}
-                  onChange={(e) => setTrackingCode(e.target.value)}
-                  placeholder="Enter tracking code (e.g. IND-123456)..."
-                  aria-label="Tracking code"
-                  className="w-full bg-transparent text-base md:text-lg font-normal tracking-[-0.02em] text-white placeholder:text-white/65 !outline-none focus:outline-none focus-visible:!outline-none min-w-0"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-4">
-                <button
-                  type="submit"
-                  className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em] cursor-pointer"
-                >
-                  <span>Track a Shipment</span>
-                </button>
-                <a
-                  href="#opsi3-calculator"
-                  className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"
-                >
-                  Calculate Rate
-                </a>
-              </div>
-            </form>
+            <div className="hidden lg:block" />
           ) : (
             <div className="animate-hero-3 flex flex-wrap items-center gap-4 shrink-0 lg:pb-2">
-              <Link
-                href="/contact"
+              <a
+                href="https://wa.me/6281110003339"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"
               >
                 <span>Request a Quote</span>
-              </Link>
+              </a>
               <Link
                 href="/track"
                 className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"

@@ -1,4 +1,4 @@
-export type FaqSubCategory = "Account" | "Package" | "Shipment" | "Dll";
+export type FaqSubCategory = "Account" | "Package" | "Shipment" | "Other";
 
 export interface FaqItem {
   number: string;
@@ -7,7 +7,7 @@ export interface FaqItem {
   answer: string;
 }
 
-export const FAQ_CATEGORIES: FaqSubCategory[] = ["Account", "Package", "Shipment", "Dll"];
+export const FAQ_CATEGORIES: FaqSubCategory[] = ["Account", "Package", "Shipment", "Other"];
 
 export const LANDING_FAQS: FaqItem[] = [
   {
@@ -114,14 +114,14 @@ export const ALL_FAQS: FaqItem[] = [
   },
   {
     number: "11",
-    category: "Dll",
+    category: "Other",
     question: "Can I settle the payments in local currency?",
     answer:
       "Ideally the preferred currency is USD. For customers looking to settle payments in MVR or IDR, you will be required to settle within the proposed exchange rate provided by our Accounts Team.",
   },
   {
     number: "12",
-    category: "Dll",
+    category: "Other",
     question: "What are your business days and working hours?",
     answer:
       "Our business days are Monday through Saturday (Sunday closed). Working hours: Monday to Friday 09:00 AM to 04:00 PM WIB, and Saturday 09:00 AM to 01:00 PM WIB.",

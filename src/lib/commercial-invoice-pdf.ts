@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { loadIndoRaajjeLogoDataUrl } from "./freight-invoice-pdf";
 
 export interface CommercialInvoiceItem {
   packageId: string;
@@ -129,8 +130,16 @@ export function computeCommercialInvoiceTotals(data: CommercialInvoiceData) {
   };
 }
 
-function drawBrandMark(doc: jsPDF, x: number, y: number, size = 10) {
-  doc.setFillColor(185, 28, 28);
+function drawBrandMark(doc: jsPDF, x: number, y: number, size = 10, logoDataUrl: string | null = null) {
+  if (logoDataUrl) {
+    try {
+      doc.addImage(logoDataUrl, "PNG", x, y, size, size);
+      return;
+    } catch {
+      // Fallback to vector mark if image decode fails
+    }
+  }
+  doc.setFillColor(208, 33, 38);
   doc.roundedRect(x, y, size, size, 1.2, 1.2, "F");
   doc.setDrawColor(255, 255, 255);
   doc.setLineWidth(0.7);
@@ -143,13 +152,13 @@ function drawBrandMark(doc: jsPDF, x: number, y: number, size = 10) {
   doc.text("INDORAAJJE", x + size / 2, y + size + 3.5, { align: "center" });
 }
 
-function buildCommercialInvoiceDoc(data: CommercialInvoiceData): jsPDF {
+function buildCommercialInvoiceDoc(data: CommercialInvoiceData, logoDataUrl: string | null): jsPDF {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 12;
 
   // 1. Header Logo + Company Address + Title
-  drawBrandMark(doc, margin + 4, 14, 9);
+  drawBrandMark(doc, margin + 2, 11, 14, logoDataUrl);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
@@ -162,7 +171,7 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData): jsPDF {
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.setTextColor(153, 27, 27);
+  doc.setTextColor(208, 33, 38);
   doc.text("COMMERCIAL INVOICE / PACKING LIST", pageWidth - margin, 17, { align: "right" });
 
   // Metadata Box Top-Right
@@ -185,7 +194,7 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData): jsPDF {
 
   // 2. Bill To Banner
   const billToY = 40;
-  doc.setFillColor(118, 147, 60);
+  doc.setFillColor(0, 104, 168);
   doc.rect(margin, billToY, pageWidth - margin * 2, 5.5, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
@@ -249,7 +258,7 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData): jsPDF {
     margin: { left: margin, right: margin },
     theme: "grid",
     headStyles: {
-      fillColor: [153, 27, 27],
+      fillColor: [208, 33, 38],
       textColor: [255, 255, 255],
       fontStyle: "bold",
       fontSize: 6.8,
@@ -327,7 +336,7 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData): jsPDF {
   const afterSummaryY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 4;
 
   // 4. In Word box
-  doc.setFillColor(153, 27, 27);
+  doc.setFillColor(0, 104, 168);
   doc.rect(margin, afterSummaryY, 32, 8, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
@@ -343,7 +352,7 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData): jsPDF {
 
   // 5. Terms & Signature
   const termsY = afterSummaryY + 14;
-  doc.setFillColor(118, 147, 60);
+  doc.setFillColor(0, 104, 168);
   doc.rect(margin, termsY, 120, 5, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
@@ -359,7 +368,7 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData): jsPDF {
 
   // Signature block right
   const sigX = pageWidth - margin - 24;
-  drawBrandMark(doc, sigX + 7, termsY - 2, 9);
+  drawBrandMark(doc, sigX + 5, termsY - 3, 12, logoDataUrl);
   doc.setDrawColor(15, 23, 42);
   doc.line(sigX - 6, termsY + 17, sigX + 28, termsY + 17);
   doc.setFont("helvetica", "bold");
@@ -373,17 +382,19 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData): jsPDF {
   return doc;
 }
 
-export function createCommercialInvoicePreviewUrl(data: CommercialInvoiceData): string {
-  const doc = buildCommercialInvoiceDoc(data);
+export async function createCommercialInvoicePreviewUrl(data: CommercialInvoiceData): Promise<string> {
+  const logo = await loadIndoRaajjeLogoDataUrl();
+  const doc = buildCommercialInvoiceDoc(data, logo);
   const blob = doc.output("blob");
   return URL.createObjectURL(blob);
 }
 
-export function generateCommercialInvoicePdf(
+export async function generateCommercialInvoicePdf(
   data: CommercialInvoiceData,
   fileName?: string
-): void {
-  const doc = buildCommercialInvoiceDoc(data);
+): Promise<void> {
+  const logo = await loadIndoRaajjeLogoDataUrl();
+  const doc = buildCommercialInvoiceDoc(data, logo);
   const safeName = (fileName || `Commercial_Invoice_${data.invoiceNo || "INDORAAJJE"}`)
     .replace(/[^a-zA-Z0-9_-]+/g, "_")
     .replace(/^_+|_+$/g, "");

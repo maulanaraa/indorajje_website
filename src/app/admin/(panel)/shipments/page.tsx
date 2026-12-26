@@ -88,9 +88,12 @@ const INITIAL_EXPORTS: ExportBatchRow[] = [
 
 export default function AdminShipmentsPage() {
   const searchParams = useSearchParams();
-  const [shipments, setShipments] = useState<ExtendedShipmentRow[]>(ADMIN_SHIPMENTS);
-  const [exportsList, setExportsList] = useState<ExportBatchRow[]>(INITIAL_EXPORTS);
+  const [shipments, setShipments] = useState<ExtendedShipmentRow[]>([]);
+  const [customers, setCustomers] = useState<Array<{ id: string; name: string; suiteNo: string }>>(ADMIN_CUSTOMERS);
+  const [exportsList, setExportsList] = useState<ExportBatchRow[]>([]);
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [creatingShipment, setCreatingShipment] = useState(false);
 
   function handleCopied(lbl: string | undefined, val: string) {
     setCopiedToast(`Copied ${lbl || "Value"}: ${val}`);
@@ -123,7 +126,11 @@ export default function AdminShipmentsPage() {
   const [viewExport, setViewExport] = useState<ExportBatchRow | null>(null);
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      setShipments(ADMIN_SHIPMENTS);
+      setExportsList(INITIAL_EXPORTS);
+      return;
+    }
     apiFetch<{
       shipments?: Array<{
         id: string;
@@ -141,7 +148,7 @@ export default function AdminShipmentsPage() {
       }>;
     }>("/admin/shipments")
       .then((res) => {
-        if (Array.isArray(res.shipments) && res.shipments.length > 0) {
+        if (Array.isArray(res.shipments)) {
           setShipments(
             res.shipments.map((s) => ({
               id: s.id,
@@ -177,7 +184,7 @@ export default function AdminShipmentsPage() {
       }>;
     }>("/admin/exports")
       .then((res) => {
-        if (Array.isArray(res.exports) && res.exports.length > 0) {
+        if (Array.isArray(res.exports)) {
           setExportsList(
             res.exports.map((ex) => ({
               id: ex.id,
@@ -195,11 +202,27 @@ export default function AdminShipmentsPage() {
         }
       })
       .catch(() => {});
+
+    apiFetch<{
+      customers?: Array<{ id: string; name: string; suiteNo: string }>;
+    }>("/admin/customers")
+      .then((res) => {
+        if (Array.isArray(res.customers)) {
+          setCustomers(res.customers);
+        }
+      })
+      .catch(() => {});
   }, []);
 
+  const [page, setPage] = useState(1);
+  const [exportPage, setExportPage] = useState(1);
   const filteredShipments = shipments.filter(
     (s) => statusFilter === "ALL" || s.status === statusFilter
   );
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filteredShipments.length / 15)));
+  const paginatedShipments = filteredShipments.slice((safePage - 1) * 15, safePage * 15);
+  const safeExportPage = Math.min(exportPage, Math.max(1, Math.ceil(exportsList.length / 15)));
+  const paginatedExports = exportsList.slice((safeExportPage - 1) * 15, safeExportPage * 15);
 
   function handleDownloadUnshippedReport() {
     const unshipped = shipments.filter((s) => s.status !== "SHIPPED");
@@ -219,10 +242,63 @@ export default function AdminShipmentsPage() {
     URL.revokeObjectURL(url);
   }
 
-  function handleCreateShipment(e: FormEvent) {
+  async function handleCreateShipment(e: FormEvent) {
     e.preventDefault();
     if (!newCustomerId || !newCourier || !newCountry) return;
-    const cust = ADMIN_CUSTOMERS.find((c) => c.id === newCustomerId) ?? ADMIN_CUSTOMERS[0];
+    setCreateError(null);
+
+    if (hasAuthToken()) {
+      setCreatingShipment(true);
+      try {
+        const res = await apiFetch<{
+          id: string;
+          shipmentNo: string;
+          trackingCode: string;
+          courier: CourierCode;
+          customerName: string;
+          suiteNo: string;
+          toCountry: string;
+          createdAt: string;
+          status: string;
+          packagesCount: number;
+          payment: string;
+        }>("/admin/shipments", {
+          method: "POST",
+          body: JSON.stringify({
+            customerId: newCustomerId,
+            courier: newCourier,
+            toCountry: newCountry,
+          }),
+        });
+        const next: ExtendedShipmentRow = {
+          id: res.id,
+          shipmentNo: res.shipmentNo,
+          courier: res.courier,
+          trackingNo: res.trackingCode,
+          customerName: res.customerName,
+          suiteNo: res.suiteNo,
+          toCountry: res.toCountry,
+          createdAt: new Date(res.createdAt).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
+          status: res.status.replace(/_/g, " ") as ExtendedShipmentStatus,
+          packagesCount: res.packagesCount ?? 0,
+          payment: res.payment === "PAID" ? "PAID" : "UNPAID",
+        };
+        setShipments((prev) => [next, ...prev]);
+        setCreateOpen(false);
+        return;
+      } catch (err) {
+        setCreateError(err instanceof Error ? err.message : "Failed to create shipment");
+        return;
+      } finally {
+        setCreatingShipment(false);
+      }
+    }
+
+    const cust = customers.find((c) => c.id === newCustomerId) ?? customers[0];
     const seq = shipments.length + 1;
     const prefix = newCourier === "REDBOX" ? "RB" : "IDRJ";
     const next: ExtendedShipmentRow = {
@@ -379,7 +455,7 @@ export default function AdminShipmentsPage() {
               <div>
                 <p className="text-xs font-medium text-slate-500">Ship Request</p>
                 <span className="mt-1 block tabular-nums text-2xl font-bold text-[var(--dark-main)]">
-                  {shipments.filter((s) => s.status === "SHIP REQUEST").length + 9}
+                  {shipments.filter((s) => s.status === "SHIP REQUEST").length}
                 </span>
               </div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -403,7 +479,7 @@ export default function AdminShipmentsPage() {
               <div>
                 <p className="text-xs font-medium text-slate-500">Shipped</p>
                 <span className="mt-1 block tabular-nums text-2xl font-bold text-[var(--dark-main)]">
-                  {shipments.filter((s) => s.status === "SHIPPED").length + 182}
+                  {shipments.filter((s) => s.status === "SHIPPED").length}
                 </span>
               </div>
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-[var(--dark-main)]">
@@ -479,7 +555,14 @@ export default function AdminShipmentsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
-                  {filteredShipments.map((sh) => {
+                  {filteredShipments.length === 0 && (
+                    <tr>
+                      <td colSpan={10} className="px-4 py-10 text-center text-sm text-slate-500">
+                        No shipments found.
+                      </td>
+                    </tr>
+                  )}
+                  {paginatedShipments.map((sh) => {
                     const isExpanded = expandedId === sh.id;
                     return (
                       <Fragment key={sh.id}>
@@ -650,7 +733,7 @@ export default function AdminShipmentsPage() {
                 </tbody>
               </table>
             </div>
-            <AdminPaginator total={filteredShipments.length} />
+            <AdminPaginator total={filteredShipments.length} page={safePage} pageSize={15} onPageChange={setPage} />
           </div>
         </>
       ) : (
@@ -701,7 +784,14 @@ export default function AdminShipmentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
-                {exportsList.map((ex) => (
+                {exportsList.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
+                      No export batches found.
+                    </td>
+                  </tr>
+                )}
+                {paginatedExports.map((ex) => (
                   <tr key={ex.id} className="hover:bg-[#f9f9ff]">
                     <td className="px-4 py-3.5 font-semibold text-[var(--dark-main)]">{ex.serial}</td>
                     <td className="px-4 py-3.5 text-slate-600">{ex.date}</td>
@@ -746,7 +836,7 @@ export default function AdminShipmentsPage() {
                 ))}
               </tbody>
             </table>
-            <AdminPaginator total={exportsList.length} />
+            <AdminPaginator total={exportsList.length} page={safeExportPage} pageSize={15} onPageChange={setExportPage} />
           </div>
         </>
       )}
@@ -825,7 +915,7 @@ export default function AdminShipmentsPage() {
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                 >
                   <option value="">Select customer...</option>
-                  {ADMIN_CUSTOMERS.map((c) => (
+                  {customers.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.suiteNo})
                     </option>
@@ -878,6 +968,11 @@ export default function AdminShipmentsPage() {
                 </div>
               </div>
             </div>
+            {createError && (
+              <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {createError}
+              </p>
+            )}
             <div className="flex justify-end gap-2">
               <button
                 type="button"
@@ -888,9 +983,10 @@ export default function AdminShipmentsPage() {
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                disabled={creatingShipment}
+                className="rounded-full bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
               >
-                Create Shipment
+                {creatingShipment ? "Creating..." : "Create Shipment"}
               </button>
             </div>
           </form>

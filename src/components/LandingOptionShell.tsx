@@ -84,9 +84,14 @@ export function LandingOptionHeader({ activeOption }: { activeOption: "opsi-1" |
           <Link href="/faq" className="hover:text-[#0068A8]">
             FAQ
           </Link>
-          <Link href="/contact" className="hover:text-[#0068A8]">
+          <a
+            href="https://wa.me/6281110003339"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-[#0068A8]"
+          >
             Contact
-          </Link>
+          </a>
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
@@ -135,9 +140,14 @@ export function LandingOptionHeader({ activeOption }: { activeOption: "opsi-1" |
             <Link href="/faq" onClick={() => setMobileOpen(false)}>
               FAQ
             </Link>
-            <Link href="/contact" onClick={() => setMobileOpen(false)}>
+            <a
+              href="https://wa.me/6281110003339"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileOpen(false)}
+            >
               Contact
-            </Link>
+            </a>
           </div>
           <div className="flex gap-2 pt-2 border-t border-slate-100">
             <Link

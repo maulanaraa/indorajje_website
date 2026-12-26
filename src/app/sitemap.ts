@@ -9,7 +9,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/rates", priority: 0.9, changeFrequency: "weekly" as const },
     { path: "/track", priority: 0.9, changeFrequency: "daily" as const },
     { path: "/faq", priority: 0.7, changeFrequency: "monthly" as const },
-    { path: "/contact", priority: 0.7, changeFrequency: "monthly" as const },
     { path: "/policy/terms-conditions-of-service", priority: 0.3, changeFrequency: "yearly" as const },
     { path: "/policy/privacy-policy", priority: 0.3, changeFrequency: "yearly" as const },
     { path: "/policy/cookies-policy", priority: 0.3, changeFrequency: "yearly" as const },

@@ -68,7 +68,7 @@ export default function RatesPage() {
         </div>
       </main>
 
-      <Footer hidePortalLinks variant="light" />
+      <Footer hidePortalLinks variant="light" logoVariant="opsi1" />
     </div>
   );
 }

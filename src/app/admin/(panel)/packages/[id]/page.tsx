@@ -215,7 +215,20 @@ export default function AdminPackageDetailPage() {
         `/admin/packages/${params.id}/ocr-items`,
         { method: "POST" }
       );
-      const match = res.raw?.match(/\[[\s\S]*\]/);
+      let candidateText = res.raw || "";
+      try {
+        const envelope = JSON.parse(candidateText) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const extracted = envelope?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (typeof extracted === "string" && extracted.trim()) {
+          candidateText = extracted;
+        }
+      } catch {
+        // Fallback if raw is already plain text/JSON array
+      }
+      const cleanedText = candidateText.replace(/```json\s*|```/gi, "").trim();
+      const match = cleanedText.match(/\[[\s\S]*\]/);
       if (match) {
         const parsed = JSON.parse(match[0]) as Array<{
           name?: string;

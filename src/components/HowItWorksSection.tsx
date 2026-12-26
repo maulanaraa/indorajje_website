@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import {
   UserPlus,
   ShoppingBag,
@@ -80,14 +83,16 @@ export default function HowItWorksSection({
   hideCardButtons?: boolean;
   headingClassName?: string;
 } = {}) {
+  const [activeIdx, setActiveIdx] = useState<number>(0);
+
   return (
     <section
       data-theme="light"
-      className="relative w-full bg-[#f0f0f0] text-[var(--dark-main)]"
+      className={`relative w-full ${opsi3Colors ? "bg-white" : "bg-[#f0f0f0]"} text-[var(--dark-main)]`}
     >
       {/* Top upward-protruding light tab into dark (#010205) */}
-      <div className="w-full bg-[#010205] -mb-[2px] relative z-10">
-        <div className="h-[38px] bg-[#f0f0f0] notch-top-light" />
+      <div className="w-full bg-[#010205] -mb-[3px] relative z-10 overflow-hidden">
+        <div className={`h-[39px] translate-y-[1px] ${opsi3Colors ? "bg-white" : "bg-[#f0f0f0]"} notch-top-light`} />
       </div>
 
       <div className="max-w-[1440px] mx-auto px-6 md:px-12 pt-16 md:pt-24 pb-16 md:pb-20">
@@ -109,74 +114,124 @@ export default function HowItWorksSection({
 
         {/* 5-Column Grid: All 5 Steps Visible Without Horizontal Scroll */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {STEPS.map((item) => {
+          {STEPS.map((item, idx) => {
             const Icon = item.icon;
-            const frontStyles =
+            const defaultGradient =
+              idx % 2 === 0
+                ? "bg-gradient-to-br from-[#fafafa] via-[#0068A8]/[0.08] to-[#0068A8]/[0.24]"
+                : "bg-gradient-to-br from-[#fafafa] via-[#E01A35]/[0.08] to-[#E01A35]/[0.22]";
+            const hoverGradient =
+              idx % 2 === 0
+                ? "bg-gradient-to-br from-[#004E82] via-[#0068A8] to-[#3BA6E8]"
+                : "bg-gradient-to-br from-[#B01228] via-[#E01A35] to-[#FF6B7E]";
+            const legacyStyles =
               item.variant === "dark"
-                ? opsi3Colors
-                  ? "bg-[#0068A8] text-[#f9f9ff]"
-                  : "bg-[var(--dark-main)] text-[#f9f9ff]"
+                ? "bg-[var(--dark-main)] text-[#f9f9ff]"
                 : item.variant === "green"
                 ? "bg-[var(--brand-accent)] text-[#f9f9ff]"
                 : "bg-[#f9f9ff] text-[var(--dark-main)] border border-[var(--dark-main)]/10";
 
+            if (!opsi3Colors) {
+              return (
+                <div
+                  key={item.step}
+                  className={`min-h-[260px] md:min-h-[310px] rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden transition-transform duration-200 hover:-translate-y-1 ${legacyStyles}`}
+                >
+                  <div
+                    className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-20 bg-[#f0f0f0]"
+                    style={{
+                      clipPath: "polygon(0 18%, 100% 0, 100% 100%, 0 82%)",
+                    }}
+                  />
+                  <div className="flex items-center justify-between pr-3">
+                    <span className="text-xs opacity-80 font-semibold uppercase tracking-wider">
+                      {item.step}
+                    </span>
+                    <Icon className="w-5 h-5 opacity-90" />
+                  </div>
+                  <div className="flex flex-col gap-2.5 pr-3 mt-6">
+                    <h3 className="text-lg md:text-xl font-medium leading-[120%] tracking-[-0.02em]">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs sm:text-[13px] opacity-85 leading-relaxed">
+                      {item.description}
+                    </p>
+                    {!hideCardButtons && (
+                      <Link
+                        href={item.ctaHref}
+                        className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-4 py-2 text-xs font-medium w-fit mt-1"
+                      >
+                        {item.ctaLabel}
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
+            const isActive = activeIdx === idx;
             return (
               <div
                 key={item.step}
-                className="h-[290px] md:h-[330px] flip-card-perspective"
+                tabIndex={0}
+                onMouseEnter={() => setActiveIdx(idx)}
+                onFocus={() => setActiveIdx(idx)}
+                onClick={() => setActiveIdx(idx)}
+                className={`group min-h-[250px] md:min-h-[300px] rounded-2xl ${defaultGradient} text-[var(--dark-main)] p-6 flex flex-col justify-between relative overflow-hidden transition-all duration-300 focus-visible:outline-none cursor-pointer ${
+                  isActive ? "-translate-y-1" : "hover:-translate-y-1"
+                }`}
               >
-                <div className="flip-card-inner rounded-2xl">
-                  {/* Front Face */}
-                  <div
-                    className={`flip-card-face rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden ${frontStyles}`}
+                {/* Hover/Active Gradient Overlay */}
+                <div
+                  className={`absolute inset-0 transition-opacity duration-300 ${hoverGradient} ${
+                    isActive ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+
+                {/* Right Notch */}
+                <div
+                  className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-20 bg-white z-20"
+                  style={{
+                    clipPath: "polygon(0 18%, 100% 0, 100% 100%, 0 82%)",
+                  }}
+                />
+
+                <div className="relative z-10 flex items-center justify-between pr-3">
+                  <span
+                    className={`text-xs font-semibold uppercase tracking-wider transition-colors duration-300 ${
+                      isActive ? "text-[#f9f9ff]/85" : "text-slate-500"
+                    }`}
                   >
-                    <div
-                      className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-20 bg-[#f0f0f0]"
-                      style={{
-                        clipPath: "polygon(0 18%, 100% 0, 100% 100%, 0 82%)",
-                      }}
-                    />
+                    {item.step}
+                  </span>
+                  <Icon
+                    className={`w-5 h-5 transition-colors duration-300 ${
+                      isActive ? "text-[#f9f9ff]" : "text-[var(--dark-main)]/75"
+                    }`}
+                  />
+                </div>
 
-                    <div className="flex items-center justify-between pr-3">
-                      <span className="text-xs opacity-75 font-medium uppercase tracking-wider">
-                        {item.step}
-                      </span>
-                      <Icon className="w-5 h-5 opacity-85" />
-                    </div>
-
-                    <h3 className="text-lg md:text-xl font-medium leading-[122%] tracking-[-0.02em] pr-3">
-                      {item.title}
-                    </h3>
-                  </div>
-
-                  {/* Back Face */}
-                  <div className="flip-card-face flip-card-back rounded-2xl overflow-hidden relative bg-[var(--dark-main)] text-[#f9f9ff] p-6 flex flex-col justify-between">
-                    <div
-                      className="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-20 bg-[#f0f0f0] z-20"
-                      style={{
-                        clipPath: "polygon(0 18%, 100% 0, 100% 100%, 0 82%)",
-                      }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#0a1220] via-[var(--dark-main)] to-[#3b0b0e]" />
-
-                    <div className="relative z-10 flex items-center justify-between pr-3">
-                      <span className="text-xs text-[#f9f9ff] font-semibold uppercase tracking-wider">
-                        {item.step}
-                      </span>
-                      <Icon className="w-5 h-5 text-[#f9f9ff]" />
-                    </div>
-
-                    <div className="relative z-10 flex flex-col gap-3 pr-3">
-                      <h3 className="text-base md:text-lg font-medium leading-[120%] tracking-[-0.02em]">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs text-[#f9f9ff]/75 leading-relaxed">
+                <div className="relative z-10 flex flex-col pr-3 mt-6">
+                  <h3
+                    className={`text-lg md:text-xl font-medium leading-[120%] tracking-[-0.02em] transition-colors duration-300 ${
+                      isActive ? "text-[#f9f9ff]" : "text-[var(--dark-main)]"
+                    }`}
+                  >
+                    {item.title}
+                  </h3>
+                  <div
+                    className={`grid transition-all duration-300 ease-out ${
+                      isActive ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="pt-2.5 text-xs sm:text-[13px] text-[#f9f9ff]/90 leading-relaxed">
                         {item.description}
                       </p>
                       {!hideCardButtons && (
                         <Link
                           href={item.ctaHref}
-                          className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-4 py-2 text-xs font-medium w-fit mt-0.5"
+                          className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-4 py-2 text-xs font-medium w-fit mt-3"
                         >
                           {item.ctaLabel}
                         </Link>

@@ -6,9 +6,11 @@ import ScrollReveal from "@/components/ScrollReveal";
 export default function Footer({
   hidePortalLinks = false,
   variant = "default",
+  logoVariant = "default",
 }: {
   hidePortalLinks?: boolean;
   variant?: "default" | "light";
+  logoVariant?: "default" | "opsi1";
 } = {}) {
   const isLight = variant === "light";
 
@@ -25,7 +27,36 @@ export default function Footer({
           {/* Left Column: Brand & Credentials */}
           <div className="lg:col-span-5 flex flex-col gap-6">
             <Link href="/" className="w-fit transition-opacity hover:opacity-85">
-              <IndoRaajjeLogo dark={isLight} />
+              {logoVariant === "opsi1" ? (
+                <span className="inline-flex items-center gap-2.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/indoraajje-express-logo.jpg"
+                    alt="IndoRaajje Express"
+                    width={36}
+                    height={36}
+                    className="h-9 w-9 rounded-full object-cover"
+                  />
+                  <span className="flex flex-col leading-[0.95]">
+                    <span
+                      className={`text-base font-extrabold tracking-tight ${
+                        isLight ? "text-[#0068A8]" : "text-white"
+                      }`}
+                    >
+                      INDORAAJJE
+                    </span>
+                    <span
+                      className={`-mt-0.5 text-[10px] font-bold tracking-[0.22em] ${
+                        isLight ? "text-[#E01A35]" : "text-white"
+                      }`}
+                    >
+                      EXPRESS
+                    </span>
+                  </span>
+                </span>
+              ) : (
+                <IndoRaajjeLogo dark={isLight} />
+              )}
             </Link>
 
             <div className={`text-sm space-y-1 ${isLight ? "text-slate-600" : "text-[#f9f9ff]/65"}`}>

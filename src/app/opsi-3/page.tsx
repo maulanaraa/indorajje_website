@@ -11,7 +11,7 @@ import Footer from "@/components/Footer";
 import { OFFICIAL_MARKETPLACES } from "@/data/indoraajjeData";
 
 const OPSI3_SECTION_HEADING =
-  "text-[2.25rem] sm:text-[3rem] md:text-[3.5rem] font-medium leading-[110%] tracking-[-0.02em]";
+  "text-[1.875rem] sm:text-[2.5rem] md:text-[3rem] font-medium leading-[110%] tracking-[-0.02em]";
 
 export default function Opsi3Page() {
   return (
@@ -157,7 +157,7 @@ export default function Opsi3Page() {
         />
         <CtaSection />
       </main>
-      <Footer hidePortalLinks />
+      <Footer hidePortalLinks logoVariant="opsi1" />
     </div>
   );
 }

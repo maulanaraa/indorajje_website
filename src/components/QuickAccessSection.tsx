@@ -4,7 +4,7 @@ import SpotlightGridOverlay from "@/components/SpotlightGridOverlay";
 
 export default function QuickAccessSection() {
   return (
-    <SpotlightGridOverlay className="relative w-full bg-dark-step-3 text-[#f9f9ff] min-h-[75vh] md:min-h-[85vh] flex items-center justify-center py-32 md:py-44 overflow-hidden">
+    <SpotlightGridOverlay className="relative w-full bg-dark-step-3 text-[#f9f9ff] md:min-h-[65vh] flex items-center justify-center py-28 md:py-36 overflow-hidden">
       <ScrollReveal className="relative z-10 max-w-[1440px] mx-auto px-6 md:px-12 text-center">
         <p className="text-base md:text-lg font-normal tracking-[-0.02em] text-[#f9f9ff]/75 mb-4">
           Quick access to essential tools

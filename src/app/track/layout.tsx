@@ -53,7 +53,7 @@ export default function TrackLayout({ children }: { children: React.ReactNode })
         <div className="-mt-12">{children}</div>
       </div>
 
-      <Footer hidePortalLinks variant="light" />
+      <Footer hidePortalLinks variant="light" logoVariant="opsi1" />
     </div>
   );
 }

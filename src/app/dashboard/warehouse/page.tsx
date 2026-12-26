@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { INITIAL_WAREHOUSE_PACKAGES } from "@/data/mock-dashboard";
-import { apiFetch, hasAuthToken } from "@/lib/api-client";
+import { apiFetch, hasAuthToken, uploadPdfToPresignedUrl } from "@/lib/api-client";
 import { formatDate } from "@/lib/format-date";
 import { useDemoMode } from "@/lib/use-demo-mode";
 import { WarehousePackage } from "@/types/dashboard";
@@ -394,6 +394,9 @@ export default function WarehouseCheckoutPage() {
                           setUploadingPkgId(pkg.id);
                           try {
                             let fileKeyToSave = file.name;
+                            const isPdf =
+                              file.type === "application/pdf" ||
+                              file.name.toLowerCase().endsWith(".pdf");
                             if (file.type.startsWith("image/")) {
                               fileKeyToSave = await new Promise<string>((resolve, reject) => {
                                 const reader = new FileReader();
@@ -401,6 +404,8 @@ export default function WarehouseCheckoutPage() {
                                 reader.onerror = () => reject(new Error("Failed reading image file."));
                                 reader.readAsDataURL(file);
                               });
+                            } else if (isPdf && hasAuthToken()) {
+                              fileKeyToSave = await uploadPdfToPresignedUrl("INVOICE", file);
                             }
                             if (hasAuthToken()) {
                               await apiFetch(`/customer/packages/${pkg.id}/invoice`, {
@@ -416,10 +421,16 @@ export default function WarehouseCheckoutPage() {
                               )
                             );
                             const previewUrl = URL.createObjectURL(file);
-                            setUploadedInvoices((prev) => ({
-                              ...prev,
-                              [pkg.id]: { name: file.name, url: previewUrl },
-                            }));
+                            setUploadedInvoices((prev) => {
+                              const prevUrl = prev[pkg.id]?.url;
+                              if (prevUrl && prevUrl.startsWith("blob:")) {
+                                URL.revokeObjectURL(prevUrl);
+                              }
+                              return {
+                                ...prev,
+                                [pkg.id]: { name: file.name, url: previewUrl },
+                              };
+                            });
                             showToast(
                               `Invoice uploaded for ${pkg.packageNo}. Waiting for admin review.`,
                               "success"

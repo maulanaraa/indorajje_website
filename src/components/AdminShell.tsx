@@ -218,6 +218,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   })();
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [openMenu, setOpenMenu] = useState<"notifications" | "profile" | null>(null);
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -489,7 +490,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <nav className="mt-4 space-y-3">
-              {ADMIN_NAV.map((group) => {
+              {ADMIN_NAV.filter((group) => group.key !== "settings" || user?.role === "SUPER_ADMIN").map((group) => {
                 const Icon = group.icon;
                 const isActiveGroup = group.key === activeGroup.key;
                 return (
@@ -561,11 +562,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {!isDetailPage && (
-            <div className="hidden max-w-md flex-1 sm:block">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent("admin:search", { detail: searchQuery.trim() }));
+              }}
+              className="hidden max-w-md flex-1 sm:block"
+            >
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setSearchQuery(next);
+                    window.dispatchEvent(new CustomEvent("admin:search", { detail: next.trim() }));
+                  }}
                   placeholder={
                     isExportRoute
                       ? "Search"
@@ -575,12 +588,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                       ? "Search by otp no, tracking or suite no"
                       : pathname.startsWith("/admin/packages")
                       ? "Search by package no, tracking or suite no"
+                      : pathname.startsWith("/admin/customers")
+                      ? "Search by name, email, phone or suite no"
                       : "Search package, shipment, suite no..."
                   }
                   className="w-full rounded-md bg-slate-100 py-2 pl-9 pr-4 text-sm text-[var(--dark-main)] placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[var(--brand-accent)]"
                 />
               </div>
-            </div>
+            </form>
           )}
 
           <div className="relative z-50 flex items-center gap-3">

@@ -55,7 +55,7 @@ const INITIAL_VENDORS = ["Shopee", "Tokopedia", "Lazada", "Blibli", "JNE", "J&T 
 export default function AdminPackagesPage() {
   const router = useRouter();
 
-  const [packages, setPackages] = useState<ExtendedPackageRow[]>(ADMIN_PACKAGES);
+  const [packages, setPackages] = useState<ExtendedPackageRow[]>([]);
   const [customersList, setCustomersList] = useState(
     ADMIN_CUSTOMERS.map((c) => ({ id: c.id, name: c.name, suiteNo: c.suiteNo }))
   );
@@ -112,7 +112,10 @@ export default function AdminPackagesPage() {
   }, [modalOpen]);
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      setPackages(ADMIN_PACKAGES);
+      return;
+    }
     apiFetch<{
       packages?: Array<{
         id: string;
@@ -130,7 +133,7 @@ export default function AdminPackagesPage() {
       }>;
     }>("/admin/packages")
       .then((res) => {
-        if (Array.isArray(res.packages) && res.packages.length > 0) {
+        if (Array.isArray(res.packages)) {
           setPackages(
             res.packages.map((p) => ({
               id: p.id,
@@ -161,7 +164,7 @@ export default function AdminPackagesPage() {
       customers?: Array<{ id: string; name: string; suiteNo: string }>;
     }>("/admin/customers?limit=100")
       .then((res) => {
-        if (Array.isArray(res.customers) && res.customers.length > 0) {
+        if (Array.isArray(res.customers)) {
           setCustomersList(res.customers);
         }
       })
@@ -188,7 +191,10 @@ export default function AdminPackagesPage() {
       .toFixed(2)
   );
 
+  const [page, setPage] = useState(1);
   const filtered = packages.filter((p) => statusFilter === "ALL" || p.status === statusFilter);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / 15)));
+  const paginatedPackages = filtered.slice((safePage - 1) * 15, safePage * 15);
 
   function showToast(msg: string, variant: FloatingToastVariant = "success") {
     setToastVariant(variant);
@@ -240,7 +246,7 @@ export default function AdminPackagesPage() {
               suiteNo: cust.suiteNo,
               rackCode: rack,
               localTrackingNo: tracking,
-              courierLocal: "JNE",
+              courierLocal: vendor || "JNE",
               categories: categories.trim() || "GENERAL CARGO",
               description: remarks.trim() || "Inbound Package",
               actualWeightKg: weight,
@@ -264,7 +270,7 @@ export default function AdminPackagesPage() {
           packageNo: res.packageNo || `PKG-${nextSeq}`,
           rack,
           trackingNo: tracking,
-          courierLocal: "JNE",
+          courierLocal: vendor || "JNE",
           customerName: cust.name,
           suiteNo: cust.suiteNo,
           receivedAt: new Date().toLocaleString("en-US", {
@@ -402,7 +408,14 @@ export default function AdminPackagesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
-                  {filtered.map((pkg, idx) => (
+                  {filtered.length === 0 && (
+                    <tr>
+                      <td colSpan={10} className="px-4 py-10 text-center text-sm text-slate-500">
+                        No packages found.
+                      </td>
+                    </tr>
+                  )}
+                  {paginatedPackages.map((pkg, idx) => (
                     <tr key={pkg.id} className="hover:bg-[#f9f9ff]">
                       <td className="px-4 py-3.5 text-slate-500">{idx + 1}</td>
                       <td className="px-4 py-3.5">
@@ -546,7 +559,7 @@ export default function AdminPackagesPage() {
                 </tbody>
               </table>
             </div>
-            <AdminPaginator total={filtered.length} />
+            <AdminPaginator total={filtered.length} page={safePage} pageSize={15} onPageChange={setPage} />
           </div>
 
       {/* Modal: Register Package (Full Multi-Piece + Supplier) */}

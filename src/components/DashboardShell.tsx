@@ -15,7 +15,8 @@ import {
 } from "@/lib/api-client";
 import {
   Boxes,
-  FileUp,
+  Check,
+  Copy,
   LayoutDashboard,
   LogOut,
   PlaneTakeoff,
@@ -25,12 +26,12 @@ import {
 } from "lucide-react";
 
 const MENU_ITEMS = [
-  { href: "/dashboard", label: "Overview & Suite", icon: LayoutDashboard },
-  { href: "/dashboard/assisted-shopping", label: "Assisted Shopping", icon: ShoppingBag },
-  { href: "/dashboard/warehouse", label: "Warehouse & Ship", icon: Boxes },
-  { href: "/dashboard/shipments", label: "Shipment History", icon: PlaneTakeoff },
-  { href: "/dashboard/invoices", label: "Invoices & Billing", icon: ReceiptText },
-  { href: "/dashboard/account", label: "Account Information", icon: UserCheck },
+  { href: "/dashboard", label: "Overview & Suite", shortLabel: "Home", icon: LayoutDashboard },
+  { href: "/dashboard/assisted-shopping", label: "Assisted Shopping", shortLabel: "Shopping", icon: ShoppingBag },
+  { href: "/dashboard/warehouse", label: "Warehouse & Ship", shortLabel: "Warehouse", icon: Boxes },
+  { href: "/dashboard/shipments", label: "Shipment History", shortLabel: "Shipments", icon: PlaneTakeoff },
+  { href: "/dashboard/invoices", label: "Invoices & Billing", shortLabel: "Invoices", icon: ReceiptText },
+  { href: "/dashboard/account", label: "Account Information", shortLabel: "Account", icon: UserCheck },
 ];
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -38,6 +39,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [suiteCopied, setSuiteCopied] = useState(false);
 
   useEffect(() => {
     const stored = getStoredAuth();
@@ -79,6 +81,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const displayName = user?.name || DEMO_CUSTOMER.name;
   const displaySuite = user?.suiteNo || DEMO_CUSTOMER.suiteId;
 
+  async function handleCopySuite() {
+    try {
+      await navigator.clipboard.writeText(displaySuite);
+      setSuiteCopied(true);
+      setTimeout(() => setSuiteCopied(false), 1500);
+    } catch {
+      // Ignore if clipboard API is unavailable
+    }
+  }
+
   return (
     <div
       style={
@@ -87,11 +99,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           "--brand-accent-hover": "#005488",
         } as React.CSSProperties
       }
-      className="portal-theme min-h-screen overflow-x-hidden bg-[#f9f9ff] text-[var(--dark-main)]"
+      className="portal-theme min-h-screen overflow-x-hidden bg-[#f0f0f0] text-[var(--dark-main)]"
     >
       {/* White Header Bar with Opsi-1 Blue & Red accents */}
       <header className="border-b border-slate-200 bg-white text-slate-800">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link href="/" className="inline-flex items-center gap-2.5 transition-opacity hover:opacity-85">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -124,19 +136,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-4">
-            <div className="hidden text-right sm:block">
-              <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                Customer Portal
-              </p>
-              <p className="text-sm font-semibold text-slate-900">{displayName}</p>
-            </div>
-            <div className="rounded-full border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-3 py-1 sm:px-4 sm:py-1.5 text-right">
-              <span className="text-[11px] font-medium text-slate-600">Suite ID: </span>
-              <span className="tabular-nums text-xs font-bold text-[var(--brand-accent)]">
-                {displaySuite}
-              </span>
-            </div>
+          <div className="flex items-center gap-2.5">
             {user && (
               <button
                 type="button"
@@ -145,20 +145,59 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   setUser(null);
                   router.push("/login");
                 }}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-[#E01A35] hover:text-[#E01A35] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#E01A35] hover:text-[#E01A35] transition-colors cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Log Out</span>
+                <span>Log Out</span>
               </button>
             )}
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+      <div className="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6 lg:py-8">
         <div className="grid gap-6 lg:grid-cols-12">
-          <aside className="min-w-0 lg:col-span-3">
-            <nav className="flex max-w-full gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm lg:flex-col">
+          <aside className="min-w-0 lg:col-span-3 space-y-4">
+            {/* Customer & Suite ID Card (Opsi 1: above sidebar on desktop, top on mobile) */}
+            <div className="rounded-2xl bg-gradient-to-br from-[#00558B] via-[#0068A8] to-[#0077BE] p-4 sm:p-5 text-white shadow-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/75">
+                Customer Portal
+              </p>
+              <p className="mt-1 truncate text-base font-bold text-white">
+                {displayName}
+              </p>
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-white/15 px-3 py-2 backdrop-blur-xs">
+                <div className="min-w-0">
+                  <span className="block text-[10px] uppercase tracking-wider text-white/75">
+                    Suite ID
+                  </span>
+                  <span className="tabular-nums text-sm font-bold text-white">
+                    {displaySuite}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopySuite}
+                  aria-label="Copy Suite ID"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-[#070a0f] transition-colors hover:bg-slate-200 cursor-pointer"
+                >
+                  {suiteCopied ? (
+                    <>
+                      <Check className="h-3 w-3 text-[#E01A35]" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      Copy
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop Sidebar Menu */}
+            <nav className="hidden lg:flex lg:flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm">
               {MENU_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
@@ -166,13 +205,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                    className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
                       active
-                        ? "bg-[var(--brand-accent)] text-white shadow-sm"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-[var(--dark-main)]"
+                        ? "bg-[#f0f0f0] font-semibold text-[#070a0f]"
+                        : "font-medium text-slate-600 hover:bg-slate-50 hover:text-[#070a0f]"
                     }`}
                   >
-                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-white" : ""}`} />
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-[#070a0f]" : ""}`} />
                     <span>{item.label}</span>
                   </Link>
                 );
@@ -183,6 +222,33 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <main className="min-w-0 lg:col-span-9">{children}</main>
         </div>
       </div>
+
+      {/* Mobile Floating Bottom Navigation Bar */}
+      <nav
+        aria-label="Customer Portal Navigation"
+        className="lg:hidden fixed bottom-3 inset-x-3 z-50 rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md p-1.5 shadow-xl"
+      >
+        <div className="grid grid-cols-6 gap-1">
+          {MENU_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 px-1 text-[10px] transition-colors ${
+                  active
+                    ? "bg-[#f0f0f0] font-semibold text-[#070a0f]"
+                    : "font-medium text-slate-500 hover:text-[#070a0f]"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate max-w-full leading-none">{item.shortLabel}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

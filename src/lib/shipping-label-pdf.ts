@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import JsBarcode from "jsbarcode";
 import QRCode from "qrcode";
+import { loadIndoRaajjeLogoDataUrl } from "./freight-invoice-pdf";
 
 export interface ShippingLabelData {
   courier: string;
@@ -88,6 +89,14 @@ function countryToShortCode(country: string, explicit?: string): string {
   return c.slice(0, 2) || "INT";
 }
 
+function formatLabelCourierTier(rawCourier: string): string {
+  const c = (rawCourier || "").trim().toUpperCase();
+  if (c === "REDBOX") return "REDBOX";
+  if (c === "EMS" || c === "INDORAAJJE_REGULAR" || c === "REGULAR") return "REGULAR";
+  if (c === "GOORITA" || c === "INDORAAJJE_PRIORITY" || c === "PRIORITY") return "PRIORITY";
+  return "EXPRESS";
+}
+
 async function buildShippingLabelDoc(
   data: ShippingLabelData,
   singlePieceIndex?: number
@@ -104,7 +113,13 @@ async function buildShippingLabelDoc(
   const refCode = formatIdrjReference(data.reference);
   const categoriesText = extractLabelCategories(data.categories);
   const mainBarcode = renderBarcodeDataUrl(tracking);
-  const qrImg = await renderQrDataUrl(`https://indoraajje.id/track/${encodeURIComponent(tracking)}`);
+  const [qrImg, logoDataUrl] = await Promise.all([
+    renderQrDataUrl(`https://indoraajje.id/track/${encodeURIComponent(tracking)}`),
+    loadIndoRaajjeLogoDataUrl(),
+  ]);
+  const brandBlue: [number, number, number] = [0, 104, 168];
+  const brandRed: [number, number, number] = [208, 33, 38];
+  const tierLabel = formatLabelCourierTier(data.courier);
 
   pieceIndices.forEach((pieceIdx, pageIdx) => {
     if (pageIdx > 0) doc.addPage([100, 150], "portrait");
@@ -118,39 +133,53 @@ async function buildShippingLabelDoc(
     doc.roundedRect(3, 3, 94, 144, 2, 2);
 
     // 1. Header row: Brand / Courier + Route ID->MV + 4-digit code
-    doc.setFillColor(185, 28, 28);
-    doc.roundedRect(5.5, 5.5, 6.5, 6.5, 1, 1, "F");
-    doc.setDrawColor(255, 255, 255);
-    doc.setLineWidth(0.5);
-    doc.rect(7, 7, 2.4, 2.4);
-    doc.rect(8.5, 8.5, 2.2, 2.2);
+    let drewLogo = false;
+    if (logoDataUrl) {
+      try {
+        doc.addImage(logoDataUrl, "PNG", 5.2, 5.2, 7.5, 7.5);
+        drewLogo = true;
+      } catch {
+        // fallback below
+      }
+    }
+    if (!drewLogo) {
+      doc.setFillColor(...brandRed);
+      doc.roundedRect(5.5, 5.5, 6.5, 6.5, 1, 1, "F");
+      doc.setDrawColor(255, 255, 255);
+      doc.setLineWidth(0.5);
+      doc.rect(7, 7, 2.4, 2.4);
+      doc.rect(8.5, 8.5, 2.2, 2.2);
+    }
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
-    doc.setTextColor(15, 23, 42);
-    doc.text("INDORAAJJE", 13.5, 9.8);
+    doc.setTextColor(...brandBlue);
+    doc.text("INDORAAJJE", 13.8, 9.8);
     doc.setFontSize(6);
-    doc.setTextColor(100, 116, 139);
-    doc.text((data.courier || "EXPRESS").toUpperCase(), 13.5, 12.4);
+    doc.setTextColor(...brandRed);
+    doc.text(tierLabel, 13.8, 12.4);
 
     // Route box ID -> MV
-    doc.setFillColor(15, 23, 42);
+    doc.setFillColor(...brandBlue);
     doc.roundedRect(50, 5.5, 10, 7, 0.8, 0.8, "F");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.setTextColor(255, 255, 255);
     doc.text("ID", 55, 10.3, { align: "center" });
 
-    doc.setDrawColor(15, 23, 42);
+    doc.setDrawColor(...brandBlue);
     doc.setLineWidth(0.35);
     doc.roundedRect(60, 5.5, 11, 7, 0.8, 0.8);
-    doc.setTextColor(15, 23, 42);
+    doc.setTextColor(...brandBlue);
     doc.text(shortDest, 65.5, 10.3, { align: "center" });
 
     // 4-digit box
+    doc.setDrawColor(...brandRed);
     doc.roundedRect(72.5, 5.5, 22, 7, 0.8, 0.8);
+    doc.setTextColor(...brandRed);
     doc.setFontSize(12);
     doc.text(tail4, 83.5, 10.5, { align: "center" });
+    doc.setDrawColor(15, 23, 42);
 
     // 2. Metrics Grid + QR Code
     doc.setLineWidth(0.3);
@@ -180,7 +209,7 @@ async function buildShippingLabelDoc(
     doc.addImage(qrImg, "PNG", 77.5, 14.5, 17, 17);
 
     // 3. Main Tracking Barcode
-    doc.setFillColor(15, 23, 42);
+    doc.setFillColor(...brandBlue);
     doc.rect(3, 33.5, 94, 2.2, "F");
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6);
@@ -194,7 +223,7 @@ async function buildShippingLabelDoc(
     doc.text(tracking, 50, 56, { align: "center" });
 
     // 4. FROM (no shopme logo, per client revision)
-    doc.setFillColor(15, 23, 42);
+    doc.setFillColor(...brandBlue);
     doc.rect(3, 58, 94, 5.5, "F");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.5);

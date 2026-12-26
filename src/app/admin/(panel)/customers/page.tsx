@@ -28,6 +28,9 @@ interface ExtendedCustomer extends AdminCustomerRow {
   gender?: string;
   dob?: string;
   addresses?: string[];
+  packagesCount?: number;
+  shipmentsCount?: number;
+  totalWeightKg?: number;
 }
 
 const INITIAL_EXTENDED: ExtendedCustomer[] = ADMIN_CUSTOMERS.map((c) => ({
@@ -43,6 +46,7 @@ export default function AdminCustomersPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [verifyFilter, setVerifyFilter] = useState("ALL");
   const [emailVerifiedFilter, setEmailVerifiedFilter] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [createOpen, setCreateOpen] = useState(false);
   const [viewCustomer, setViewCustomer] = useState<ExtendedCustomer | null>(null);
@@ -80,14 +84,33 @@ export default function AdminCustomersPage() {
       .catch(() => {});
   }, []);
 
-  const hasFilter =
-    statusFilter !== "ALL" || verifyFilter !== "ALL" || emailVerifiedFilter !== "ALL";
+  useEffect(() => {
+    function onSearch(ev: Event) {
+      const custom = ev as CustomEvent<string>;
+      setSearchQuery(typeof custom.detail === "string" ? custom.detail.toLowerCase() : "");
+    }
+    window.addEventListener("admin:search", onSearch);
+    return () => window.removeEventListener("admin:search", onSearch);
+  }, []);
 
+  const hasFilter =
+    statusFilter !== "ALL" ||
+    verifyFilter !== "ALL" ||
+    emailVerifiedFilter !== "ALL" ||
+    searchQuery !== "";
+
+  const [page, setPage] = useState(1);
   const filtered = customers.filter((c) => {
     if (statusFilter === "ACTIVE" && !c.active) return false;
     if (statusFilter === "INACTIVE" && c.active) return false;
     if (verifyFilter === "YES" && !c.verified) return false;
     if (verifyFilter === "NO" && c.verified) return false;
+    if (emailVerifiedFilter === "YES" && !c.verified) return false;
+    if (emailVerifiedFilter === "NO" && c.verified) return false;
+    if (searchQuery) {
+      const hay = `${c.name} ${c.email} ${c.suiteNo} ${c.phone}`.toLowerCase();
+      if (!hay.includes(searchQuery)) return false;
+    }
     return true;
   });
 
@@ -246,7 +269,12 @@ export default function AdminCustomersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
-              {filtered.map((c) => (
+              {filtered
+                .slice(
+                  (Math.min(page, Math.max(1, Math.ceil(filtered.length / 15))) - 1) * 15,
+                  Math.min(page, Math.max(1, Math.ceil(filtered.length / 15))) * 15
+                )
+                .map((c) => (
                 <tr key={c.id} className="hover:bg-[#f9f9ff]">
                   <td className="px-4 py-3.5 tabular-nums font-semibold text-[var(--dark-main)]">
                     <CopyableText
@@ -271,7 +299,9 @@ export default function AdminCustomersPage() {
                       className="font-medium text-slate-800"
                       onCopied={(lbl, val) => showToast(`Copied ${lbl}: ${val}`, "neutral")}
                     />
-                    <p className="text-[11px] text-slate-400">Email verified on 20 Nov 2026</p>
+                    <p className="text-[11px] text-slate-400">
+                      {c.verified ? "Email verified" : "Email unverified"}
+                    </p>
                   </td>
                   <td className="px-4 py-3.5 text-slate-600">
                     <CopyableText
@@ -326,13 +356,33 @@ export default function AdminCustomersPage() {
                       <div className="absolute right-4 top-12 z-30 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
+                            setMenuOpenId(null);
+                            if (hasAuthToken()) {
+                              try {
+                                const res = await apiFetch<{ verified: boolean }>(
+                                  `/admin/customers/${c.id}/toggle-verified`,
+                                  { method: "POST" }
+                                );
+                                setCustomers((prev) =>
+                                  prev.map((item) =>
+                                    item.id === c.id ? { ...item, verified: res.verified } : item
+                                  )
+                                );
+                                showToast(`Updated verification status for ${c.name}.`);
+                              } catch (err) {
+                                showToast(
+                                  err instanceof Error ? err.message : "Failed to update verification",
+                                  "error"
+                                );
+                              }
+                              return;
+                            }
                             setCustomers((prev) =>
                               prev.map((item) =>
                                 item.id === c.id ? { ...item, verified: !item.verified } : item
                               )
                             );
-                            setMenuOpenId(null);
                             showToast(`Updated verification status for ${c.name}.`);
                           }}
                           className="block w-full rounded-lg px-3 py-2 text-xs text-slate-700 hover:bg-[#f9f9ff] cursor-pointer"
@@ -341,8 +391,22 @@ export default function AdminCustomersPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             setMenuOpenId(null);
+                            if (hasAuthToken()) {
+                              try {
+                                await apiFetch(`/admin/customers/${c.id}/resend-verify`, {
+                                  method: "POST",
+                                });
+                                showToast(`Verification link resent to ${c.email}.`);
+                              } catch (err) {
+                                showToast(
+                                  err instanceof Error ? err.message : "Failed to resend verification email",
+                                  "error"
+                                );
+                              }
+                              return;
+                            }
                             showToast(`Verification link resent to ${c.email}.`);
                           }}
                           className="flex w-full items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-[var(--brand-accent)] hover:bg-[#f9f9ff] cursor-pointer"
@@ -358,7 +422,12 @@ export default function AdminCustomersPage() {
             </tbody>
           </table>
         </div>
-        <AdminPaginator total={filtered.length} />
+        <AdminPaginator
+          total={filtered.length}
+          page={Math.min(page, Math.max(1, Math.ceil(filtered.length / 15)))}
+          pageSize={15}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Modal: Create Customer */}
@@ -381,8 +450,9 @@ export default function AdminCustomersPage() {
 
             <div className="grid gap-3 sm:grid-cols-2 text-xs">
               <div>
-                <label className="mb-1 block font-medium text-slate-600">Name *</label>
+                <label htmlFor="cust-name" className="mb-1 block font-medium text-slate-600">Name *</label>
                 <input
+                  id="cust-name"
                   type="text"
                   required
                   value={newName}
@@ -391,10 +461,11 @@ export default function AdminCustomersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-medium text-slate-600">
+                <label htmlFor="cust-id-card" className="mb-1 block font-medium text-slate-600">
                   ID Card / Passport No.
                 </label>
                 <input
+                  id="cust-id-card"
                   type="text"
                   value={newIdCard}
                   onChange={(e) => setNewIdCard(e.target.value)}
@@ -402,8 +473,9 @@ export default function AdminCustomersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-medium text-slate-600">Email *</label>
+                <label htmlFor="cust-email" className="mb-1 block font-medium text-slate-600">Email *</label>
                 <input
+                  id="cust-email"
                   type="email"
                   required
                   value={newEmail}
@@ -412,8 +484,9 @@ export default function AdminCustomersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-medium text-slate-600">Contact Number</label>
+                <label htmlFor="cust-phone" className="mb-1 block font-medium text-slate-600">Contact Number</label>
                 <input
+                  id="cust-phone"
                   type="text"
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
@@ -421,8 +494,9 @@ export default function AdminCustomersPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block font-medium text-slate-600">Gender</label>
+                <label htmlFor="cust-gender" className="mb-1 block font-medium text-slate-600">Gender</label>
                 <select
+                  id="cust-gender"
                   value={newGender}
                   onChange={(e) => setNewGender(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[var(--dark-main)] focus:border-[var(--brand-accent)] focus:outline-none"
@@ -529,17 +603,23 @@ export default function AdminCustomersPage() {
                 <p className="text-slate-500 inline-flex items-center gap-1">
                   <Package className="h-3.5 w-3.5 text-[var(--brand-accent)]" /> Package Total
                 </p>
-                <p className="mt-1 text-xl font-bold text-[var(--dark-main)] tabular-nums">4</p>
+                <p className="mt-1 text-xl font-bold text-[var(--dark-main)] tabular-nums">
+                  {viewCustomer.packagesCount ?? 0}
+                </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-3.5">
                 <p className="text-slate-500 inline-flex items-center gap-1">
                   <Ship className="h-3.5 w-3.5 text-[var(--brand-accent)]" /> Shipment Total
                 </p>
-                <p className="mt-1 text-xl font-bold text-[var(--dark-main)] tabular-nums">2</p>
+                <p className="mt-1 text-xl font-bold text-[var(--dark-main)] tabular-nums">
+                  {viewCustomer.shipmentsCount ?? 0}
+                </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-[#f9f9ff] p-3.5">
                 <p className="text-slate-500">Total Weight</p>
-                <p className="mt-1 text-xl font-bold text-[var(--dark-main)] tabular-nums">6.40 kg</p>
+                <p className="mt-1 text-xl font-bold text-[var(--dark-main)] tabular-nums">
+                  {(viewCustomer.totalWeightKg ?? 0).toFixed(2)} kg
+                </p>
               </div>
             </div>
 

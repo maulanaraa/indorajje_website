@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
   apiFetch,
   getPresignedViewUrl,
+  getStoredAuth,
   hasAuthToken,
   uploadPackagePhotoToPresignedUrl,
 } from "@/lib/api-client";
@@ -95,6 +96,7 @@ type ShipmentDetailResponse = {
     volWeightKg: number;
     declaredValueUsd: number;
     description: string;
+    categories?: string;
     rackCode: string;
   }>;
   items: CommercialInvoiceItem[];
@@ -102,11 +104,14 @@ type ShipmentDetailResponse = {
 
 export default function AdminShipmentDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const isSuperAdmin = getStoredAuth().user?.role === "SUPER_ADMIN";
   const [sh, setSh] = useState<AdminShipmentRow & { invoiceId?: string; invoiceNo?: string; totalWeightKg?: number; shippingFeeUsd?: number }>(
     () => ADMIN_SHIPMENTS.find((s) => s.id === params.id) ?? ADMIN_SHIPMENTS[0]
   );
   const [detail, setDetail] = useState<ShipmentDetailResponse | null>(null);
   const [approved, setApproved] = useState(sh.payment === "PAID");
+  const [actionBusy, setActionBusy] = useState(false);
   const [locked, setLocked] = useState(true);
   const [logs, setLogs] = useState([
     { id: "sl-1", text: "Shipment created from consolidated packages", at: "26 Nov 2026, 09:20" },
@@ -132,6 +137,14 @@ export default function AdminShipmentDetailPage() {
   const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
   const [updateInfoOpen, setUpdateInfoOpen] = useState(false);
   const [updatingPieces, setUpdatingPieces] = useState(false);
+  const [trackingModalOpen, setTrackingModalOpen] = useState(false);
+  const [trackingAwbInput, setTrackingAwbInput] = useState("");
+  const [trackingStatusInput, setTrackingStatusInput] = useState<
+    "WAREHOUSE_RECEIVED" | "IN_TRANSIT" | "CUSTOMS_CLEARANCE" | "OUT_FOR_DELIVERY" | "DELIVERED" | "EXCEPTION_HOLD"
+  >("IN_TRANSIT");
+  const [trackingLocationInput, setTrackingLocationInput] = useState("Tangerang Warehouse, ID");
+  const [trackingDescInput, setTrackingDescInput] = useState("");
+  const [trackingSaving, setTrackingSaving] = useState(false);
   const [piecesList, setPiecesList] = useState<
     Array<{ id: string; weightKg: string; lengthCm: string; widthCm: string; heightCm: string }>
   >([
@@ -165,7 +178,11 @@ export default function AdminShipmentDetailPage() {
         ? items.reduce((s, it) => s + (it.totalAmountUsd || 0), 0)
         : 120;
     const totalPieces = Math.max(1, detail?.packages?.length ?? sh.packagesCount ?? 1);
-    const categories = items.length > 0 ? items.map((it) => it.name) : ["General Cargo"];
+    const pkgCategories = (detail?.packages ?? [])
+      .flatMap((p) => (p.categories || "").split(","))
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const categories = pkgCategories.length > 0 ? pkgCategories : ["General Cargo"];
 
     const labelData: ShippingLabelData = {
       courier: detail?.shipment.courier || sh.courier,
@@ -322,6 +339,100 @@ export default function AdminShipmentDetailPage() {
   const displayWeightKg = detail?.shipment.totalWeightKg ?? sh.totalWeightKg ?? 4.5;
   const displayInvoiceNo = detail?.shipment.invoiceNo || sh.invoiceNo || "INV/ID/2026/455";
   const displayFreightUsd = detail?.shipment.shippingFeeUsd ?? sh.shippingFeeUsd ?? 56.25;
+  const currentStatus = String(detail?.shipment.status || sh.status || "").toUpperCase();
+  const isShipped = currentStatus === "SHIPPED" || currentStatus === "DELIVERED";
+  const isReadyToShip = currentStatus === "READY_TO_SHIP" || currentStatus === "READY TO SHIP";
+
+  async function handleApprovePayment() {
+    if (approved || actionBusy) return;
+    setActionBusy(true);
+    try {
+      if (hasAuthToken() && sh.invoiceId) {
+        await apiFetch(`/admin/invoices/${sh.invoiceId}/approve`, {
+          method: "POST",
+        });
+      }
+      setApproved(true);
+      setSh((prev) => ({ ...prev, payment: "PAID" }));
+      setDetail((prev) =>
+        prev
+          ? { ...prev, shipment: { ...prev.shipment, payment: "PAID" } }
+          : prev
+      );
+      showToast("Payment approved.", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to approve payment.", "error");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleDepartOrigin() {
+    if (!approved || isShipped || actionBusy) return;
+    setActionBusy(true);
+    try {
+      if (hasAuthToken()) {
+        await apiFetch(`/admin/shipments/${sh.id}/depart`, {
+          method: "POST",
+        });
+      }
+      setSh((prev) => ({ ...prev, status: "SHIPPED" }));
+      setDetail((prev) =>
+        prev
+          ? { ...prev, shipment: { ...prev.shipment, status: "SHIPPED" } }
+          : prev
+      );
+      showToast("Shipment updated to Departed from Origin.", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed updating shipment status.", "error");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleCarrierLabel() {
+    void openShippingLabelPreview();
+    if (isReadyToShip || isShipped) return;
+    try {
+      if (hasAuthToken()) {
+        await apiFetch(`/admin/shipments/${sh.id}/mark-ready`, {
+          method: "POST",
+        });
+      }
+      setSh((prev) => ({ ...prev, status: "READY TO SHIP" }));
+      setDetail((prev) =>
+        prev
+          ? { ...prev, shipment: { ...prev.shipment, status: "READY_TO_SHIP" } }
+          : prev
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed marking Ready to Ship.", "error");
+    }
+  }
+
+  async function handleDiscardShipment() {
+    if (approved || isShipped || actionBusy) return;
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`Discard & cancel shipment ${sh.shipmentNo}? Linked packages will return to Ready to Send.`)
+    ) {
+      return;
+    }
+    setActionBusy(true);
+    try {
+      if (hasAuthToken()) {
+        await apiFetch(`/admin/shipments/${sh.id}/discard`, {
+          method: "POST",
+        });
+      }
+      showToast("Shipment discarded and linked packages released.", "success");
+      router.push("/admin/shipments");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed discarding shipment.", "error");
+    } finally {
+      setActionBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -392,69 +503,89 @@ export default function AdminShipmentDetailPage() {
               Raise Invoice
             </button>
           )}
+          {!approved ? (
+            <button
+              type="button"
+              disabled={actionBusy}
+              onClick={handleApprovePayment}
+              className="rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white disabled:opacity-50 cursor-pointer"
+            >
+              Approve Payment
+            </button>
+          ) : isShipped ? (
+            <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2 text-[13px] font-medium text-emerald-700">
+              Departed from Origin
+            </span>
+          ) : isSuperAdmin ? (
+            <button
+              type="button"
+              disabled={actionBusy}
+              onClick={handleDepartOrigin}
+              className="rounded-md bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-[13px] font-medium text-white disabled:opacity-50 cursor-pointer"
+            >
+              Update to Departed from Origin
+            </button>
+          ) : (
+            <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2 text-[13px] font-medium text-emerald-700">
+              Payment Approved
+            </span>
+          )}
           <button
             type="button"
-            disabled={approved}
-            onClick={async () => {
-              if (approved) return;
-              if (hasAuthToken() && sh.invoiceId) {
-                try {
-                  await apiFetch(`/admin/invoices/${sh.invoiceId}/approve`, {
-                    method: "POST",
-                  });
-                } catch {
-                  return;
-                }
-              }
-              setApproved(true);
-            }}
-            className={`rounded-md px-4 py-2 text-[13px] font-medium cursor-pointer ${
-              approved
-                ? "border border-emerald-200 bg-emerald-50 text-emerald-700 cursor-default"
-                : "bg-[var(--brand-accent)] text-white"
-            }`}
-          >
-            {approved ? "Update to Departed from Origin" : "Approve Payment"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              void openShippingLabelPreview();
-              setDetail((prev) =>
-                prev
-                  ? { ...prev, shipment: { ...prev.shipment, status: "READY_TO_SHIP" } }
-                  : prev
-              );
-            }}
+            onClick={handleCarrierLabel}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-4 py-2 text-[13px] font-medium text-[var(--dark-main)] hover:border-slate-300 cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" /> Carrier Label
           </button>
           <button
             type="button"
-            onClick={() => setLocked(true)}
-            className="rounded-md bg-[#D02126] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#b51b20] cursor-pointer"
+            onClick={async () => {
+              setTrackingAwbInput(detail?.shipment.courierAwb || "");
+              setTrackingStatusInput("IN_TRANSIT");
+              setTrackingLocationInput("Tangerang Warehouse, ID");
+              setTrackingDescInput("");
+              setTrackingModalOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#0068A8] bg-white px-4 py-2 text-[13px] font-medium text-[#0068A8] hover:bg-[#0068A8]/5 cursor-pointer"
           >
-            Discard
+            Add Tracking / AWB
           </button>
+          {!approved && !isShipped && (
+            <button
+              type="button"
+              disabled={actionBusy}
+              onClick={handleDiscardShipment}
+              className="rounded-md bg-[#D02126] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#b51b20] disabled:opacity-50 cursor-pointer"
+            >
+              Discard
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               const items: CommercialInvoiceItem[] =
                 detail?.items && detail.items.length > 0
                   ? detail.items
-                  : linkedPackages.map((p) => ({
-                      packageId: p.id,
-                      packageNo: p.packageNo,
-                      packageWeightKg: p.weightKg,
-                      name: (p as { description?: string }).description || p.packageNo,
-                      detail: "-",
-                      brand: "-",
-                      qty: 1,
-                      unit: "PCS",
-                      unitPriceUsd: 50,
-                      totalAmountUsd: 50,
-                    }));
+                  : linkedPackages.map((p) => {
+                      const rawDesc = ((p as { description?: string }).description || "").trim();
+                      const rawCat = ((p as { categories?: string }).categories || "").trim();
+                      const itemName =
+                        rawDesc && rawDesc !== p.packageNo
+                          ? rawDesc
+                          : rawCat || "General Goods";
+                      return {
+                        packageId: p.id,
+                        packageNo: p.packageNo,
+                        packageWeightKg: p.weightKg,
+                        name: itemName,
+                        detail: "-",
+                        brand: "-",
+                        qty: 1,
+                        unit: "PCS",
+                        unitPriceUsd: 50,
+                        totalAmountUsd: 50,
+                      };
+                    });
 
               const rawDate = detail?.shipment.createdAt ? new Date(detail.shipment.createdAt) : new Date();
               const formattedDate = rawDate.toLocaleDateString("id-ID", {
@@ -480,7 +611,7 @@ export default function AdminShipmentDetailPage() {
                 items,
               };
 
-              const url = createCommercialInvoicePreviewUrl(payload);
+              const url = await createCommercialInvoicePreviewUrl(payload);
               setPdfPreview({
                 title: `Commercial Invoice Preview — ${sh.shipmentNo}`,
                 subtitle: "Template Invoice Bonded (PDF) · Pastikan rincian item, berat, dan Bill To sudah sesuai",
@@ -648,18 +779,20 @@ export default function AdminShipmentDetailPage() {
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between pb-3">
           <h2 className="text-sm font-bold text-[var(--dark-main)]">Invoices</h2>
-          <button
-            type="button"
-            disabled={approved}
-            onClick={() => !approved && setApproved(true)}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
-              approved
-                ? "border border-emerald-200 bg-emerald-50 text-emerald-700 cursor-default"
-                : "bg-[var(--brand-accent)] text-white cursor-pointer"
-            }`}
-          >
-            {approved ? "Update to Departed from Origin" : "Approve Payment"}
-          </button>
+          {!approved ? (
+            <button
+              type="button"
+              disabled={actionBusy}
+              onClick={handleApprovePayment}
+              className="rounded-md bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+            >
+              Approve Payment
+            </button>
+          ) : (
+            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+              PAID
+            </span>
+          )}
         </div>
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
@@ -743,7 +876,15 @@ export default function AdminShipmentDetailPage() {
                           items: [
                             {
                               item: "Freight Charge",
-                              description: `Indoraajje Express from ID to ${sh.toCountry} Chargeable Weight ${displayWeightKg} KG`,
+                              description: `${
+                                sh.courier === "REDBOX"
+                                  ? "Redbox"
+                                  : sh.courier === "EMS"
+                                  ? "IndoRaajje Regular"
+                                  : sh.courier === "GOORITA"
+                                  ? "IndoRaajje Priority"
+                                  : "IndoRaajje Express"
+                              } from ID to ${sh.toCountry} Chargeable Weight ${displayWeightKg} KG`,
                               amountUsd: displayFreightUsd,
                             },
                           ],
@@ -1409,6 +1550,124 @@ export default function AdminShipmentDetailPage() {
               </button>
               <Info className="h-3.5 w-3.5 text-slate-400" />
             </div>
+          </div>
+        </div>
+      </RightDrawer>
+
+      {/* RightDrawer: Add Tracking / Courier AWB */}
+      <RightDrawer
+        open={trackingModalOpen}
+        onClose={() => setTrackingModalOpen(false)}
+        title={`Add Tracking / AWB — ${sh.shipmentNo}`}
+        footer={
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setTrackingModalOpen(false)}
+              className="rounded-md border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={trackingSaving || !trackingLocationInput.trim() || !trackingDescInput.trim()}
+              onClick={async () => {
+                setTrackingSaving(true);
+                try {
+                  if (hasAuthToken()) {
+                    await apiFetch(`/admin/shipments/${sh.id}/events`, {
+                      method: "POST",
+                      body: JSON.stringify({
+                        courierAwb: trackingAwbInput.trim(),
+                        status: trackingStatusInput,
+                        location: trackingLocationInput.trim(),
+                        description: trackingDescInput.trim(),
+                      }),
+                    });
+                  }
+                  const trimmedAwb = trackingAwbInput.trim();
+                  if (trimmedAwb) {
+                    setSh((prev) => ({
+                      ...prev,
+                      trackingNo: trimmedAwb,
+                      status: trackingStatusInput === "DELIVERED" ? "SHIPPED" : "SHIPPED",
+                    }));
+                  }
+                  setLogs((prev) => [
+                    {
+                      id: `sl-${Date.now()}`,
+                      text: `${trackingStatusInput}: ${trackingDescInput.trim()} (${trackingLocationInput.trim()})`,
+                      at: "Just now",
+                    },
+                    ...prev,
+                  ]);
+                  setTrackingModalOpen(false);
+                  showToast("Tracking event & AWB saved.", "success");
+                } catch (err) {
+                  showToast(
+                    err instanceof Error ? err.message : "Failed saving tracking event.",
+                    "error"
+                  );
+                } finally {
+                  setTrackingSaving(false);
+                }
+              }}
+              className="rounded-md bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+            >
+              {trackingSaving ? "Saving..." : "Save Event"}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4 text-xs">
+          <div>
+            <label className="mb-1 block font-medium text-slate-600">
+              Carrier AWB (optional — requires PAID invoice)
+            </label>
+            <input
+              type="text"
+              value={trackingAwbInput}
+              onChange={(e) => setTrackingAwbInput(e.target.value)}
+              placeholder="e.g. DHL-774129881"
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-xs focus:border-[var(--brand-accent)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block font-medium text-slate-600">Checkpoint Status *</label>
+            <select
+              value={trackingStatusInput}
+              onChange={(e) =>
+                setTrackingStatusInput(e.target.value as typeof trackingStatusInput)
+              }
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-xs focus:border-[var(--brand-accent)] focus:outline-none"
+            >
+              <option value="WAREHOUSE_RECEIVED">WAREHOUSE_RECEIVED</option>
+              <option value="IN_TRANSIT">IN_TRANSIT</option>
+              <option value="CUSTOMS_CLEARANCE">CUSTOMS_CLEARANCE</option>
+              <option value="OUT_FOR_DELIVERY">OUT_FOR_DELIVERY</option>
+              <option value="DELIVERED">DELIVERED</option>
+              <option value="EXCEPTION_HOLD">EXCEPTION_HOLD</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block font-medium text-slate-600">Location *</label>
+            <input
+              type="text"
+              value={trackingLocationInput}
+              onChange={(e) => setTrackingLocationInput(e.target.value)}
+              placeholder="e.g. Tangerang Warehouse, ID"
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-xs focus:border-[var(--brand-accent)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block font-medium text-slate-600">Description *</label>
+            <textarea
+              rows={3}
+              value={trackingDescInput}
+              onChange={(e) => setTrackingDescInput(e.target.value)}
+              placeholder="e.g. Handed over to DHL carrier / Arrived at destination hub"
+              className="w-full rounded-md border border-slate-200 px-3 py-2 text-xs focus:border-[var(--brand-accent)] focus:outline-none"
+            />
           </div>
         </div>
       </RightDrawer>
