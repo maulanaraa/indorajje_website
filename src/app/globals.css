@@ -517,14 +517,13 @@ body {
   background-color: #1e293b;
 }
 
-/* Admin panel keeps its red sidebar & slate action buttons while restoring
-   all other admin icons, links, borders, and highlights to original #2cac66. */
+/* Admin panel uses light sidebar & IndoRaajje Blue accents */
 .admin-portal {
-  --brand-accent: #2cac66;
-  --brand-accent-hover: #259658;
-  --brand-accent-dark: #1c7c48;
-  --brand-accent-glow: #00ff51;
-  --brand-accent-rgb: 44, 172, 102;
+  --brand-accent: #0068a8;
+  --brand-accent-hover: #00528a;
+  --brand-accent-dark: #004475;
+  --brand-accent-glow: #38bdf8;
+  --brand-accent-rgb: 0, 104, 168;
 }
 
 /* Global accessible focus ring for keyboard navigation */

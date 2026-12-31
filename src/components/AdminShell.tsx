@@ -354,8 +354,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         variant={shellToast?.variant ?? "success"}
         onClose={() => setShellToast(null)}
       />
-      {/* Primary Deep Crimson Icon + Label Rail (Desktop md+) */}
-      <aside className="sticky top-0 hidden h-screen overflow-y-auto md:flex w-[88px] shrink-0 flex-col items-center bg-[#8f1418] py-5 text-white">
+      {/* Primary Light Icon + Label Rail (Desktop md+) */}
+      <aside className="sticky top-0 hidden h-screen overflow-y-auto md:flex w-[88px] shrink-0 flex-col items-center border-r border-slate-200 bg-white py-5 text-slate-600">
         <Link href="/" title="Back to Home" className="mb-6 flex flex-col items-center transition-transform hover:scale-105">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -363,7 +363,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             alt="IndoRaajje Express"
             width={36}
             height={36}
-            className="h-9 w-9 rounded-full object-cover ring-1 ring-white/30"
+            className="h-9 w-9 rounded-full object-cover ring-1 ring-slate-200"
           />
         </Link>
 
@@ -377,13 +377,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-[11px] transition-colors ${
                   isActive
-                    ? "bg-white/30 font-semibold text-white shadow-sm"
-                    : "font-normal text-white/85 hover:bg-white/15 hover:text-white"
+                    ? "bg-[#EFF6FF] font-semibold text-[#0068A8] ring-1 ring-[#0068A8]/20 shadow-xs"
+                    : "font-medium text-slate-600 hover:bg-slate-100 hover:text-[#0068A8]"
                 }`}
               >
                 <Icon
                   className={`h-[19px] w-[19px] ${
-                    isActive ? "text-white" : "text-white/85"
+                    isActive ? "text-[#0068A8]" : "text-slate-500"
                   }`}
                   strokeWidth={1.75}
                 />
@@ -463,8 +463,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             className="fixed inset-0 bg-black/45"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col overflow-y-auto bg-[#8f1418] p-5 text-white shadow-2xl">
-            <div className="flex items-center justify-between pb-4 border-b border-white/15">
+          <aside className="relative z-10 flex h-full w-72 max-w-[82vw] flex-col overflow-y-auto border-r border-slate-200 bg-white p-5 text-slate-800 shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
               <Link
                 href="/"
                 onClick={() => setMobileMenuOpen(false)}
@@ -478,13 +478,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   height={28}
                   className="h-7 w-7 rounded-[6px] object-contain"
                 />
-                <span className="text-sm font-bold tracking-wide">INDORAAJJE ADMIN</span>
+                <span className="text-sm font-bold tracking-wide text-[#00528A]">INDORAAJJE ADMIN</span>
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation"
-                className="rounded-lg p-1.5 text-white/80 hover:bg-white/15"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -499,20 +499,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                       href={group.href}
                       onClick={() => setMobileMenuOpen(false)}
                       className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold ${
-                        isActiveGroup ? "bg-white/25 text-white" : "text-white/85 hover:bg-white/10"
+                        isActiveGroup ? "bg-[#EFF6FF] text-[#0068A8]" : "text-slate-700 hover:bg-slate-100"
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span>{group.label}</span>
                     </Link>
                     {group.subItems.length > 1 && (
-                      <div className="ml-6 space-y-0.5 border-l border-white/20 pl-3">
+                      <div className="ml-6 space-y-0.5 border-l border-slate-200 pl-3">
                         {group.subItems.map((sub) => (
                           <Link
                             key={sub.label}
                             href={sub.href}
                             onClick={() => setMobileMenuOpen(false)}
-                            className="block rounded-md px-2 py-1.5 text-xs text-white/80 hover:bg-white/10 hover:text-white"
+                            className="block rounded-md px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-100 hover:text-[#0068A8]"
                           >
                             {sub.label}
                           </Link>
