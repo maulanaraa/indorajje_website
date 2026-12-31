@@ -65,6 +65,7 @@ export default function AdminPackagesPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [registering, setRegistering] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
@@ -236,11 +237,13 @@ export default function AdminPackagesPage() {
 
   async function handleRegister(e: FormEvent) {
     e.preventDefault();
+    if (registering) return;
     const cust = customersList.find((c) => c.id === customerId) ?? customersList[0];
     const tracking = refTracking.trim() || "LOCAL-NEW";
     const weight = Number(totalActualWeight.toFixed(2)) || 1;
     const firstPiece = pieces[0];
     if (hasAuthToken()) {
+      setRegistering(true);
       try {
         const res = await apiFetch<{ id?: string; packageNo?: string; status?: string }>(
           "/admin/packages",
@@ -299,6 +302,8 @@ export default function AdminPackagesPage() {
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to register package.", "error");
         return;
+      } finally {
+        setRegistering(false);
       }
     }
     const seq = packages.length + 1;
@@ -934,9 +939,10 @@ export default function AdminPackagesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                  disabled={registering}
+                  className="rounded-full bg-[var(--brand-accent)] hover:bg-[var(--brand-accent-hover)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer"
                 >
-                  Register
+                  {registering ? "Registering..." : "Register"}
                 </button>
               </div>
             </form>
