@@ -82,6 +82,8 @@ export default function LoginPage() {
 
   return (
     <AuthSplitShell
+      accent="blue"
+      badgeLabel="Customer Portal"
       title="Welcome Back"
       subtitle="Sign in to access your IndoRaajje Suite ID, warehouse packages, and shipments."
       bottomPrompt="Don't have an account?"
@@ -99,11 +101,11 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={handleResendVerification}
-                  className="font-semibold text-[var(--dark-main)] underline hover:text-[var(--brand-accent)] cursor-pointer"
+                  className="font-semibold text-slate-900 underline hover:text-[#0068A8] cursor-pointer"
                 >
                   Kirim Ulang Email Verifikasi
                 </button>
-                <Link href="/verify-email" className="font-semibold text-[var(--brand-accent)] underline">
+                <Link href="/verify-email" className="font-semibold text-[#0068A8] underline">
                   Masukkan Token
                 </Link>
               </div>
@@ -111,13 +113,13 @@ export default function LoginPage() {
           </div>
         )}
         {resendMsg && (
-          <div className="rounded-2xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 px-4 py-3 text-xs text-[var(--brand-accent-dark)]">
+          <div className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-[#00528A]">
             {resendMsg}
           </div>
         )}
 
-        <div className="space-y-2">
-          <label htmlFor="login-email" className="block text-sm font-semibold text-[#111]">
+        <div className="space-y-1.5">
+          <label htmlFor="login-email" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
             Email Address*
           </label>
           <input
@@ -127,12 +129,12 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
+            className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
           />
         </div>
 
-        <div className="space-y-2">
-          <label htmlFor="login-password" className="block text-sm font-semibold text-[#111]">
+        <div className="space-y-1.5">
+          <label htmlFor="login-password" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
             Password*
           </label>
           <div className="relative">
@@ -143,13 +145,13 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="w-full h-11 px-4 pr-12 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
             />
             <button
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#111]/45 hover:text-[#111] cursor-pointer"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -157,18 +159,18 @@ export default function LoginPage() {
         </div>
 
         <div className="flex items-center justify-between text-xs sm:text-sm">
-          <label className="flex items-center gap-2 text-[#111]/75 cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="h-4 w-4 rounded border-[#ededed] accent-[var(--brand-accent)]"
+              className="h-4 w-4 rounded border-slate-300 accent-[#0068A8]"
             />
             <span>Remember me</span>
           </label>
           <Link
             href="/forgot-password"
-            className="font-semibold text-[#111] underline underline-offset-2 hover:text-[var(--brand-accent)]"
+            className="font-semibold text-slate-800 underline underline-offset-2 hover:text-[#0068A8]"
           >
             Forgot Password?
           </Link>
@@ -177,7 +179,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="button-primary w-full min-h-[50px] inline-flex items-center justify-center rounded-full bg-[var(--brand-accent)] text-white text-sm sm:text-[15px] font-semibold cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[48px] inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
         >
           <span>{loading ? "Signing In..." : "Sign In"}</span>
         </button>

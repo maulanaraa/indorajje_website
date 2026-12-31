@@ -65,8 +65,10 @@ export default function RegisterPage() {
 
   return (
     <AuthSplitShell
+      accent="blue"
+      badgeLabel="Create Free Suite"
       title="Create Account"
-      subtitle="Register to get your dedicated Jakarta Suite ID and start shipping to Maldives."
+      subtitle="Register to get your dedicated IndoRaajje Suite ID and start shipping worldwide."
       bottomPrompt="Already have an account?"
       bottomLinkLabel="Sign In"
       bottomLinkHref="/login"
@@ -74,30 +76,30 @@ export default function RegisterPage() {
       imageAlt="IndoRaajje customer registration"
     >
       {registered ? (
-        <div className="rounded-2xl border border-[var(--brand-accent)]/30 bg-[var(--brand-accent)]/10 p-5 space-y-3">
-          <p className="text-sm font-semibold text-[var(--dark-main)]">
+        <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 space-y-3">
+          <p className="text-sm font-semibold text-slate-900">
             Akun berhasil dibuat · Suite ID: {registered.user.suiteNo || "Pending"}
           </p>
           <p className="text-xs leading-5 text-slate-700">{registered.message}</p>
           <div className="flex flex-wrap gap-3 pt-1">
             <Link
               href="/verify-email"
-              className="rounded-full bg-[var(--brand-accent)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--brand-accent-dark)]"
+              className="rounded-xl bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] px-4 py-2 text-xs font-semibold text-white hover:opacity-95"
             >
               Verifikasi Email
             </Link>
             <button
               type="button"
               onClick={handleResend}
-              className="rounded-full border border-[var(--dark-main)] px-4 py-2 text-xs font-semibold text-[var(--dark-main)] hover:bg-[var(--dark-main)] hover:text-white cursor-pointer"
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Kirim Ulang Email
             </button>
           </div>
-          {resendStatus && <p className="text-xs text-[var(--brand-accent-dark)]">{resendStatus}</p>}
+          {resendStatus && <p className="text-xs text-[#00528A]">{resendStatus}</p>}
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           {error && (
             <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
               {error}
@@ -105,7 +107,7 @@ export default function RegisterPage() {
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor="reg-name" className="block text-sm font-semibold text-[#111]">
+            <label htmlFor="reg-name" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
               Full Name*
             </label>
             <input
@@ -115,12 +117,12 @@ export default function RegisterPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Aishath Nihad"
-              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="reg-email" className="block text-sm font-semibold text-[#111]">
+            <label htmlFor="reg-email" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
               Email Address*
             </label>
             <input
@@ -130,12 +132,12 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="reg-phone" className="block text-sm font-semibold text-[#111]">
+            <label htmlFor="reg-phone" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
               Phone / WhatsApp
             </label>
             <input
@@ -144,12 +146,12 @@ export default function RegisterPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+960 777-1234"
-              className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="reg-password" className="block text-sm font-semibold text-[#111]">
+            <label htmlFor="reg-password" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
               Password* (min 8 karakter)
             </label>
             <div className="relative">
@@ -161,13 +163,13 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Create a strong password"
-                className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
+                className="w-full h-11 px-4 pr-12 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
               />
               <button
                 type="button"
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#111]/45 hover:text-[#111] cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -177,7 +179,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="button-primary w-full min-h-[50px] inline-flex items-center justify-center rounded-full bg-[var(--brand-accent)] text-white text-sm sm:text-[15px] font-semibold cursor-pointer disabled:opacity-60"
+            className="w-full min-h-[48px] inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
           >
             <span>{loading ? "Creating Account..." : "Sign Up"}</span>
           </button>

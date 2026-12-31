@@ -51,7 +51,9 @@ export default function AdminLoginPage() {
 
   return (
     <AuthSplitShell
-      title="Staff Portal"
+      accent="red"
+      badgeLabel="Staff Portal"
+      title="Admin Sign In"
       subtitle="Sign in with your IndoRaajje Admin or Super Admin credentials."
       bottomPrompt="Customer account?"
       bottomLinkLabel="Customer Sign In"
@@ -68,8 +70,8 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <div className="space-y-2">
-          <label htmlFor="admin-email" className="block text-sm font-semibold text-[#111]">
+        <div className="space-y-1.5">
+          <label htmlFor="admin-email" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
             Staff Email*
           </label>
           <input
@@ -79,12 +81,12 @@ export default function AdminLoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="superadmin@indoraajje.id"
-            className="w-full h-[50px] px-4 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
+            className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#E01A35] focus:outline-none transition-colors"
           />
         </div>
 
-        <div className="space-y-2">
-          <label htmlFor="admin-password" className="block text-sm font-semibold text-[#111]">
+        <div className="space-y-1.5">
+          <label htmlFor="admin-password" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
             Password*
           </label>
           <div className="relative">
@@ -95,13 +97,13 @@ export default function AdminLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter staff password"
-              className="w-full h-[50px] px-4 pr-12 rounded-xl border border-[#ededed] text-sm text-[#111] focus:border-[var(--brand-accent)] focus:outline-none"
+              className="w-full h-11 px-4 pr-12 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#E01A35] focus:outline-none transition-colors"
             />
             <button
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#111]/45 hover:text-[#111] cursor-pointer"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -111,7 +113,7 @@ export default function AdminLoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full min-h-[50px] rounded-full bg-[var(--dark-main)] text-white text-sm sm:text-[15px] font-semibold hover:bg-[#15153a] transition-colors cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#B91C1C] via-[#E01A35] to-[#EF4444] text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
         >
           {loading ? "Signing In..." : "Sign In to Admin"}
         </button>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ReactNode } from "react";
+import { CheckCircle2, ShieldCheck } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
@@ -14,6 +15,11 @@ interface AuthSplitShellProps {
   bottomPrompt: string;
   bottomLinkLabel: string;
   bottomLinkHref: string;
+  accent?: "blue" | "red";
+  badgeLabel?: string;
+  panelHeadline?: string;
+  panelSubtext?: string;
+  panelHighlights?: string[];
   showSocialOptions?: boolean;
   showInnerLogo?: boolean;
   children: ReactNode;
@@ -27,83 +33,159 @@ export function AuthSplitShell({
   bottomPrompt,
   bottomLinkLabel,
   bottomLinkHref,
+  accent = "blue",
+  badgeLabel,
+  panelHeadline,
+  panelSubtext,
+  panelHighlights,
   showSocialOptions = true,
-  showInnerLogo = false,
+  showInnerLogo = true,
   children,
 }: AuthSplitShellProps) {
+  const isRed = accent === "red";
+
+  const outerBg = isRed ? "bg-[#faf5f6]" : "bg-[#f4f7fb]";
+  const badgeStyle = isRed
+    ? "bg-red-50 text-[#E01A35] border-red-200/80"
+    : "bg-blue-50 text-[#0068A8] border-blue-200/80";
+  const panelGradient = isRed
+    ? "bg-gradient-to-br from-[#7F1D1D] via-[#B91C1C] to-[#E01A35]"
+    : "bg-gradient-to-br from-[#003D66] via-[#00558B] to-[#0077BE]";
+  const linkHover = isRed ? "hover:text-[#E01A35]" : "hover:text-[#0068A8]";
+
+  const defaultBadge = isRed ? "Staff & Operations" : "Customer Portal";
+  const defaultHeadline = isRed
+    ? "Warehouse & Operations Control."
+    : "Shop Indonesia, Delivered Worldwide.";
+  const defaultSubtext = isRed
+    ? "Manage incoming packages, assisted shopping quotes, consolidation, and freight billing in one workspace."
+    : "Your personal IndoRaajje Express Suite ID for seamless shopping, consolidation, and air freight from Indonesia.";
+  const defaultHighlights = isRed
+    ? [
+        "Real-time package intake & rack assignment",
+        "Assisted shopping quotes & invoice verification",
+        "Consolidated shipments & live tracking updates",
+      ]
+    : [
+        "Free IndoRaajje Suite ID & warehouse receiving",
+        "Assisted shopping & multi-package consolidation",
+        "Live tracking from Tangerang Hub to destination",
+      ];
+
+  const highlights = panelHighlights && panelHighlights.length > 0 ? panelHighlights : defaultHighlights;
+
   return (
     <>
       <Navbar />
       <div
         data-theme="light"
-        className="min-h-screen flex items-stretch justify-center bg-white p-2.5 pt-[92px] text-[#111]"
+        className={`min-h-screen flex items-center justify-center ${outerBg} px-4 pt-[96px] pb-10 sm:px-6 text-[#0f172a]`}
       >
-        {/* Left Form Column */}
-        <div className="flex flex-col justify-between flex-1 lg:max-w-[50%] px-5 py-8 sm:px-10 xl:p-[60px] gap-y-12 xl:gap-y-20">
-          {showInnerLogo && (
-            <div className="flex justify-center items-center">
-              <Link href="/" aria-label="IndoRaajje Home">
-                <IndoRaajjeLogo dark />
+        <div className="w-full max-w-[1120px] rounded-3xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.18)] grid lg:grid-cols-12 gap-4 items-stretch">
+          {/* Left Form Column */}
+          <div className="lg:col-span-6 flex flex-col justify-between px-4 py-6 sm:px-10 sm:py-9">
+            <div>
+              {showInnerLogo && (
+                <div className="mb-7 flex items-center justify-between">
+                  <Link href="/" aria-label="IndoRaajje Home">
+                    <IndoRaajjeLogo dark />
+                  </Link>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-wide ${badgeStyle}`}
+                  >
+                    {isRed && <ShieldCheck className="h-3.5 w-3.5" />}
+                    {badgeLabel || defaultBadge}
+                  </span>
+                </div>
+              )}
+
+              <div className="mb-7">
+                <h1 className="text-2xl sm:text-[32px] font-bold leading-tight tracking-[-0.03em] text-slate-900">
+                  {title}
+                </h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+                  {subtitle}
+                </p>
+              </div>
+
+              {children}
+
+              {showSocialOptions && (
+                <div className="mt-6 space-y-4">
+                  <div className="relative flex items-center justify-center">
+                    <span className="h-px w-full bg-slate-200" />
+                    <span className="bg-white px-3 text-xs font-medium uppercase tracking-wider text-slate-400">
+                      Or
+                    </span>
+                    <span className="h-px w-full bg-slate-200" />
+                  </div>
+                  <div className="flex justify-center">
+                    <GoogleSignInButton />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-8 pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
+              <span>{bottomPrompt} </span>
+              <Link
+                href={bottomLinkHref}
+                className={`font-semibold text-slate-900 underline underline-offset-4 transition-colors ${linkHover}`}
+              >
+                {bottomLinkLabel}
               </Link>
             </div>
-          )}
-
-        {/* Center Form Wrapper */}
-        <div className="w-full max-w-[440px] mx-auto">
-          <div className="flex flex-col items-center text-center gap-y-1 mb-8">
-            <h1 className="text-[36px] sm:text-[48px] font-light leading-[1.1] tracking-[-0.04em] text-[#111]">
-              {title}
-            </h1>
-            <p className="text-sm sm:text-base font-medium leading-6 tracking-[-0.02em] text-[#111]/65">
-              {subtitle}
-            </p>
           </div>
 
-          {children}
-
-          {showSocialOptions && (
-            <div className="mt-6 flex flex-col items-center gap-y-5">
-              <span className="text-sm sm:text-base text-[#111]/60">Or</span>
-              <GoogleSignInButton />
-            </div>
-          )}
-        </div>
-
-        {/* Bottom CTA */}
-        <div className="text-center text-sm sm:text-base font-semibold text-[#111]">
-          <span>{bottomPrompt} </span>
-          <Link
-            href={bottomLinkHref}
-            className="underline underline-offset-[3px] text-[#111] hover:text-[var(--brand-accent)] transition-colors duration-300"
+          {/* Right Branded Visual Panel */}
+          <div
+            className={`hidden lg:flex lg:col-span-6 relative flex-col justify-between overflow-hidden rounded-2xl p-8 xl:p-10 text-white ${panelGradient}`}
           >
-            {bottomLinkLabel}
-          </Link>
-        </div>
-      </div>
+            {/* Subtle background operational photo */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imageSrc}
+              alt={imageAlt}
+              className="absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-luminosity pointer-events-none"
+            />
+            {/* Geometric arc accents inspired by Osiro reference */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-24 -bottom-24 h-80 w-80 rounded-full border-[36px] border-white/10"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-8 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl"
+            />
 
-      {/* Right Image Column (Core Solutions edge-to-edge bevel notch style, sticky on desktop) */}
-      <div className="hidden lg:block flex-1 max-w-[720px] lg:sticky lg:top-[92px] lg:h-[calc(100vh-102px)] lg:self-start lg:-mr-2.5 rounded-2xl lg:rounded-r-none overflow-hidden relative bg-[var(--dark-main)]">
-        {/* Left-edge beveled light notch cutout blending with white panel */}
-        <div
-          aria-hidden="true"
-          className="absolute -left-px top-1/2 -translate-y-1/2 w-7 h-44 bg-white z-20"
-          style={{
-            clipPath: "polygon(0 0, 100% 18%, 100% 82%, 0 100%)",
-          }}
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imageSrc}
-          alt={imageAlt}
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-x-0 bottom-0 p-6 md:p-8 bg-gradient-to-t from-[var(--dark-main)]/85 via-[var(--dark-main)]/35 to-transparent text-[#f9f9ff] z-10 pointer-events-none">
-          <span className="text-xs uppercase tracking-widest text-[#f9f9ff] font-semibold">
-            IndoRaajje Hub
-          </span>
-          <p className="text-xl font-medium mt-1 capitalize">{imageAlt}</p>
+            <div className="relative z-10 max-w-md space-y-3">
+              <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-white/95 backdrop-blur-xs">
+                IndoRaajje Express
+              </span>
+              <h2 className="text-3xl xl:text-[34px] font-bold leading-[1.15] tracking-[-0.02em] text-white">
+                {panelHeadline || defaultHeadline}
+              </h2>
+              <p className="text-sm leading-relaxed text-white/80">
+                {panelSubtext || defaultSubtext}
+              </p>
+            </div>
+
+            {/* Frosted glass summary card */}
+            <div className="relative z-10 mt-8 rounded-2xl border border-white/20 bg-white/12 p-5 backdrop-blur-md">
+              <p className="text-xs font-semibold uppercase tracking-wider text-white/80 mb-3">
+                {isRed ? "Admin Capabilities" : "Included With Your Suite"}
+              </p>
+              <ul className="space-y-2.5">
+                {highlights.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-white/95">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-white" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
-      </div>
       </div>
     </>
   );
