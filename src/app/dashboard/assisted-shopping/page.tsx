@@ -6,7 +6,8 @@ import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { useDemoMode } from "@/lib/use-demo-mode";
 import { DashboardEmptyState, DashboardErrorState, ListSkeleton } from "@/components/dashboard/DashboardStates";
 import { AssistedRequest, AssistedStatus } from "@/types/dashboard";
-import { Eye, ShoppingBag, Trash2, X } from "lucide-react";
+import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
+import { Eye, Loader2, ShoppingBag, Trash2, X } from "lucide-react";
 
 const STATUS_LABEL: Record<AssistedStatus, { text: string; cls: string }> = {
   PENDING_QUOTE: { text: "Pending Quote", cls: "bg-slate-100 text-slate-700" },
@@ -33,6 +34,15 @@ export default function AssistedShoppingPage() {
   const [detailReq, setDetailReq] = useState<AssistedRequest | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
+
+  function showToast(msg: string, variant: FloatingToastVariant = "success") {
+    setToastVariant(variant);
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3500);
+  }
 
   async function handleDeleteRequest(req: AssistedRequest) {
     if (!window.confirm(`Delete purchase request ${req.orderNo}?`)) return;
@@ -76,6 +86,7 @@ export default function AssistedShoppingPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setApiError(null);
     const parsedQty = Math.max(1, Number(qty) || 1);
 
@@ -97,6 +108,7 @@ export default function AssistedShoppingPage() {
           })),
       ];
       const totalQty = allItems.reduce((sum, it) => sum + it.qty, 0);
+      setSubmitting(true);
       try {
         const res = await apiFetch<{
           id: string;
@@ -134,8 +146,13 @@ export default function AssistedShoppingPage() {
         setQty("1");
         setNotes("");
         setExtraItems([]);
+        showToast(`Purchase request ${res.orderNo || ""} submitted.`, "success");
       } catch (err) {
-        setApiError(err instanceof Error ? err.message : "Gagal mengirim request.");
+        const msg = err instanceof Error ? err.message : "Gagal mengirim request.";
+        setApiError(msg);
+        showToast(msg, "error");
+      } finally {
+        setSubmitting(false);
       }
       return;
     }
@@ -174,6 +191,11 @@ export default function AssistedShoppingPage() {
 
   return (
     <div className="space-y-6">
+      <FloatingToast
+        message={toastMsg}
+        variant={toastVariant}
+        onClose={() => setToastMsg(null)}
+      />
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="text-lg font-semibold text-[var(--dark-main)]">
           Assisted Shopping (Buy From Indonesia)
@@ -311,9 +333,11 @@ export default function AssistedShoppingPage() {
           <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              className="rounded-full bg-[var(--brand-accent)] px-6 py-2.5 text-sm font-semibold text-white cursor-pointer"
+              disabled={submitting}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-accent)] px-6 py-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60 cursor-pointer"
             >
-              Submit Purchase Request
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{submitting ? "Submitting..." : "Submit Purchase Request"}</span>
             </button>
             <button
               type="button"
