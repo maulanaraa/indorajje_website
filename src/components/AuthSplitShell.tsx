@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ReactNode } from "react";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
-import Navbar from "@/components/Navbar";
 import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 
@@ -43,7 +42,6 @@ export function AuthSplitShell({
   children,
 }: AuthSplitShellProps) {
   const isRed = accent === "red";
-  const showNavbar = isRed;
   const badgeStyle = "bg-gradient-to-r from-[#E01A35] to-[#F43F5E] text-white font-bold shadow-xs";
   const panelGradient = isRed
     ? "bg-gradient-to-br from-[#7F1D1D] via-[#B91C1C] to-[#E01A35]"
@@ -72,14 +70,10 @@ export function AuthSplitShell({
   const highlights = panelHighlights && panelHighlights.length > 0 ? panelHighlights : defaultHighlights;
 
   return (
-    <>
-      {showNavbar && <Navbar />}
-      <div
-        data-theme="light"
-        className={`min-h-screen w-full bg-white text-[#0f172a] grid lg:grid-cols-12 items-stretch ${
-          showNavbar ? "pt-[82px]" : ""
-        }`}
-      >
+    <div
+      data-theme="light"
+      className="min-h-screen w-full bg-white text-[#0f172a] grid lg:grid-cols-12 items-stretch"
+    >
         {/* Left Form Column */}
         <div className="lg:col-span-6 flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16 xl:px-24">
           <div className="w-full max-w-[440px] mx-auto my-auto">
@@ -186,6 +180,5 @@ export function AuthSplitShell({
             </div>
         </div>
       </div>
-    </>
   );
 }
