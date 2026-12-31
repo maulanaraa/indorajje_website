@@ -6,6 +6,7 @@ import { FormEvent, Fragment, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
 import { CopyableText } from "@/components/CopyableText";
 import { FloatingToast } from "@/components/FloatingToast";
+import { CustomerSearchSelect } from "@/components/CustomerSearchSelect";
 import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 import { apiFetch, hasAuthToken, getStoredAuth, API_BASE_URL } from "@/lib/api-client";
 import {
@@ -915,18 +916,12 @@ export default function AdminShipmentsPage() {
             <div className="space-y-3 text-xs">
               <div>
                 <label className="mb-1 block font-medium text-slate-600">Select Customer *</label>
-                <select
+                <CustomerSearchSelect
+                  customers={customers}
                   value={newCustomerId}
-                  onChange={(e) => setNewCustomerId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                >
-                  <option value="">Select customer...</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.suiteNo})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setNewCustomerId}
+                  inputClassName="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
+                />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
