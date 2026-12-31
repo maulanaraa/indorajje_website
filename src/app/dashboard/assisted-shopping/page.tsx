@@ -6,7 +6,7 @@ import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { useDemoMode } from "@/lib/use-demo-mode";
 import { DashboardEmptyState, DashboardErrorState, ListSkeleton } from "@/components/dashboard/DashboardStates";
 import { AssistedRequest, AssistedStatus } from "@/types/dashboard";
-import { Eye, ShoppingBag, X } from "lucide-react";
+import { Eye, ShoppingBag, Trash2, X } from "lucide-react";
 
 const STATUS_LABEL: Record<AssistedStatus, { text: string; cls: string }> = {
   PENDING_QUOTE: { text: "Pending Quote", cls: "bg-slate-100 text-slate-700" },
@@ -32,6 +32,24 @@ export default function AssistedShoppingPage() {
   >([]);
   const [detailReq, setDetailReq] = useState<AssistedRequest | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  async function handleDeleteRequest(req: AssistedRequest) {
+    if (!window.confirm(`Delete purchase request ${req.orderNo}?`)) return;
+    setApiError(null);
+    setDeletingId(req.id);
+    try {
+      if (hasAuthToken()) {
+        await apiFetch(`/customer/assisted-shopping/${req.id}`, { method: "DELETE" });
+      }
+      setRequests((prev) => (prev ?? []).filter((item) => item.id !== req.id));
+      if (detailReq?.id === req.id) setDetailReq(null);
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : "Failed to delete purchase request.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   useEffect(() => {
     if (!hasAuthToken()) return;
@@ -364,6 +382,19 @@ export default function AssistedShoppingPage() {
                     <Eye className="h-3.5 w-3.5" />
                     View Details
                   </button>
+                  {(req.status === "PENDING_QUOTE" ||
+                    req.status === "QUOTED" ||
+                    req.status === "REJECTED") && (
+                    <button
+                      type="button"
+                      disabled={deletingId === req.id}
+                      onClick={() => handleDeleteRequest(req)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {deletingId === req.id ? "Deleting..." : "Delete"}
+                    </button>
+                  )}
                 </div>
               </div>
             );
