@@ -62,7 +62,11 @@ export function CustomerSearchSelect({
         className={inputClassName}
       />
       {open && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+        <div
+          data-lenis-prevent
+          onWheel={(e) => e.stopPropagation()}
+          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+        >
           {matches.length === 0 ? (
             <p className="px-3 py-2 text-xs text-slate-400">Customer tidak ditemukan.</p>
           ) : (

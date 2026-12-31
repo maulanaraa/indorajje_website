@@ -557,7 +557,7 @@ export default function AdminPackagesPage() {
                             type="button"
                             title="Print Package Slip"
                             onClick={() => window.print()}
-                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0f172a] hover:bg-[#1e293b] text-white cursor-pointer"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#00558B] via-[#0068A8] to-[#0077BE] text-white shadow-xs transition hover:opacity-90 cursor-pointer"
                           >
                             <Printer className="h-3.5 w-3.5" />
                           </button>
