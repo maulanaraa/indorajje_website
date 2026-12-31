@@ -43,8 +43,7 @@ export function AuthSplitShell({
   children,
 }: AuthSplitShellProps) {
   const isRed = accent === "red";
-
-  const outerBg = isRed ? "bg-[#faf5f6]" : "bg-[#f4f7fb]";
+  const showNavbar = isRed;
   const badgeStyle = isRed
     ? "bg-red-50 text-[#E01A35] border-red-200/80"
     : "bg-blue-50 text-[#0068A8] border-blue-200/80";
@@ -76,71 +75,72 @@ export function AuthSplitShell({
 
   return (
     <>
-      <Navbar />
+      {showNavbar && <Navbar />}
       <div
         data-theme="light"
-        className={`min-h-screen flex items-center justify-center ${outerBg} px-4 pt-[96px] pb-10 sm:px-6 text-[#0f172a]`}
+        className={`min-h-screen w-full bg-white text-[#0f172a] grid lg:grid-cols-12 items-stretch ${
+          showNavbar ? "pt-[82px]" : ""
+        }`}
       >
-        <div className="w-full max-w-[1120px] rounded-3xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.18)] grid lg:grid-cols-12 gap-4 items-stretch">
-          {/* Left Form Column */}
-          <div className="lg:col-span-6 flex flex-col justify-between px-4 py-6 sm:px-10 sm:py-9">
-            <div>
-              {showInnerLogo && (
-                <div className="mb-7 flex items-center justify-between">
-                  <Link href="/" aria-label="IndoRaajje Home">
-                    <IndoRaajjeLogo dark />
-                  </Link>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-wide ${badgeStyle}`}
-                  >
-                    {isRed && <ShieldCheck className="h-3.5 w-3.5" />}
-                    {badgeLabel || defaultBadge}
-                  </span>
-                </div>
-              )}
-
-              <div className="mb-7">
-                <h1 className="text-2xl sm:text-[32px] font-bold leading-tight tracking-[-0.03em] text-slate-900">
-                  {title}
-                </h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
-                  {subtitle}
-                </p>
+        {/* Left Form Column */}
+        <div className="lg:col-span-6 flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16 xl:px-24">
+          <div className="w-full max-w-[440px] mx-auto my-auto">
+            {showInnerLogo && (
+              <div className="mb-8 flex items-center justify-between">
+                <Link href="/" aria-label="IndoRaajje Home">
+                  <IndoRaajjeLogo dark />
+                </Link>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-wide ${badgeStyle}`}
+                >
+                  {isRed && <ShieldCheck className="h-3.5 w-3.5" />}
+                  {badgeLabel || defaultBadge}
+                </span>
               </div>
+            )}
 
-              {children}
+            <div className="mb-7">
+              <h1 className="text-2xl sm:text-[34px] font-bold leading-tight tracking-[-0.03em] text-slate-900">
+                {title}
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+                {subtitle}
+              </p>
+            </div>
 
-              {showSocialOptions && (
-                <div className="mt-6 space-y-4">
-                  <div className="relative flex items-center justify-center">
-                    <span className="h-px w-full bg-slate-200" />
-                    <span className="bg-white px-3 text-xs font-medium uppercase tracking-wider text-slate-400">
-                      Or
-                    </span>
-                    <span className="h-px w-full bg-slate-200" />
-                  </div>
-                  <div className="flex justify-center">
-                    <GoogleSignInButton />
-                  </div>
+            {children}
+
+            {showSocialOptions && (
+              <div className="mt-6 space-y-4">
+                <div className="relative flex items-center justify-center">
+                  <span className="h-px w-full bg-slate-200" />
+                  <span className="bg-white px-3 text-xs font-medium uppercase tracking-wider text-slate-400">
+                    Or
+                  </span>
+                  <span className="h-px w-full bg-slate-200" />
                 </div>
-              )}
-            </div>
-
-            <div className="mt-8 pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
-              <span>{bottomPrompt} </span>
-              <Link
-                href={bottomLinkHref}
-                className={`font-semibold text-slate-900 underline underline-offset-4 transition-colors ${linkHover}`}
-              >
-                {bottomLinkLabel}
-              </Link>
-            </div>
+                <div className="flex justify-center">
+                  <GoogleSignInButton />
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Right Branded Visual Panel */}
-          <div
-            className={`hidden lg:flex lg:col-span-6 relative flex-col justify-between overflow-hidden rounded-2xl p-8 xl:p-10 text-white ${panelGradient}`}
-          >
+          <div className="w-full max-w-[440px] mx-auto mt-8 pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
+            <span>{bottomPrompt} </span>
+            <Link
+              href={bottomLinkHref}
+              className={`font-semibold text-slate-900 underline underline-offset-4 transition-colors ${linkHover}`}
+            >
+              {bottomLinkLabel}
+            </Link>
+          </div>
+        </div>
+
+        {/* Right Branded Visual Panel */}
+        <div
+          className={`hidden lg:flex lg:col-span-6 relative flex-col justify-between overflow-hidden m-3 rounded-3xl p-10 xl:p-14 text-white ${panelGradient}`}
+        >
             {/* Subtle background operational photo */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -184,7 +184,6 @@ export function AuthSplitShell({
                 ))}
               </ul>
             </div>
-          </div>
         </div>
       </div>
     </>
