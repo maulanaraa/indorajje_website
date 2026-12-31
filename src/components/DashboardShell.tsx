@@ -49,6 +49,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [suiteCopied, setSuiteCopied] = useState(false);
   const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -111,10 +112,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       });
   }, [router]);
 
-  if (!authReady) {
+  if (!authReady || loggingOut) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f9f9ff] text-xs font-medium text-slate-500">
-        Verifying session...
+        {loggingOut ? "Logging out..." : "Verifying session..."}
       </div>
     );
   }
@@ -272,9 +273,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={async () => {
+                  setLoggingOut(true);
+                  setAuthReady(false);
                   await logoutSession();
                   setUser(null);
-                  router.push("/login");
+                  router.replace("/login");
                 }}
                 className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#E01A35] hover:text-[#E01A35] transition-colors cursor-pointer"
               >
