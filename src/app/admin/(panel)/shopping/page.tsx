@@ -407,9 +407,7 @@ export default function AdminShoppingPage() {
                         </span>
                       </td>
                       <td className="px-5 py-3.5 text-slate-800">
-                        {row.items && row.items.length > 1
-                          ? `${row.items.length} items (×${row.qty})`
-                          : row.qty}
+                        {row.items && row.items.length > 0 ? row.items.length : row.qty}
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <Link

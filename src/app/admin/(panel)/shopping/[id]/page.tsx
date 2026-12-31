@@ -158,8 +158,7 @@ export default function AdminShoppingDetailPage() {
   const [editItemModalOpen, setEditItemModalOpen] = useState(false);
   const [modalProductInput, setModalProductInput] = useState("");
   const [modalBrandInput, setModalBrandInput] = useState("");
-  const [modalColorInput, setModalColorInput] = useState("");
-  const [modalSizeInput, setModalSizeInput] = useState("");
+  const [modalVariantInput, setModalVariantInput] = useState("");
   const [modalPriceInput, setModalPriceInput] = useState("0");
   const [modalAvailableInput, setModalAvailableInput] = useState(true);
   const [remarksModalOpen, setRemarksModalOpen] = useState(false);
@@ -438,8 +437,9 @@ export default function AdminShoppingDetailPage() {
     setEditingItemIdx(idx);
     setModalProductInput(target?.productName || req.productName);
     setModalBrandInput(target?.brand || "");
-    setModalColorInput(target?.color || "");
-    setModalSizeInput(target?.size || "");
+    setModalVariantInput(
+      target?.notes || [target?.color, target?.size].filter(Boolean).join(" / ") || ""
+    );
     setModalPriceInput(String(target?.unitPriceUsd ?? (idx === 0 ? unitPrice : 0)));
     setModalAvailableInput(target?.available !== false);
     setOpenMenuIdx(null);
@@ -451,14 +451,16 @@ export default function AdminShoppingDetailPage() {
     const parsed = parseFloat(modalPriceInput);
     const nextUnitPrice = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
     const target = displayItems[editingItemIdx];
+    const nextVariant = modalVariantInput.trim();
     const nextItems = displayItems.map((it, idx) =>
       idx === editingItemIdx
         ? {
             ...it,
             productName: modalProductInput.trim() || it.productName,
             brand: modalBrandInput.trim(),
-            color: modalColorInput.trim(),
-            size: modalSizeInput.trim(),
+            notes: nextVariant,
+            color: "",
+            size: "",
             unitPriceUsd: nextUnitPrice,
             available: modalAvailableInput,
           }
@@ -479,8 +481,9 @@ export default function AdminShoppingDetailPage() {
             itemId: target?.id && target.id !== req.id ? target.id : "",
             productName: modalProductInput.trim() || target?.productName || req.productName,
             brand: modalBrandInput.trim(),
-            color: modalColorInput.trim(),
-            size: modalSizeInput.trim(),
+            notes: nextVariant,
+            color: "",
+            size: "",
             unitPriceUsd: nextUnitPrice,
             available: modalAvailableInput,
             itemPriceUsd: nextSubTotal,
@@ -500,8 +503,9 @@ export default function AdminShoppingDetailPage() {
           ? modalProductInput.trim() || prev.productName
           : prev.productName,
       brand: editingItemIdx === 0 ? modalBrandInput.trim() : prev.brand,
-      color: editingItemIdx === 0 ? modalColorInput.trim() : prev.color,
-      size: editingItemIdx === 0 ? modalSizeInput.trim() : prev.size,
+      notes: editingItemIdx === 0 ? nextVariant : prev.notes,
+      color: editingItemIdx === 0 ? "" : prev.color,
+      size: editingItemIdx === 0 ? "" : prev.size,
       items: nextItems,
     }));
     setQuotationEdited(true);
@@ -1381,7 +1385,7 @@ export default function AdminShoppingDetailPage() {
                   className="w-full rounded-md border border-slate-300 px-3.5 py-2 text-[14px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block text-[12px] font-medium text-slate-500">
                     Brand
@@ -1396,25 +1400,13 @@ export default function AdminShoppingDetailPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-[12px] font-medium text-slate-500">
-                    Color
+                    Variant
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Black"
-                    value={modalColorInput}
-                    onChange={(e) => setModalColorInput(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[12px] font-medium text-slate-500">
-                    Size
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. M"
-                    value={modalSizeInput}
-                    onChange={(e) => setModalSizeInput(e.target.value)}
+                    placeholder="e.g. Black / M"
+                    value={modalVariantInput}
+                    onChange={(e) => setModalVariantInput(e.target.value)}
                     className="w-full rounded-md border border-slate-300 px-3 py-2 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
                   />
                 </div>
