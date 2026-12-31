@@ -179,7 +179,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full min-h-[48px] inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
+          className="button-primary [--brand-accent:#0068a8] w-full min-h-[48px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
         >
           <span>{loading ? "Signing In..." : "Sign In"}</span>
         </button>

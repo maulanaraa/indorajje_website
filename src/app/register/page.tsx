@@ -84,9 +84,9 @@ export default function RegisterPage() {
           <div className="flex flex-wrap gap-3 pt-1">
             <Link
               href="/verify-email"
-              className="rounded-xl bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] px-4 py-2 text-xs font-semibold text-white hover:opacity-95"
+              className="button-primary [--brand-accent:#0068a8] rounded-full bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] px-4 py-2 text-xs font-semibold text-white"
             >
-              Verifikasi Email
+              <span>Verifikasi Email</span>
             </Link>
             <button
               type="button"
@@ -179,7 +179,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full min-h-[48px] inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
+            className="button-primary [--brand-accent:#0068a8] w-full min-h-[48px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
           >
             <span>{loading ? "Creating Account..." : "Sign Up"}</span>
           </button>

@@ -113,9 +113,9 @@ export default function AdminLoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-[#B91C1C] via-[#E01A35] to-[#EF4444] text-white text-sm font-semibold shadow-sm hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
+          className="button-primary [--brand-accent:#e01a35] w-full min-h-[48px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#B91C1C] via-[#E01A35] to-[#EF4444] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
         >
-          {loading ? "Signing In..." : "Sign In to Admin"}
+          <span>{loading ? "Signing In..." : "Sign In to Admin"}</span>
         </button>
       </form>
     </AuthSplitShell>
