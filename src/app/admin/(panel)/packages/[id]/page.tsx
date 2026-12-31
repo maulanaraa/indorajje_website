@@ -12,6 +12,7 @@ import {
 import { ADMIN_PACKAGES, AdminPackageRow } from "@/data/mock-admin";
 import { CopyableText } from "@/components/CopyableText";
 import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
+import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 import { RightDrawer } from "@/components/RightDrawer";
 import {
   ArrowRight,
@@ -56,6 +57,8 @@ type PkgPieceInput = {
 interface PkgItem {
   id: string;
   name: string;
+  brand?: string;
+  variation?: string;
   qty: number;
   amount: number;
 }
@@ -164,7 +167,8 @@ export default function AdminPackageDetailPage() {
             }
           })
           .catch(() => {});
-      });
+      })
+      .finally(() => setLoading(false));
 
     apiFetch<{
       charges?: Array<{ id: string; label: string; amount: number }>;
@@ -267,10 +271,21 @@ export default function AdminPackageDetailPage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
 
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
   const [newName, setNewName] = useState("");
+  const [newBrand, setNewBrand] = useState("");
+  const [newVariation, setNewVariation] = useState("");
   const [newQty, setNewQty] = useState("1");
   const [newAmt, setNewAmt] = useState("15");
   const [addingItem, setAddingItem] = useState(false);
+
+  const [itemModalOpen, setItemModalOpen] = useState(false);
+  const [editItemName, setEditItemName] = useState("");
+  const [editItemBrand, setEditItemBrand] = useState("");
+  const [editItemVariation, setEditItemVariation] = useState("");
+  const [editItemQty, setEditItemQty] = useState("1");
+  const [editItemAmount, setEditItemAmount] = useState("0");
+  const [savingItemModal, setSavingItemModal] = useState(false);
 
   const [newChargeLabel, setNewChargeLabel] = useState("Repacking Fee");
   const [newChargeAmount, setNewChargeAmount] = useState("3");
@@ -279,16 +294,28 @@ export default function AdminPackageDetailPage() {
     if (!newName.trim()) return;
     const payload = {
       name: newName.trim(),
+      brand: newBrand.trim(),
+      variation: newVariation.trim(),
       qty: Math.max(1, Number(newQty) || 1),
       amount: Math.max(0, Number(newAmt) || 0),
     };
     if (hasAuthToken()) {
       try {
-        const res = await apiFetch<{ id: string; name: string; qty: number; amount: number }>(
+        const res = await apiFetch<PkgItem>(
           `/admin/packages/${params.id}/items`,
           { method: "POST", body: JSON.stringify(payload) }
         );
-        setItems((prev) => [...prev, { id: res.id, name: res.name, qty: res.qty, amount: res.amount }]);
+        setItems((prev) => [
+          ...prev,
+          {
+            id: res.id,
+            name: res.name,
+            brand: res.brand ?? payload.brand,
+            variation: res.variation ?? payload.variation,
+            qty: res.qty,
+            amount: res.amount,
+          },
+        ]);
         showToast("Item saved.", "success");
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to save item.", "error");
@@ -298,7 +325,41 @@ export default function AdminPackageDetailPage() {
       setItems((prev) => [...prev, { id: `i-${Date.now()}`, ...payload }]);
     }
     setNewName("");
+    setNewBrand("");
+    setNewVariation("");
     setAddingItem(false);
+  }
+
+  async function handleSaveEditItemModal(e: FormEvent) {
+    e.preventDefault();
+    if (!editingItemId || savingItemModal) return;
+    const existing = items.find((it) => it.id === editingItemId);
+    const payload = {
+      name: editItemName.trim() || existing?.name || "",
+      brand: editItemBrand.trim(),
+      variation: editItemVariation.trim(),
+      qty: Math.max(1, Number(editItemQty) || 1),
+      amount: Math.max(0, Number(editItemAmount) || 0),
+    };
+    setSavingItemModal(true);
+    try {
+      if (hasAuthToken() && !editingItemId.startsWith("i-")) {
+        await apiFetch(`/admin/packages/${params.id}/items/${editingItemId}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+      }
+      setItems((prev) =>
+        prev.map((it) => (it.id === editingItemId ? { ...it, ...payload } : it))
+      );
+      setItemModalOpen(false);
+      setEditingItemId(null);
+      showToast("Item updated.", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to update item.", "error");
+    } finally {
+      setSavingItemModal(false);
+    }
   }
 
   function handleDownloadFormat() {
@@ -628,75 +689,91 @@ export default function AdminPackageDetailPage() {
 
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               {addingItem && (
-                <div className="mb-3 flex flex-wrap items-end gap-2 rounded-lg bg-[#f9f9ff] p-3 text-xs">
-                  <input
-                    type="text"
-                    placeholder="Item Name"
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                    className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Qty"
-                    value={newQty}
-                    onChange={(e) => setNewQty(e.target.value)}
-                    className="w-16 rounded-md border border-slate-200 bg-white px-2 py-1.5"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Amount ($)"
-                    value={newAmt}
-                    onChange={(e) => setNewAmt(e.target.value)}
-                    className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1.5"
-                  />
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (editingItemId) {
-                        const existing = items.find((it) => it.id === editingItemId);
-                        const payload = {
-                          name: newName.trim() || existing?.name || "",
-                          qty: Math.max(1, Number(newQty) || 1),
-                          amount: Math.max(0, Number(newAmt) || 0),
-                        };
-                        if (hasAuthToken() && !editingItemId.startsWith("i-")) {
-                          try {
-                            await apiFetch(`/admin/packages/${params.id}/items/${editingItemId}`, {
-                              method: "PATCH",
-                              body: JSON.stringify(payload),
-                            });
-                            showToast("Item updated.", "success");
-                          } catch (err) {
-                            showToast(err instanceof Error ? err.message : "Failed to update item.", "error");
-                            return;
-                          }
-                        }
-                        setItems((prev) =>
-                          prev.map((it) =>
-                            it.id === editingItemId ? { ...it, ...payload } : it
-                          )
-                        );
-                        setEditingItemId(null);
-                        setAddingItem(false);
-                      } else {
-                        await handleAddItem();
-                      }
-                    }}
-                    className="rounded-md bg-[var(--brand-accent)] px-3.5 py-1.5 font-semibold text-white cursor-pointer"
-                  >
-                    Save
-                  </button>
+                <div className="mb-3 grid grid-cols-1 gap-2 rounded-lg bg-[#f9f9ff] p-3 text-xs sm:grid-cols-12 sm:items-end">
+                  <div className="sm:col-span-4">
+                    <input
+                      type="text"
+                      placeholder="Item Name *"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <input
+                      type="text"
+                      placeholder="Brand"
+                      value={newBrand}
+                      onChange={(e) => setNewBrand(e.target.value)}
+                      className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <input
+                      type="text"
+                      placeholder="Variation"
+                      value={newVariation}
+                      onChange={(e) => setNewVariation(e.target.value)}
+                      className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div className="sm:col-span-1">
+                    <input
+                      type="number"
+                      placeholder="Qty"
+                      value={newQty}
+                      onChange={(e) => setNewQty(e.target.value)}
+                      className="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder="Amount ($)"
+                      value={newAmt}
+                      onChange={(e) => setNewAmt(e.target.value)}
+                      className="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5"
+                    />
+                  </div>
+                  <div className="sm:col-span-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleAddItem}
+                      className="w-full rounded-md bg-[var(--brand-accent)] px-3 py-1.5 font-semibold text-white cursor-pointer"
+                    >
+                      Save
+                    </button>
+                  </div>
                 </div>
               )}
 
-              {items.length === 0 ? (
+              {loading ? (
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
+                    <tr>
+                      <th className="px-3 py-2.5">Name.</th>
+                      <th className="px-3 py-2.5">Brand</th>
+                      <th className="px-3 py-2.5">Variation</th>
+                      <th className="px-3 py-2.5">Quantity</th>
+                      <th className="px-3 py-2.5">Amount</th>
+                      <th className="px-3 py-2.5">Total</th>
+                      <th className="px-3 py-2.5 text-right" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    <AdminTableSkeletonRows cols={7} rows={3} />
+                  </tbody>
+                </table>
+              ) : items.length === 0 ? (
                 <p className="py-6 text-center text-xs text-slate-400">No item found</p>
               ) : (
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
                     <tr>
                       <th className="px-3 py-2.5">Name.</th>
+                      <th className="px-3 py-2.5">Brand</th>
+                      <th className="px-3 py-2.5">Variation</th>
                       <th className="px-3 py-2.5">Quantity</th>
                       <th className="px-3 py-2.5">Amount</th>
                       <th className="px-3 py-2.5">Total</th>
@@ -708,8 +785,9 @@ export default function AdminPackageDetailPage() {
                       <tr key={item.id}>
                         <td className="px-3 py-2.5">
                           <p className="font-medium text-[var(--dark-main)]">{item.name}</p>
-                          <p className="text-[10px] text-slate-400">NA, NA</p>
                         </td>
+                        <td className="px-3 py-2.5 text-slate-600">{item.brand || "-"}</td>
+                        <td className="px-3 py-2.5 text-slate-600">{item.variation || "-"}</td>
                         <td className="px-3 py-2.5">{item.qty}</td>
                         <td className="px-3 py-2.5 tabular-nums">${item.amount.toFixed(2)}</td>
                         <td className="px-3 py-2.5 tabular-nums font-semibold">
@@ -722,10 +800,12 @@ export default function AdminPackageDetailPage() {
                               title="Edit Item"
                               onClick={() => {
                                 setEditingItemId(item.id);
-                                setNewName(item.name);
-                                setNewQty(String(item.qty));
-                                setNewAmt(String(item.amount));
-                                setAddingItem(true);
+                                setEditItemName(item.name);
+                                setEditItemBrand(item.brand || "");
+                                setEditItemVariation(item.variation || "");
+                                setEditItemQty(String(item.qty));
+                                setEditItemAmount(String(item.amount));
+                                setItemModalOpen(true);
                               }}
                               className="rounded-full bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200 cursor-pointer"
                             >
@@ -1745,6 +1825,115 @@ export default function AdminPackageDetailPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Update Package Item Modal */}
+      {itemModalOpen && (
+        <div
+          onClick={() => setItemModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[18px] font-semibold text-slate-900">Update Package Item</h3>
+              <button
+                type="button"
+                onClick={() => setItemModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEditItemModal} className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                  Item Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editItemName}
+                  onChange={(e) => setEditItemName(e.target.value)}
+                  className="w-full rounded-md border border-slate-300 px-3.5 py-2 text-[14px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                    Brand
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Nike"
+                    value={editItemBrand}
+                    onChange={(e) => setEditItemBrand(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                    Variation
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Black / M"
+                    value={editItemVariation}
+                    onChange={(e) => setEditItemVariation(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                    Quantity *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={editItemQty}
+                    onChange={(e) => setEditItemQty(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-500">
+                    Amount ($) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    value={editItemAmount}
+                    onChange={(e) => setEditItemAmount(e.target.value)}
+                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-[13px] text-slate-900 focus:border-[var(--brand-accent)] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setItemModalOpen(false)}
+                  className="rounded-md border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingItemModal}
+                  className="rounded-md bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer"
+                >
+                  {savingItemModal ? "Updating..." : "Update"}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

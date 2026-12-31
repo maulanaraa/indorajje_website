@@ -235,23 +235,16 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData, logoDataUrl: str
     }
   }
 
-  const seenPkg = new Set<string>();
-  const bodyRows = data.items.map((it, idx) => {
-    const isFirstForPkg = !seenPkg.has(it.packageNo);
-    seenPkg.add(it.packageNo);
-    return [
-      String(idx + 1),
-      it.name.toUpperCase(),
-      (it.detail || "-").toUpperCase(),
-      (it.brand || "-").toUpperCase(),
-      String(it.qty),
-      (it.unit || "PCS").toUpperCase(),
-      isFirstForPkg ? String(pkgIndexMap.get(it.packageNo) ?? 1) : "",
-      isFirstForPkg ? String(it.packageWeightKg || 0) : "",
-      `USD  ${fmtUsd(it.unitPriceUsd)}`,
-      `USD  ${fmtUsd(it.totalAmountUsd)}`,
-    ];
-  });
+  const bodyRows = data.items.map((it, idx) => [
+    String(idx + 1),
+    it.name.toUpperCase(),
+    (it.detail || "-").toUpperCase(),
+    (it.brand || "-").toUpperCase(),
+    String(it.qty),
+    (it.unit || "PCS").toUpperCase(),
+    `USD  ${fmtUsd(it.unitPriceUsd)}`,
+    `USD  ${fmtUsd(it.totalAmountUsd)}`,
+  ]);
 
   autoTable(doc, {
     startY: billToY + 30,
@@ -273,16 +266,14 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData, logoDataUrl: str
       valign: "middle",
     },
     columnStyles: {
-      0: { cellWidth: 7, halign: "center" },
-      1: { cellWidth: 40 },
-      2: { cellWidth: 32 },
-      3: { cellWidth: 26, halign: "center" },
-      4: { cellWidth: 9, halign: "center" },
-      5: { cellWidth: 10, halign: "center" },
-      6: { cellWidth: 12, halign: "center" },
-      7: { cellWidth: 14, halign: "center" },
-      8: { cellWidth: 18, halign: "right" },
-      9: { cellWidth: 18, halign: "right" },
+      0: { cellWidth: 8, halign: "center" },
+      1: { cellWidth: 52 },
+      2: { cellWidth: 41 },
+      3: { cellWidth: 28, halign: "center" },
+      4: { cellWidth: 10, halign: "center" },
+      5: { cellWidth: 11, halign: "center" },
+      6: { cellWidth: 18, halign: "right" },
+      7: { cellWidth: 18, halign: "right" },
     },
     head: [
       [
@@ -292,8 +283,6 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData, logoDataUrl: str
         "BRAND",
         "QTY",
         "UNIT",
-        "PKG. NO",
-        "WEIGHT (KG)",
         "UNIT PRICE (USD)",
         "TOTAL AMOUNT",
       ],
@@ -310,26 +299,22 @@ function buildCommercialInvoiceDoc(data: CommercialInvoiceData, logoDataUrl: str
     theme: "grid",
     styles: { fontSize: 7.2, cellPadding: 1.3, textColor: [15, 23, 42], lineColor: [148, 163, 184] },
     columnStyles: {
-      0: { cellWidth: 105 },
-      1: { cellWidth: 9, halign: "center", fontStyle: "bold" },
-      2: { cellWidth: 10, halign: "center", fontStyle: "bold" },
-      3: { cellWidth: 12, halign: "center", fontStyle: "bold" },
-      4: { cellWidth: 14, halign: "center", fontStyle: "bold" },
-      5: { cellWidth: 18, halign: "left", fontStyle: "bold" },
-      6: { cellWidth: 18, halign: "right", fontStyle: "bold" },
+      0: { cellWidth: 129 },
+      1: { cellWidth: 10, halign: "center", fontStyle: "bold" },
+      2: { cellWidth: 11, halign: "center", fontStyle: "bold" },
+      3: { cellWidth: 18, halign: "left", fontStyle: "bold" },
+      4: { cellWidth: 18, halign: "right", fontStyle: "bold" },
     },
     body: [
       [
         "",
         String(totals.totalQty),
         "PCS",
-        String(totals.totalPackages),
-        String(totals.totalWeightKg),
         "Subtotal",
         `USD  ${fmtUsd(totals.subtotalUsd)}`,
       ],
-      ["", "", "", "", "", "Freight", `USD  ${fmtUsd(totals.freightUsd)}`],
-      ["", "", "", "", "", "TOTAL", `USD  ${fmtUsd(totals.grandTotalUsd)}`],
+      ["", "", "", "Freight", `USD  ${fmtUsd(totals.freightUsd)}`],
+      ["", "", "", "TOTAL", `USD  ${fmtUsd(totals.grandTotalUsd)}`],
     ],
   });
 

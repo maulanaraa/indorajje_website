@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
+import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import {
   ChevronDown,
@@ -72,6 +73,7 @@ function getPickupStatusMeta(status: string): { label: string; cls: string } {
 
 export default function AdminPickupRequestsPage() {
   const [rows, setRows] = useState<PickupRow[]>([]);
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [filterOpen, setFilterOpen] = useState(false);
 
@@ -109,7 +111,8 @@ export default function AdminPickupRequestsPage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const [page, setPage] = useState(1);
@@ -217,7 +220,9 @@ export default function AdminPickupRequestsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paginated.length === 0 ? (
+              {loading ? (
+                <AdminTableSkeletonRows cols={7} rows={5} />
+              ) : paginated.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-10 text-center text-slate-400">
                     No pickup requests found.

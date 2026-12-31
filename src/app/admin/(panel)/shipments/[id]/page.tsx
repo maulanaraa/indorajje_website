@@ -110,6 +110,7 @@ export default function AdminShipmentDetailPage() {
     () => ADMIN_SHIPMENTS.find((s) => s.id === params.id) ?? ADMIN_SHIPMENTS[0]
   );
   const [detail, setDetail] = useState<ShipmentDetailResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
   const [approved, setApproved] = useState(sh.payment === "PAID");
   const [actionBusy, setActionBusy] = useState(false);
   const [locked, setLocked] = useState(true);
@@ -288,7 +289,8 @@ export default function AdminShipmentDetailPage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [params.id]);
   const [invExpanded, setInvExpanded] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -432,6 +434,25 @@ export default function AdminShipmentDetailPage() {
     } finally {
       setActionBusy(false);
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-5 animate-pulse">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <div className="h-6 w-56 rounded bg-slate-200/80" />
+          <div className="h-4 w-80 rounded bg-slate-200/70" />
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <div className="h-5 w-40 rounded bg-slate-200/80" />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="h-12 rounded bg-slate-200/70" />
+            <div className="h-12 rounded bg-slate-200/70" />
+            <div className="h-12 rounded bg-slate-200/70" />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

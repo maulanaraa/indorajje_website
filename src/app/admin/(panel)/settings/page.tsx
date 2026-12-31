@@ -31,9 +31,13 @@ export default function AdminSettingsPage() {
   }
 
   const isSuperAdmin = getStoredAuth().user?.role === "SUPER_ADMIN";
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken() && isSuperAdmin);
 
   useEffect(() => {
-    if (!hasAuthToken() || !isSuperAdmin) return;
+    if (!hasAuthToken() || !isSuperAdmin) {
+      setLoading(false);
+      return;
+    }
     apiFetch<SettingsResponse>("/admin/settings")
       .then((res) => {
         setGeminiSet(res.geminiApiKeySet);
@@ -41,8 +45,9 @@ export default function AdminSettingsPage() {
         setSheetSet(res.googleSheetWebhookSet);
         setSheetUrl(res.googleSheetWebhookUrl || "");
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [isSuperAdmin]);
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
@@ -103,6 +108,15 @@ export default function AdminSettingsPage() {
           Kelola API Key untuk OCR Invoice (Gemini) dan Webhook Google Sheets tanpa perlu restart server.
         </p>
       </div>
+
+      {loading && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4 animate-pulse">
+          <div className="h-4 w-44 rounded bg-slate-200/80" />
+          <div className="h-9 w-full rounded-xl bg-slate-200/70" />
+          <div className="h-4 w-48 rounded bg-slate-200/80" />
+          <div className="h-9 w-full rounded-xl bg-slate-200/70" />
+        </div>
+      )}
 
       <form
         onSubmit={handleSave}
