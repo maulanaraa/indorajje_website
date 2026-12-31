@@ -44,9 +44,7 @@ export function AuthSplitShell({
 }: AuthSplitShellProps) {
   const isRed = accent === "red";
   const showNavbar = isRed;
-  const badgeStyle = isRed
-    ? "bg-red-50 text-[#E01A35] border-red-200/80"
-    : "bg-blue-50 text-[#0068A8] border-blue-200/80";
+  const badgeStyle = "bg-gradient-to-r from-[#E01A35] to-[#F43F5E] text-white font-bold shadow-xs";
   const panelGradient = isRed
     ? "bg-gradient-to-br from-[#7F1D1D] via-[#B91C1C] to-[#E01A35]"
     : "bg-gradient-to-br from-[#003D66] via-[#00558B] to-[#0077BE]";
@@ -90,12 +88,14 @@ export function AuthSplitShell({
                 <Link href="/" aria-label="IndoRaajje Home">
                   <IndoRaajjeLogo dark />
                 </Link>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-wide ${badgeStyle}`}
-                >
-                  {isRed && <ShieldCheck className="h-3.5 w-3.5" />}
-                  {badgeLabel || defaultBadge}
-                </span>
+                {isRed && (
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] tracking-wide ${badgeStyle}`}
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    {badgeLabel || defaultBadge}
+                  </span>
+                )}
               </div>
             )}
 
