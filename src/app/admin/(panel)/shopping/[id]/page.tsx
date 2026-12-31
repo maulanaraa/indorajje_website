@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { CopyableText } from "@/components/CopyableText";
 import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
+import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 import { ADMIN_PACKAGES, ADMIN_SHOPPING } from "@/data/mock-admin";
 import {
   Check,
@@ -151,6 +152,7 @@ export default function AdminShoppingDetailPage() {
   const [commissionInput, setCommissionInput] = useState("8");
 
   const [itemChecked, setItemChecked] = useState(true);
+  const [extraChecked, setExtraChecked] = useState<Record<number, boolean>>({});
   const [openMenuIdx, setOpenMenuIdx] = useState<number | null>(null);
   const [editingItemIdx, setEditingItemIdx] = useState<number>(0);
   const [editItemModalOpen, setEditItemModalOpen] = useState(false);
@@ -185,6 +187,7 @@ export default function AdminShoppingDetailPage() {
   const [logInput, setLogInput] = useState("");
 
   const [busyAction, setBusyAction] = useState(false);
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
 
@@ -231,7 +234,8 @@ export default function AdminShoppingDetailPage() {
           if (found.itemStatus) setItemStatus(found.itemStatus);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [params.id]);
 
   function showToast(msg: string, variant: FloatingToastVariant = "success") {
@@ -704,6 +708,10 @@ export default function AdminShoppingDetailPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
+                {loading ? (
+                  <AdminTableSkeletonRows cols={showOrderStatusCol ? 10 : 9} rows={2} />
+                ) : (
+                <>
                 <tr className="align-top">
                   <td className="px-4 py-4">
                     <input
@@ -873,7 +881,16 @@ export default function AdminShoppingDetailPage() {
                   const exUnit = Number(extraItem.unitPriceUsd) || 0;
                   return (
                   <tr key={extraItem.id || rowIdx} className="align-top bg-slate-50/40">
-                    <td className="px-4 py-4" />
+                    <td className="px-4 py-4">
+                      <input
+                        type="checkbox"
+                        checked={extraChecked[rowIdx] ?? true}
+                        onChange={(e) =>
+                          setExtraChecked((prev) => ({ ...prev, [rowIdx]: e.target.checked }))
+                        }
+                        className="mt-0.5 h-4 w-4 rounded accent-[#0f172a]"
+                      />
+                    </td>
                     <td className="px-4 py-4">
                       <div className="flex items-start gap-2">
                         <span className="font-medium text-slate-700">{rowIdx + 1}.</span>
@@ -899,15 +916,17 @@ export default function AdminShoppingDetailPage() {
                       {extraItem.notes || [extraItem.color, extraItem.size].filter(Boolean).join(" / ") || "-"}
                     </td>
                     <td className="px-4 py-4">
-                      <span
-                        className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${
-                          extraItem.available === false
-                            ? "border-rose-400 bg-rose-50 text-rose-600"
-                            : "border-emerald-500 bg-emerald-50 text-emerald-700"
-                        }`}
-                      >
-                        {extraItem.available === false ? "NO" : "YES"}
-                      </span>
+                      {(status !== "PENDING_QUOTE" || exUnit > 0) && (
+                        <span
+                          className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                            extraItem.available === false
+                              ? "border-rose-400 bg-rose-50 text-rose-600"
+                              : "border-emerald-500 bg-emerald-50 text-emerald-700"
+                          }`}
+                        >
+                          {extraItem.available === false ? "NO" : "YES"}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-4" />
                     <td className="px-4 py-4 text-slate-800">{extraItem.qty}</td>
@@ -952,6 +971,8 @@ export default function AdminShoppingDetailPage() {
                   </tr>
                   );
                 })}
+                </>
+                )}
               </tbody>
             </table>
           </div>
