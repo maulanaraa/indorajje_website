@@ -377,13 +377,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-[11px] transition-colors ${
                   isActive
-                    ? "bg-[#EFF6FF] font-semibold text-[#0068A8] ring-1 ring-[#0068A8]/20 shadow-xs"
+                    ? "bg-gradient-to-br from-[#00558B] via-[#0068A8] to-[#0077BE] font-semibold text-white shadow-sm"
                     : "font-medium text-slate-600 hover:bg-slate-100 hover:text-[#0068A8]"
                 }`}
               >
                 <Icon
                   className={`h-[19px] w-[19px] ${
-                    isActive ? "text-[#0068A8]" : "text-slate-500"
+                    isActive ? "text-white" : "text-slate-500"
                   }`}
                   strokeWidth={1.75}
                 />
@@ -438,7 +438,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     }}
                     className={`block rounded-xl px-3 py-2.5 text-[13px] transition-colors ${
                       subActive
-                        ? "bg-[var(--brand-accent)]/10 font-semibold text-[var(--brand-accent-dark)]"
+                        ? "bg-gradient-to-r from-[#00558B] via-[#0068A8] to-[#0077BE] font-semibold text-white shadow-xs"
                         : "text-slate-600 hover:bg-slate-50 hover:text-[var(--dark-main)]"
                     }`}
                   >
@@ -499,7 +499,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                       href={group.href}
                       onClick={() => setMobileMenuOpen(false)}
                       className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold ${
-                        isActiveGroup ? "bg-[#EFF6FF] text-[#0068A8]" : "text-slate-700 hover:bg-slate-100"
+                        isActiveGroup
+                          ? "bg-gradient-to-r from-[#00558B] via-[#0068A8] to-[#0077BE] text-white shadow-xs"
+                          : "text-slate-700 hover:bg-slate-100"
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
