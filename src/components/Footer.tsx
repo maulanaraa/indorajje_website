@@ -6,7 +6,7 @@ import ScrollReveal from "@/components/ScrollReveal";
 export default function Footer({
   hidePortalLinks = false,
   variant = "default",
-  logoVariant = "default",
+  logoVariant = "opsi1",
 }: {
   hidePortalLinks?: boolean;
   variant?: "default" | "light";

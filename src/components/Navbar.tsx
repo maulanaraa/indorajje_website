@@ -11,7 +11,6 @@ import { getStoredAuth } from "@/lib/api-client";
 const NAV_LINKS = [
   { label: "Rates", href: "/rates" },
   { label: "Track", href: "/track" },
-  { label: "About", href: "/about" },
   { label: "FAQ", href: "/faq" },
 ];
 
@@ -22,7 +21,7 @@ const NAVBAR_SERVICES = SERVICES.filter(
   href: `/#${s.id}`,
 }));
 
-export default function Navbar({ logoVariant = "default" }: { logoVariant?: "default" | "opsi1" }) {
+export default function Navbar({ logoVariant = "opsi1" }: { logoVariant?: "default" | "opsi1" }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -293,16 +292,32 @@ export default function Navbar({ logoVariant = "default" }: { logoVariant?: "def
                 </span>
               </Link>
             ) : (
-              <Link
-                href="/login"
-                onClick={() => {
-                  setMobileOpen(false);
-                  setServicesOpen(false);
-                }}
-                className="button-primary inline-flex items-center justify-center rounded-full px-5 min-h-[40px] lg:min-h-[34px] text-sm font-medium tracking-[-0.02em] active:scale-[0.98]"
-              >
-                <span>Sign In</span>
-              </Link>
+              <div className="hidden lg:flex items-center gap-2">
+                <Link
+                  href="/login"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setServicesOpen(false);
+                  }}
+                  className={`inline-flex items-center justify-center rounded-full border px-4 min-h-[34px] text-sm font-medium tracking-[-0.02em] transition-colors active:scale-[0.98] ${
+                    lightMode
+                      ? "border-black/15 text-[var(--dark-main)] hover:bg-black/[0.04]"
+                      : "border-white/25 text-[#f9f9ff] hover:bg-white/[0.1]"
+                  }`}
+                >
+                  <span>Login</span>
+                </Link>
+                <Link
+                  href="/register"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setServicesOpen(false);
+                  }}
+                  className="button-primary inline-flex items-center justify-center rounded-full px-5 min-h-[34px] text-sm font-medium tracking-[-0.02em] active:scale-[0.98]"
+                >
+                  <span>Sign Up</span>
+                </Link>
+              </div>
             )}
 
             <button
@@ -469,14 +484,33 @@ export default function Navbar({ logoVariant = "default" }: { logoVariant?: "def
               >
                 <span>Request a Quote</span>
               </a>
-              <Link
-                href={isCustomerLoggedIn ? "/dashboard" : "/login"}
-                aria-label={isCustomerLoggedIn ? "Customer Account" : "Sign In"}
-                onClick={() => setMobileOpen(false)}
-                className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-5 py-3 text-sm font-medium"
-              >
-                {isCustomerLoggedIn ? <User className="h-4 w-4" /> : "Sign In"}
-              </Link>
+              {isCustomerLoggedIn ? (
+                <Link
+                  href="/dashboard"
+                  aria-label="Customer Account"
+                  onClick={() => setMobileOpen(false)}
+                  className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-5 py-3 text-sm font-medium"
+                >
+                  <User className="h-4 w-4" />
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-5 py-3 text-sm font-medium"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileOpen(false)}
+                    className="button-primary inline-flex items-center justify-center rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] px-5 py-3 text-sm font-medium"
+                  >
+                    Sign Up
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 

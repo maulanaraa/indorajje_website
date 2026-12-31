@@ -162,7 +162,6 @@ export const INDONESIAN_MARKETPLACES = [
 ];
 
 export const COMPANY_LINKS = [
-  { label: "About IndoRaajje", href: "/about" },
   { label: "Track Shipment", href: "/track" },
   { label: "Shipping Rates", href: "/rates" },
   { label: "FAQ", href: "/faq" },
