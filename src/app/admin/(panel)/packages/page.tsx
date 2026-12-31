@@ -74,6 +74,17 @@ export default function AdminPackagesPage() {
   const [vendors, setVendors] = useState<string[]>(INITIAL_VENDORS);
   const [addingVendor, setAddingVendor] = useState(false);
   const [newVendorName, setNewVendorName] = useState("");
+  const [categoriesList, setCategoriesList] = useState<Array<{ id: string; name: string }>>([
+    { id: "cat-1", name: "GENERAL CARGO" },
+    { id: "cat-2", name: "FASHION & APPAREL" },
+    { id: "cat-3", name: "COSMETICS & SKINCARE" },
+    { id: "cat-4", name: "ELECTRONICS" },
+    { id: "cat-5", name: "FOOD & BEVERAGES" },
+  ]);
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [managingCategories, setManagingCategories] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [savingCategory, setSavingCategory] = useState(false);
 
   const [customerId, setCustomerId] = useState("");
   const [rack, setRack] = useState("R-01");
@@ -183,7 +194,65 @@ export default function AdminPackagesPage() {
         }
       })
       .catch(() => {});
+
+    apiFetch<{ categories: Array<{ id: string; name: string }> }>("/admin/categories")
+      .then((res) => {
+        if (Array.isArray(res.categories)) {
+          setCategoriesList(res.categories);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  async function handleAddCategory() {
+    const trimmed = newCategoryName.trim().toUpperCase();
+    if (trimmed.length < 2) return;
+    setSavingCategory(true);
+    try {
+      if (hasAuthToken()) {
+        const created = await apiFetch<{ id: string; name: string }>("/admin/categories", {
+          method: "POST",
+          body: JSON.stringify({ name: trimmed }),
+        });
+        setCategoriesList((prev) => {
+          const exists = prev.some((c) => c.name === created.name);
+          if (exists) return prev;
+          return [...prev, created].sort((a, b) => a.name.localeCompare(b.name));
+        });
+        setCategories(created.name);
+      } else {
+        setCategoriesList((prev) => {
+          if (prev.some((c) => c.name === trimmed)) return prev;
+          return [...prev, { id: `cat-${Date.now()}`, name: trimmed }].sort((a, b) =>
+            a.name.localeCompare(b.name)
+          );
+        });
+        setCategories(trimmed);
+      }
+      setNewCategoryName("");
+      setAddingCategory(false);
+      showToast(`Category "${trimmed}" added.`, "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed adding category", "error");
+    } finally {
+      setSavingCategory(false);
+    }
+  }
+
+  async function handleDeleteCategory(cat: { id: string; name: string }) {
+    try {
+      if (hasAuthToken() && !cat.id.startsWith("cat-")) {
+        await apiFetch(`/admin/categories/${cat.id}`, { method: "DELETE" });
+      }
+      setCategoriesList((prev) => prev.filter((c) => c.id !== cat.id));
+      if (categories === cat.name) {
+        setCategories("");
+      }
+      showToast(`Category "${cat.name}" deleted.`, "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed deleting category", "error");
+    }
+  }
 
   const totalActualWeight = pieces.reduce((sum, p) => sum + (Number(p.weightKg) || 0), 0);
   const totalVolWeight = Number(
@@ -641,21 +710,94 @@ export default function AdminPackagesPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600">
-                    Categories *
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-medium text-slate-600">
+                      Categories *
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddingCategory((prev) => !prev);
+                          setManagingCategories(false);
+                        }}
+                        className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--brand-accent)] hover:underline cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3" /> Add
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setManagingCategories((prev) => !prev);
+                          setAddingCategory(false);
+                        }}
+                        className="text-[11px] font-semibold text-slate-500 hover:text-[#E01A35] hover:underline cursor-pointer"
+                      >
+                        {managingCategories ? "Done" : "Manage"}
+                      </button>
+                    </div>
+                  </div>
                   <select
                     value={categories}
                     onChange={(e) => setCategories(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
                   >
                     <option value="">Select category...</option>
-                    <option value="GENERAL CARGO">GENERAL CARGO</option>
-                    <option value="FASHION & APPAREL">FASHION &amp; APPAREL</option>
-                    <option value="COSMETICS & SKINCARE">COSMETICS &amp; SKINCARE</option>
-                    <option value="ELECTRONICS">ELECTRONICS</option>
-                    <option value="FOOD & BEVERAGES">FOOD &amp; BEVERAGES</option>
+                    {categoriesList.map((cat) => (
+                      <option key={cat.id} value={cat.name}>
+                        {cat.name}
+                      </option>
+                    ))}
                   </select>
+                  {addingCategory && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddCategory();
+                          }
+                        }}
+                        placeholder="e.g. SPARE PARTS"
+                        className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs uppercase focus:border-[var(--brand-accent)] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={savingCategory || newCategoryName.trim().length < 2}
+                        onClick={handleAddCategory}
+                        className="rounded-lg bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--brand-accent-hover)] disabled:opacity-50 cursor-pointer"
+                      >
+                        {savingCategory ? "Saving..." : "Save"}
+                      </button>
+                    </div>
+                  )}
+                  {managingCategories && (
+                    <div className="mt-2 flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2">
+                      {categoriesList.length === 0 ? (
+                        <span className="text-[11px] text-slate-400">No categories available.</span>
+                      ) : (
+                        categoriesList.map((cat) => (
+                          <span
+                            key={cat.id}
+                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                          >
+                            {cat.name}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCategory(cat)}
+                              aria-label={`Delete ${cat.name}`}
+                              className="rounded-full p-0.5 text-slate-400 hover:bg-red-50 hover:text-[#E01A35] cursor-pointer"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </span>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
