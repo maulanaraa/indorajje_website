@@ -75,6 +75,8 @@ export default function AdminPackagesPage() {
   const [newVendorName, setNewVendorName] = useState("");
 
   const [customerId, setCustomerId] = useState("");
+  const [customerQuery, setCustomerQuery] = useState("");
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
   const [rack, setRack] = useState("R-01");
   const [refTracking, setRefTracking] = useState("");
   const [categories, setCategories] = useState("");
@@ -600,18 +602,68 @@ export default function AdminPackagesPage() {
                   <label className="block text-xs font-medium text-slate-600">
                     Select Customer *
                   </label>
-                  <select
-                    value={customerId}
-                    onChange={(e) => setCustomerId(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
-                  >
-                    <option value="">Select customer...</option>
-                    {customersList.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.suiteNo})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative mt-1">
+                    <input
+                      type="text"
+                      value={customerQuery}
+                      onFocus={() => setCustomerDropdownOpen(true)}
+                      onBlur={() => setTimeout(() => setCustomerDropdownOpen(false), 150)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCustomerQuery(val);
+                        setCustomerDropdownOpen(true);
+                        const q = val.trim().toLowerCase();
+                        const exact = customersList.find(
+                          (c) =>
+                            c.suiteNo.toLowerCase() === q ||
+                            `${c.name} (${c.suiteNo})`.toLowerCase() === q
+                        );
+                        setCustomerId(exact ? exact.id : "");
+                      }}
+                      placeholder="Ketik / paste Suite ID atau nama customer..."
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[var(--brand-accent)] focus:outline-none"
+                    />
+                    {customerDropdownOpen && (
+                      <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                        {(() => {
+                          const q = customerQuery.trim().toLowerCase();
+                          const matches = customersList.filter(
+                            (c) =>
+                              !q ||
+                              c.name.toLowerCase().includes(q) ||
+                              c.suiteNo.toLowerCase().includes(q)
+                          );
+                          if (matches.length === 0) {
+                            return (
+                              <p className="px-3 py-2 text-xs text-slate-400">
+                                Customer tidak ditemukan.
+                              </p>
+                            );
+                          }
+                          return matches.slice(0, 30).map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setCustomerId(c.id);
+                                setCustomerQuery(`${c.name} (${c.suiteNo})`);
+                                setCustomerDropdownOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50 cursor-pointer ${
+                                customerId === c.id ? "bg-slate-50 font-semibold text-slate-900" : "text-slate-700"
+                              }`}
+                            >
+                              <span className="truncate">{c.name}</span>
+                              <span className="ml-2 shrink-0 font-mono text-[11px] text-slate-500">
+                                {c.suiteNo}
+                              </span>
+                            </button>
+                          ));
+                        })()}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600">Rack Slot *</label>
