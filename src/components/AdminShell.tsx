@@ -359,11 +359,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <Link href="/" title="Back to Home" className="mb-6 flex flex-col items-center transition-transform hover:scale-105">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/indoraajje-icon-transparent.png"
-            alt="IndoRaajje"
-            width={32}
-            height={32}
-            className="h-8 w-8 rounded-[6px] object-contain"
+            src="/indoraajje-express-logo.jpg"
+            alt="IndoRaajje Express"
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-full object-cover ring-1 ring-white/30"
           />
         </Link>
 

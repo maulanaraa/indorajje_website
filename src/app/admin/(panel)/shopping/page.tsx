@@ -105,6 +105,7 @@ interface ShoppingRow {
   itemPriceUsd?: number;
   marginUsd?: number;
   totalQuoteUsd?: number;
+  items?: Array<{ id?: string; productName: string; qty: number }>;
 }
 
 const FALLBACK_SHOPPING: ShoppingRow[] = ADMIN_SHOPPING.map((r) => ({
@@ -163,6 +164,7 @@ export default function AdminShoppingPage() {
         mappedPackageId?: string;
         mappedPackageNo?: string;
         itemStatus?: string;
+        items?: Array<{ id?: string; productName: string; qty: number }>;
       }>;
     }>("/admin/shopping?limit=100")
       .then((res) => {
@@ -184,6 +186,7 @@ export default function AdminShoppingPage() {
                 itemPriceUsd: r.itemPriceUsd,
                 marginUsd: r.marginUsd,
                 totalQuoteUsd: r.totalQuoteUsd,
+                items: r.items,
               };
             })
           );
@@ -403,7 +406,11 @@ export default function AdminShoppingPage() {
                           {badge.label}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-slate-800">{row.qty}</td>
+                      <td className="px-5 py-3.5 text-slate-800">
+                        {row.items && row.items.length > 1
+                          ? `${row.items.length} items (×${row.qty})`
+                          : row.qty}
+                      </td>
                       <td className="px-5 py-3.5 text-right">
                         <Link
                           href={`/admin/shopping/${row.id}`}

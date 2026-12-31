@@ -151,7 +151,8 @@ export default function AdminShoppingDetailPage() {
   const [commissionInput, setCommissionInput] = useState("8");
 
   const [itemChecked, setItemChecked] = useState(true);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [openMenuIdx, setOpenMenuIdx] = useState<number | null>(null);
+  const [editingItemIdx, setEditingItemIdx] = useState<number>(0);
   const [editItemModalOpen, setEditItemModalOpen] = useState(false);
   const [modalProductInput, setModalProductInput] = useState("");
   const [modalBrandInput, setModalBrandInput] = useState("");
@@ -328,7 +329,30 @@ export default function AdminShoppingDetailPage() {
     showToast(`Mapped to ${foundPkg.packageNo}`);
   }
 
-  const subTotal = unitPrice * req.qty;
+  const displayItems =
+    req.items && req.items.length > 0
+      ? req.items
+      : [
+          {
+            id: req.id,
+            productName: req.productName,
+            productUrl: req.productUrl,
+            qty: req.qty,
+            notes: req.notes,
+            brand: req.brand,
+            color: req.color,
+            size: req.size,
+            unitPriceUsd: unitPrice,
+            available,
+          },
+        ];
+  const primaryItem = displayItems[0];
+  const primaryUnitPrice = Number(primaryItem?.unitPriceUsd ?? unitPrice) || 0;
+  const primaryQty = primaryItem?.qty || req.qty || 1;
+  const subTotal = displayItems.reduce(
+    (sum, it) => sum + (Number(it.unitPriceUsd) || 0) * (it.qty || 1),
+    0
+  );
   const commissionUsd = Number(((subTotal * commissionPct) / 100).toFixed(2));
   const gstUsd = Number((((subTotal + commissionUsd) * 0.08) / 10).toFixed(2));
   const totalUsd = Number((subTotal + commissionUsd + gstUsd).toFixed(2));
@@ -405,14 +429,16 @@ export default function AdminShoppingDetailPage() {
     showToast("Shopping request marked as completed");
   }
 
-  function openEditItemModal() {
-    setModalProductInput(req.productName);
-    setModalBrandInput(req.brand || "");
-    setModalColorInput(req.color || "");
-    setModalSizeInput(req.size || "");
-    setModalPriceInput(String(unitPrice));
-    setModalAvailableInput(available);
-    setMenuOpen(false);
+  function openEditItemModal(idx = 0) {
+    const target = displayItems[idx] ?? displayItems[0];
+    setEditingItemIdx(idx);
+    setModalProductInput(target?.productName || req.productName);
+    setModalBrandInput(target?.brand || "");
+    setModalColorInput(target?.color || "");
+    setModalSizeInput(target?.size || "");
+    setModalPriceInput(String(target?.unitPriceUsd ?? (idx === 0 ? unitPrice : 0)));
+    setModalAvailableInput(target?.available !== false);
+    setOpenMenuIdx(null);
     setEditItemModalOpen(true);
   }
 
@@ -420,7 +446,24 @@ export default function AdminShoppingDetailPage() {
     e.preventDefault();
     const parsed = parseFloat(modalPriceInput);
     const nextUnitPrice = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-    const nextSubTotal = nextUnitPrice * req.qty;
+    const target = displayItems[editingItemIdx];
+    const nextItems = displayItems.map((it, idx) =>
+      idx === editingItemIdx
+        ? {
+            ...it,
+            productName: modalProductInput.trim() || it.productName,
+            brand: modalBrandInput.trim(),
+            color: modalColorInput.trim(),
+            size: modalSizeInput.trim(),
+            unitPriceUsd: nextUnitPrice,
+            available: modalAvailableInput,
+          }
+        : it
+    );
+    const nextSubTotal = nextItems.reduce(
+      (sum, it) => sum + (Number(it.unitPriceUsd) || 0) * (it.qty || 1),
+      0
+    );
     const nextComm = Number(((nextSubTotal * commissionPct) / 100).toFixed(2));
     const nextGst = Number((((nextSubTotal + nextComm) * 0.08) / 10).toFixed(2));
 
@@ -429,10 +472,13 @@ export default function AdminShoppingDetailPage() {
         await apiFetch(`/admin/shopping/${req.id}/update-item`, {
           method: "POST",
           body: JSON.stringify({
-            productName: modalProductInput.trim() || req.productName,
+            itemId: target?.id && target.id !== req.id ? target.id : "",
+            productName: modalProductInput.trim() || target?.productName || req.productName,
             brand: modalBrandInput.trim(),
             color: modalColorInput.trim(),
             size: modalSizeInput.trim(),
+            unitPriceUsd: nextUnitPrice,
+            available: modalAvailableInput,
             itemPriceUsd: nextSubTotal,
             marginUsd: Number((nextComm + nextGst).toFixed(2)),
           }),
@@ -445,14 +491,20 @@ export default function AdminShoppingDetailPage() {
 
     setReq((prev) => ({
       ...prev,
-      productName: modalProductInput.trim() || prev.productName,
-      brand: modalBrandInput.trim(),
-      color: modalColorInput.trim(),
-      size: modalSizeInput.trim(),
+      productName:
+        editingItemIdx === 0 && nextItems.length === 1
+          ? modalProductInput.trim() || prev.productName
+          : prev.productName,
+      brand: editingItemIdx === 0 ? modalBrandInput.trim() : prev.brand,
+      color: editingItemIdx === 0 ? modalColorInput.trim() : prev.color,
+      size: editingItemIdx === 0 ? modalSizeInput.trim() : prev.size,
+      items: nextItems,
     }));
     setQuotationEdited(true);
-    setUnitPrice(nextUnitPrice);
-    setAvailable(modalAvailableInput);
+    if (editingItemIdx === 0) {
+      setUnitPrice(nextUnitPrice);
+      setAvailable(modalAvailableInput);
+    }
     setEditItemModalOpen(false);
     showToast("Item details updated");
   }
@@ -690,21 +742,25 @@ export default function AdminShoppingDetailPage() {
                     </div>
                   </td>
                   <td className="px-4 py-4 text-[12px] font-medium text-slate-700">
-                    {req.brand || "-"}
+                    {primaryItem?.brand || req.brand || "-"}
                   </td>
                   <td className="px-4 py-4 text-[12px] text-slate-700">
-                    {req.notes || [req.color, req.size].filter(Boolean).join(" / ") || "-"}
+                    {primaryItem?.notes ||
+                      [primaryItem?.color || req.color, primaryItem?.size || req.size]
+                        .filter(Boolean)
+                        .join(" / ") ||
+                      "-"}
                   </td>
                   <td className="px-4 py-4">
-                    {(status !== "PENDING_QUOTE" || unitPrice > 0) && (
+                    {(status !== "PENDING_QUOTE" || primaryUnitPrice > 0) && (
                       <span
                         className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${
-                          available
+                          primaryItem?.available !== false && available
                             ? "border-emerald-500 bg-emerald-50 text-emerald-700"
                             : "border-rose-400 bg-rose-50 text-rose-600"
                         }`}
                       >
-                        {available ? "YES" : "NO"}
+                        {primaryItem?.available !== false && available ? "YES" : "NO"}
                       </span>
                     )}
                   </td>
@@ -723,12 +779,12 @@ export default function AdminShoppingDetailPage() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-4 text-slate-800">{req.qty}</td>
+                  <td className="px-4 py-4 text-slate-800">{primaryQty}</td>
                   <td className="px-4 py-4 text-slate-800">
-                    {unitPrice > 0 ? `$${unitPrice.toFixed(2)}` : ""}
+                    {primaryUnitPrice > 0 ? `$${primaryUnitPrice.toFixed(2)}` : ""}
                   </td>
                   <td className="px-4 py-4 text-slate-800">
-                    {subTotal > 0 ? `$${subTotal.toFixed(2)}` : ""}
+                    {primaryUnitPrice > 0 ? `$${(primaryUnitPrice * primaryQty).toFixed(2)}` : ""}
                   </td>
                   {showOrderStatusCol && (
                     <td className="px-4 py-4">
@@ -783,17 +839,17 @@ export default function AdminShoppingDetailPage() {
                   <td className="relative px-4 py-4 text-right">
                     <button
                       type="button"
-                      onClick={() => setMenuOpen((o) => !o)}
+                      onClick={() => setOpenMenuIdx((cur) => (cur === 0 ? null : 0))}
                       aria-label="More Options"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] text-white shadow-xs transition cursor-pointer"
                     >
                       <MoreVertical className="h-4 w-4" />
                     </button>
-                    {menuOpen && (
+                    {openMenuIdx === 0 && (
                       <div className="absolute right-4 top-14 z-30 w-36 rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg">
                         <button
                           type="button"
-                          onClick={openEditItemModal}
+                          onClick={() => openEditItemModal(0)}
                           className="block w-full px-3.5 py-2 text-[13px] text-slate-700 hover:bg-slate-50"
                         >
                           Edit
@@ -801,7 +857,7 @@ export default function AdminShoppingDetailPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            setMenuOpen(false);
+                            setOpenMenuIdx(null);
                             setRemarksModalOpen(true);
                           }}
                           className="block w-full px-3.5 py-2 text-[13px] text-slate-700 hover:bg-slate-50"
@@ -812,12 +868,15 @@ export default function AdminShoppingDetailPage() {
                     )}
                   </td>
                 </tr>
-                {(req.items ?? []).slice(1).map((extraItem, idx) => (
-                  <tr key={extraItem.id || idx} className="align-top bg-slate-50/40">
+                {displayItems.slice(1).map((extraItem, idx) => {
+                  const rowIdx = idx + 1;
+                  const exUnit = Number(extraItem.unitPriceUsd) || 0;
+                  return (
+                  <tr key={extraItem.id || rowIdx} className="align-top bg-slate-50/40">
                     <td className="px-4 py-4" />
                     <td className="px-4 py-4">
                       <div className="flex items-start gap-2">
-                        <span className="font-medium text-slate-700">{idx + 2}.</span>
+                        <span className="font-medium text-slate-700">{rowIdx + 1}.</span>
                         <div className="space-y-0.5">
                           <p className="font-medium text-slate-900">{extraItem.productName}</p>
                           {extraItem.productUrl && (
@@ -840,24 +899,59 @@ export default function AdminShoppingDetailPage() {
                       {extraItem.notes || [extraItem.color, extraItem.size].filter(Boolean).join(" / ") || "-"}
                     </td>
                     <td className="px-4 py-4">
-                      <span className="inline-flex rounded border border-emerald-500 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-700">
+                      <span
+                        className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                          extraItem.available === false
+                            ? "border-rose-400 bg-rose-50 text-rose-600"
+                            : "border-emerald-500 bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
                         {extraItem.available === false ? "NO" : "YES"}
                       </span>
                     </td>
                     <td className="px-4 py-4" />
                     <td className="px-4 py-4 text-slate-800">{extraItem.qty}</td>
                     <td className="px-4 py-4 text-slate-800">
-                      {extraItem.unitPriceUsd ? `$${extraItem.unitPriceUsd.toFixed(2)}` : "-"}
+                      {exUnit > 0 ? `$${exUnit.toFixed(2)}` : "-"}
                     </td>
                     <td className="px-4 py-4 text-slate-800">
-                      {extraItem.unitPriceUsd
-                        ? `$${(extraItem.unitPriceUsd * extraItem.qty).toFixed(2)}`
-                        : "-"}
+                      {exUnit > 0 ? `$${(exUnit * extraItem.qty).toFixed(2)}` : "-"}
                     </td>
                     {showOrderStatusCol && <td className="px-4 py-4" />}
-                    <td className="px-4 py-4" />
+                    <td className="relative px-4 py-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setOpenMenuIdx((cur) => (cur === rowIdx ? null : rowIdx))}
+                        aria-label="More Options"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand-accent)] text-white shadow-xs transition cursor-pointer"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </button>
+                      {openMenuIdx === rowIdx && (
+                        <div className="absolute right-4 top-14 z-30 w-36 rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg">
+                          <button
+                            type="button"
+                            onClick={() => openEditItemModal(rowIdx)}
+                            className="block w-full px-3.5 py-2 text-[13px] text-slate-700 hover:bg-slate-50"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuIdx(null);
+                              setRemarksModalOpen(true);
+                            }}
+                            className="block w-full px-3.5 py-2 text-[13px] text-slate-700 hover:bg-slate-50"
+                          >
+                            View Remarks
+                          </button>
+                        </div>
+                      )}
+                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
