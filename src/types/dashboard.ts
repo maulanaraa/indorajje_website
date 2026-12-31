@@ -9,6 +9,19 @@ export type AssistedStatus =
   | "IN_WAREHOUSE"
   | "REJECTED";
 
+export interface AssistedRequestItem {
+  id?: string;
+  productName: string;
+  productUrl: string;
+  qty: number;
+  notes?: string;
+  brand?: string;
+  color?: string;
+  size?: string;
+  unitPriceUsd?: number;
+  available?: boolean;
+}
+
 export interface AssistedRequest {
   id: string;
   orderNo: string;
@@ -21,6 +34,7 @@ export interface AssistedRequest {
   itemPriceUsd?: number;
   marginUsd?: number;
   totalQuoteUsd?: number;
+  items?: AssistedRequestItem[];
 }
 
 export type InvoiceVerifyStatus = "PENDING_REVIEW" | "APPROVED" | "REJECTED";

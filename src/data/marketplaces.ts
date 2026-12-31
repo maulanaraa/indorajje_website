@@ -18,7 +18,7 @@ export const INDONESIAN_MARKETPLACES: MarketplaceBrand[] = [
 ];
 
 export const WAREHOUSE_ADDRESS = {
-  hubName: "RedBox Indonesia Warehouse (Jakarta / Tangerang)",
+  hubName: "IndoRaajje Express Warehouse",
   addressLine: "Redbox Indonesia, Bizpoint Citra Raya, Blok H72",
   suiteExample: "A1B-2C3",
   district: "Sukamulya, Kec.Cikupa",

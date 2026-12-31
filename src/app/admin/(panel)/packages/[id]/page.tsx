@@ -141,9 +141,13 @@ export default function AdminPackageDetailPage() {
               heightCm: String(p.heightCm || 18),
             },
           ]);
-          if (Array.isArray(p.photoKeys)) {
-            setDocuments(p.photoKeys);
-          }
+          const mergedDocs = [
+            ...(Array.isArray(p.photoKeys) ? p.photoKeys : []),
+            ...(p.invoiceFileKey && !(Array.isArray(p.photoKeys) && p.photoKeys.includes(p.invoiceFileKey))
+              ? [p.invoiceFileKey]
+              : []),
+          ];
+          setDocuments(mergedDocs);
         }
         if (Array.isArray(res.items)) {
           setItems(res.items);
@@ -893,7 +897,22 @@ export default function AdminPackageDetailPage() {
                                 className="h-full w-full cursor-pointer object-cover"
                               />
                             ) : (
-                              <FileText className="h-5 w-5 text-emerald-600" />
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!pkg.invoiceFileKey) return;
+                                  try {
+                                    const viewUrl = await getPresignedViewUrl(pkg.invoiceFileKey);
+                                    window.open(viewUrl, "_blank", "noopener,noreferrer");
+                                  } catch {
+                                    showToast("Failed to open customer invoice PDF.", "error");
+                                  }
+                                }}
+                                className="flex h-full w-full items-center justify-center hover:bg-emerald-50 cursor-pointer"
+                                title="Open customer invoice PDF"
+                              >
+                                <FileText className="h-5 w-5 text-emerald-600" />
+                              </button>
                             )}
                             <button
                               type="button"

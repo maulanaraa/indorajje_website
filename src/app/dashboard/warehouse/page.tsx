@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { INITIAL_WAREHOUSE_PACKAGES } from "@/data/mock-dashboard";
-import { apiFetch, hasAuthToken, uploadPdfToPresignedUrl } from "@/lib/api-client";
+import { apiFetch, getPresignedViewUrl, hasAuthToken, uploadPdfToPresignedUrl } from "@/lib/api-client";
 import { formatDate } from "@/lib/format-date";
 import { useDemoMode } from "@/lib/use-demo-mode";
 import { WarehousePackage } from "@/types/dashboard";
@@ -354,17 +354,34 @@ export default function WarehouseCheckoutPage() {
                       <Eye className="h-3 w-3 text-slate-500" />
                       View Details
                     </button>
-                    {uploadedInvoices[pkg.id] && (
-                      <a
-                        href={uploadedInvoices[pkg.id].url}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                    {(uploadedInvoices[pkg.id] || (pkg as { invoiceFileKey?: string }).invoiceFileKey) && (
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          const localUrl = uploadedInvoices[pkg.id]?.url;
+                          if (localUrl) {
+                            window.open(localUrl, "_blank", "noopener,noreferrer");
+                            return;
+                          }
+                          const key = (pkg as { invoiceFileKey?: string }).invoiceFileKey;
+                          if (!key) return;
+                          if (key.startsWith("http") || key.startsWith("data:") || key.startsWith("blob:")) {
+                            window.open(key, "_blank", "noopener,noreferrer");
+                            return;
+                          }
+                          try {
+                            const viewUrl = await getPresignedViewUrl(key);
+                            window.open(viewUrl, "_blank", "noopener,noreferrer");
+                          } catch {
+                            showToast("Failed to open invoice PDF.", "error");
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                       >
                         <FileText className="h-3 w-3 text-slate-500" />
                         View Invoice
-                      </a>
+                      </button>
                     )}
                   </div>
                   {pkg.status === "ACTION_REQUIRED" && (
@@ -416,7 +433,11 @@ export default function WarehouseCheckoutPage() {
                             setPackages((prev) =>
                               (prev ?? []).map((item) =>
                                 item.id === pkg.id
-                                  ? { ...item, status: "IN_REVIEW" as WarehousePackage["status"] }
+                                  ? {
+                                      ...item,
+                                      status: "IN_REVIEW" as WarehousePackage["status"],
+                                      invoiceFileKey: fileKeyToSave,
+                                    }
                                   : item
                               )
                             );

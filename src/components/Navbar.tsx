@@ -301,7 +301,7 @@ export default function Navbar({ logoVariant = "default" }: { logoVariant?: "def
                 }}
                 className="button-primary inline-flex items-center justify-center rounded-full px-5 min-h-[40px] lg:min-h-[34px] text-sm font-medium tracking-[-0.02em] active:scale-[0.98]"
               >
-                <span>Login</span>
+                <span>Sign In</span>
               </Link>
             )}
 
@@ -396,7 +396,7 @@ export default function Navbar({ logoVariant = "default" }: { logoVariant?: "def
                   Need a custom cargo quote?
                 </span>
                 <a
-                  href="https://wa.me/6281110003339"
+                  href="https://wa.me/6281110008637"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setServicesOpen(false)}
@@ -461,7 +461,7 @@ export default function Navbar({ logoVariant = "default" }: { logoVariant?: "def
 
             <div className="flex flex-wrap gap-3 pt-2">
               <a
-                href="https://wa.me/6281110003339"
+                href="https://wa.me/6281110008637"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setMobileOpen(false)}
@@ -471,11 +471,11 @@ export default function Navbar({ logoVariant = "default" }: { logoVariant?: "def
               </a>
               <Link
                 href={isCustomerLoggedIn ? "/dashboard" : "/login"}
-                aria-label={isCustomerLoggedIn ? "Customer Account" : "Login"}
+                aria-label={isCustomerLoggedIn ? "Customer Account" : "Sign In"}
                 onClick={() => setMobileOpen(false)}
                 className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-5 py-3 text-sm font-medium"
               >
-                {isCustomerLoggedIn ? <User className="h-4 w-4" /> : "Login"}
+                {isCustomerLoggedIn ? <User className="h-4 w-4" /> : "Sign In"}
               </Link>
             </div>
           </div>

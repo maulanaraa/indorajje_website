@@ -43,6 +43,18 @@ interface ShoppingDetail {
   brand?: string;
   color?: string;
   size?: string;
+  items?: Array<{
+    id?: string;
+    productName: string;
+    productUrl?: string;
+    qty: number;
+    notes?: string;
+    brand?: string;
+    color?: string;
+    size?: string;
+    unitPriceUsd?: number;
+    available?: boolean;
+  }>;
   rejectReason?: string;
   status: string;
   itemPriceUsd?: number;
@@ -653,9 +665,11 @@ export default function AdminShoppingDetailPage() {
                     <div className="flex items-start gap-2">
                       <span className="font-medium text-slate-700">1.</span>
                       <div className="space-y-0.5">
-                        <p className="font-medium text-slate-900">{req.productName}</p>
+                        <p className="font-medium text-slate-900">
+                          {req.items && req.items.length > 0 ? req.items[0].productName : req.productName}
+                        </p>
                         <a
-                          href={req.productUrl || "#"}
+                          href={(req.items && req.items.length > 0 ? req.items[0].productUrl : req.productUrl) || "#"}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-block text-[12px] font-semibold text-[#0f172a] underline hover:opacity-80"
@@ -798,6 +812,52 @@ export default function AdminShoppingDetailPage() {
                     )}
                   </td>
                 </tr>
+                {(req.items ?? []).slice(1).map((extraItem, idx) => (
+                  <tr key={extraItem.id || idx} className="align-top bg-slate-50/40">
+                    <td className="px-4 py-4" />
+                    <td className="px-4 py-4">
+                      <div className="flex items-start gap-2">
+                        <span className="font-medium text-slate-700">{idx + 2}.</span>
+                        <div className="space-y-0.5">
+                          <p className="font-medium text-slate-900">{extraItem.productName}</p>
+                          {extraItem.productUrl && (
+                            <a
+                              href={extraItem.productUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-block text-[12px] font-semibold text-[#0f172a] underline hover:opacity-80"
+                            >
+                              View link
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-[12px] font-medium text-slate-700">
+                      {extraItem.brand || "-"}
+                    </td>
+                    <td className="px-4 py-4 text-[12px] text-slate-700">
+                      {extraItem.notes || [extraItem.color, extraItem.size].filter(Boolean).join(" / ") || "-"}
+                    </td>
+                    <td className="px-4 py-4">
+                      <span className="inline-flex rounded border border-emerald-500 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold uppercase text-emerald-700">
+                        {extraItem.available === false ? "NO" : "YES"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4" />
+                    <td className="px-4 py-4 text-slate-800">{extraItem.qty}</td>
+                    <td className="px-4 py-4 text-slate-800">
+                      {extraItem.unitPriceUsd ? `$${extraItem.unitPriceUsd.toFixed(2)}` : "-"}
+                    </td>
+                    <td className="px-4 py-4 text-slate-800">
+                      {extraItem.unitPriceUsd
+                        ? `$${(extraItem.unitPriceUsd * extraItem.qty).toFixed(2)}`
+                        : "-"}
+                    </td>
+                    {showOrderStatusCol && <td className="px-4 py-4" />}
+                    <td className="px-4 py-4" />
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

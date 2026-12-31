@@ -62,7 +62,7 @@ export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean
 
       {/* Main Hero Copy (Top-Left) */}
       <div className="relative z-10 max-w-[1440px] w-full mx-auto px-6 md:px-12 pt-8 md:pt-14">
-        <div className="max-w-4xl">
+        <div className="max-w-6xl">
           {!opsi3Hero && (
             <p className="animate-hero-1 text-base md:text-lg font-normal tracking-[-0.02em] text-[#f9f9ff]/85 mb-5">
               Licensed. Trusted. Transparent.
@@ -71,11 +71,15 @@ export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean
 
           {opsi3Hero ? (
             <>
-              <h1 className="animate-hero-2 text-[2.75rem] sm:text-[4rem] md:text-[5rem] lg:text-[5.5rem] font-medium leading-[98%] tracking-[-0.025em] text-[#f9f9ff]">
-                Your World. Our Connection.
+              <h1 className="animate-hero-2 text-[2.5rem] sm:text-[3.75rem] md:text-[4.5rem] lg:text-[5.25rem] font-medium leading-[102%] tracking-[-0.025em] text-[#f9f9ff]">
+                Your World.
+                <br />
+                <span className="sm:whitespace-nowrap">Our Connection.</span>
               </h1>
-              <p className="animate-hero-1 mt-5 max-w-2xl text-base md:text-xl font-normal leading-relaxed text-[#f9f9ff]/85">
-                Global shipping made simple. Send packages, documents, and more from Indonesia to destinations around the world.
+              <p className="animate-hero-1 mt-5 max-w-3xl text-base md:text-xl font-normal leading-relaxed text-[#f9f9ff]/85">
+                Global shipping made simple. Send packages, documents, and more
+                <br className="hidden md:block" />{" "}
+                from Indonesia to destinations around the world.
               </p>
 
               <div className="animate-hero-3 mt-7 flex flex-col gap-3 w-full sm:w-[490px] xl:w-[540px] max-w-full">
@@ -140,7 +144,7 @@ export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean
           ) : (
             <div className="animate-hero-3 flex flex-wrap items-center gap-4 shrink-0 lg:pb-2">
               <a
-                href="https://wa.me/6281110003339"
+                href="https://wa.me/6281110008637"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="button-primary rounded-full bg-[var(--brand-accent)] text-[#f9f9ff] inline-flex items-center justify-center px-6 py-3 text-base md:text-lg font-normal tracking-[-0.02em]"

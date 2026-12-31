@@ -156,12 +156,14 @@ export default function AdminDashboardPage() {
     received: DEMO_SHP_RECEIVED,
   });
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
-    setCards((prev) => prev.map((c) => ({ ...c, value: 0 })));
-    setPkgChart({ shipped: ZERO_SERIES, received: ZERO_SERIES });
-    setShpChart({ shipped: ZERO_SERIES, received: ZERO_SERIES });
+    if (!hasAuthToken()) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
 
     apiFetch<{
       metrics?: Record<string, number>;
@@ -241,7 +243,8 @@ export default function AdminDashboardPage() {
       })
       .catch((err) => {
         setLoadError(err instanceof Error ? err.message : "Failed to load dashboard metrics");
-      });
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const pkgScale = buildScale([...pkgChart.shipped, ...pkgChart.received], 20);
@@ -280,7 +283,11 @@ export default function AdminDashboardPage() {
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
                 <span className="tabular-nums text-3xl font-bold tracking-tight text-[var(--dark-main)]">
-                  {card.value}
+                  {loading ? (
+                    <span className="inline-block h-8 w-12 animate-pulse rounded-lg bg-slate-200/80 align-middle" />
+                  ) : (
+                    card.value
+                  )}
                 </span>
               </div>
 

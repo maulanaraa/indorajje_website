@@ -28,7 +28,7 @@ export default function CtaSection() {
               <span>Check Shipping Rates</span>
             </Link>
             <a
-              href="https://wa.me/6281110003339"
+              href="https://wa.me/6281110008637"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-7 py-3.5 text-base md:text-lg font-normal tracking-[-0.02em]"

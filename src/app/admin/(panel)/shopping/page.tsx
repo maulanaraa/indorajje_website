@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
 import { CopyableText } from "@/components/CopyableText";
 import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
+import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_SHOPPING } from "@/data/mock-admin";
 import {
@@ -115,7 +116,8 @@ const FALLBACK_SHOPPING: ShoppingRow[] = ADMIN_SHOPPING.map((r) => ({
 export default function AdminShoppingPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [rows, setRows] = useState<ShoppingRow[]>(FALLBACK_SHOPPING);
+  const [rows, setRows] = useState<ShoppingRow[]>(() => (hasAuthToken() ? [] : FALLBACK_SHOPPING));
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [filterOpen, setFilterOpen] = useState(false);
   const [copiedText, setCopiedText] = useState<string | null>(null);
@@ -187,7 +189,8 @@ export default function AdminShoppingPage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   const [page, setPage] = useState(1);
@@ -341,7 +344,9 @@ export default function AdminShoppingPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {paginated.length === 0 ? (
+              {loading ? (
+                <AdminTableSkeletonRows cols={6} rows={6} />
+              ) : paginated.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-slate-400">
                     No shopping requests found.

@@ -6,6 +6,7 @@ import { FormEvent, Fragment, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
 import { CopyableText } from "@/components/CopyableText";
 import { FloatingToast } from "@/components/FloatingToast";
+import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 import { apiFetch, hasAuthToken, getStoredAuth, API_BASE_URL } from "@/lib/api-client";
 import {
   ADMIN_CUSTOMERS,
@@ -89,6 +90,7 @@ const INITIAL_EXPORTS: ExportBatchRow[] = [
 export default function AdminShipmentsPage() {
   const searchParams = useSearchParams();
   const [shipments, setShipments] = useState<ExtendedShipmentRow[]>([]);
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
   const [customers, setCustomers] = useState<Array<{ id: string; name: string; suiteNo: string }>>(ADMIN_CUSTOMERS);
   const [exportsList, setExportsList] = useState<ExportBatchRow[]>([]);
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
@@ -170,7 +172,8 @@ export default function AdminShipmentsPage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
 
     apiFetch<{
       exports: Array<{
@@ -201,7 +204,8 @@ export default function AdminShipmentsPage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
 
     apiFetch<{
       customers?: Array<{ id: string; name: string; suiteNo: string }>;
@@ -555,13 +559,15 @@ export default function AdminShipmentsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
-                  {filteredShipments.length === 0 && (
+                  {loading ? (
+                    <AdminTableSkeletonRows cols={9} rows={6} />
+                  ) : filteredShipments.length === 0 ? (
                     <tr>
                       <td colSpan={10} className="px-4 py-10 text-center text-sm text-slate-500">
                         No shipments found.
                       </td>
                     </tr>
-                  )}
+                  ) : null}
                   {paginatedShipments.map((sh) => {
                     const isExpanded = expandedId === sh.id;
                     return (

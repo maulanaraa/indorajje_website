@@ -166,7 +166,7 @@ export function TrackingTimeline({ data }: { data: PublicTrackingResult }) {
               </div>
             </div>
             <a
-              href={`https://wa.me/6281110003339?text=${encodeURIComponent(
+              href={`https://wa.me/6281110008637?text=${encodeURIComponent(
                 `Hello IndoRaajje, I'd like to check the status of my shipment ${data.trackingCode}.`
               )}`}
               target="_blank"

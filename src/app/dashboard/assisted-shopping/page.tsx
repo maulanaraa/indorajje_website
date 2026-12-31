@@ -62,30 +62,51 @@ export default function AssistedShoppingPage() {
     const parsedQty = Math.max(1, Number(qty) || 1);
 
     if (hasAuthToken()) {
+      const allItems = [
+        {
+          productName: productName.trim(),
+          productUrl: productUrl.trim(),
+          qty: parsedQty,
+          notes: notes.trim(),
+        },
+        ...extraItems
+          .filter((ex) => ex.productName.trim() && ex.productUrl.trim())
+          .map((ex) => ({
+            productName: ex.productName.trim(),
+            productUrl: ex.productUrl.trim(),
+            qty: Math.max(1, Number(ex.qty) || 1),
+            notes: ex.notes.trim(),
+          })),
+      ];
+      const totalQty = allItems.reduce((sum, it) => sum + it.qty, 0);
       try {
-        const res = await apiFetch<{ id: string; orderNo: string; status: string }>(
-          "/customer/assisted-shopping",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              productName: productName.trim(),
-              productUrl: productUrl.trim(),
-              qty: parsedQty,
-              notes: notes.trim(),
-            }),
-          }
-        );
+        const res = await apiFetch<{
+          id: string;
+          orderNo: string;
+          productName?: string;
+          qty?: number;
+          status: string;
+          items?: AssistedRequest["items"];
+        }>("/customer/assisted-shopping", {
+          method: "POST",
+          body: JSON.stringify({ items: allItems }),
+        });
         if (res.id) {
           setRequests((prev) => [
             {
               id: res.id,
               orderNo: res.orderNo ?? "",
-              productName: productName.trim(),
-              productUrl: productUrl.trim(),
-              qty: parsedQty,
-              notes: notes.trim(),
+              productName:
+                res.productName ||
+                (allItems.length > 1
+                  ? `${allItems[0].productName} (+${allItems.length - 1} more items)`
+                  : allItems[0].productName),
+              productUrl: allItems[0].productUrl,
+              qty: res.qty ?? totalQty,
+              notes: allItems[0].notes,
               createdAt: new Date().toISOString().slice(0, 10),
               status: "PENDING_QUOTE",
+              items: res.items ?? allItems,
             },
             ...(prev ?? []),
           ]);
@@ -94,35 +115,6 @@ export default function AssistedShoppingPage() {
         setProductUrl("");
         setQty("1");
         setNotes("");
-        for (const extra of extraItems) {
-          if (!extra.productName.trim()) continue;
-          const exRes = await apiFetch<{
-            id: string;
-            orderNo: string;
-            status: AssistedStatus;
-          }>("/customer/assisted-shopping", {
-            method: "POST",
-            body: JSON.stringify({
-              productName: extra.productName.trim(),
-              productUrl: extra.productUrl.trim(),
-              qty: Math.max(1, Number(extra.qty) || 1),
-              notes: extra.notes.trim(),
-            }),
-          });
-          setRequests((prev) => [
-            {
-              id: exRes.id,
-              orderNo: exRes.orderNo,
-              productName: extra.productName.trim(),
-              productUrl: extra.productUrl.trim(),
-              qty: Math.max(1, Number(extra.qty) || 1),
-              notes: extra.notes.trim(),
-              status: exRes.status,
-              createdAt: "Just now",
-            },
-            ...(prev ?? []),
-          ]);
-        }
         setExtraItems([]);
       } catch (err) {
         setApiError(err instanceof Error ? err.message : "Gagal mengirim request.");
@@ -425,24 +417,55 @@ export default function AssistedShoppingPage() {
                   {detailReq.status === "REJECTED" ? "No" : "Yes"}
                 </p>
               </div>
-              {detailReq.notes && (
-                <div className="col-span-2">
-                  <p className="text-slate-400">Variant / Special Notes</p>
-                  <p className="font-medium text-slate-700">{detailReq.notes}</p>
+              {detailReq.items && detailReq.items.length > 1 ? (
+                <div className="col-span-2 space-y-2">
+                  <p className="text-slate-400">Requested Items ({detailReq.items.length})</p>
+                  <div className="space-y-2">
+                    {detailReq.items.map((it, idx) => (
+                      <div key={it.id ?? idx} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[var(--dark-main)]">
+                            {idx + 1}. {it.productName}
+                          </span>
+                          <span className="text-slate-600 font-medium">Qty: {it.qty}</span>
+                        </div>
+                        {it.notes && <p className="mt-1 text-slate-600">{it.notes}</p>}
+                        {it.productUrl && (
+                          <a
+                            href={it.productUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1 inline-block text-[var(--brand-accent)] underline break-all"
+                          >
+                            {it.productUrl}
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              )}
-              {detailReq.productUrl && (
-                <div className="col-span-2">
-                  <p className="text-slate-400">Product Link</p>
-                  <a
-                    href={detailReq.productUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-medium text-[var(--brand-accent)] underline break-all"
-                  >
-                    {detailReq.productUrl}
-                  </a>
-                </div>
+              ) : (
+                <>
+                  {detailReq.notes && (
+                    <div className="col-span-2">
+                      <p className="text-slate-400">Variant / Special Notes</p>
+                      <p className="font-medium text-slate-700">{detailReq.notes}</p>
+                    </div>
+                  )}
+                  {detailReq.productUrl && (
+                    <div className="col-span-2">
+                      <p className="text-slate-400">Product Link</p>
+                      <a
+                        href={detailReq.productUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-[var(--brand-accent)] underline break-all"
+                      >
+                        {detailReq.productUrl}
+                      </a>
+                    </div>
+                  )}
+                </>
               )}
             </div>
             {detailReq.totalQuoteUsd !== undefined && (

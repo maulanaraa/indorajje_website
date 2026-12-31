@@ -84,7 +84,7 @@ export default function FaqPage() {
                   Check Rates
                 </Link>
                 <a
-                  href="https://wa.me/6281110003339"
+                  href="https://wa.me/6281110008637"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="button-primary rounded-full bg-[#E01A35] px-6 py-2.5 text-sm font-semibold text-white inline-flex items-center justify-center"

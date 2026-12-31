@@ -75,7 +75,7 @@ export const ALL_FAQS: FaqItem[] = [
     category: "Package",
     question: "Do you provide consolidation services?",
     answer:
-      "Yes, we provide Consolidation Services free of charge for up to 4 packages/locations. Any collections beyond four locations will incur a minimal inland transportation charge based on origin.",
+      "Yes, we provide free consolidation services. We can collect packages from different sellers or locations and combine them into one shipment for your convenience.",
   },
   {
     number: "6",
@@ -96,7 +96,7 @@ export const ALL_FAQS: FaqItem[] = [
     category: "Package",
     question: "Will I be charged for storage?",
     answer:
-      "Members receive 30 days of free storage. Packages stored past the free storage period will incur storage fees of $0.50 per KG per day. Storage fees continue to accrue until your package is shipped, discarded, or returned to the sender, and will be itemized on your invoice.",
+      "Members receive up to 6 months of free storage. Packages that remain in storage for more than 6 months without any confirmation or shipping arrangements will be discarded.",
   },
   {
     number: "9",

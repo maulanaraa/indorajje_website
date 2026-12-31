@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
 import { CopyableText } from "@/components/CopyableText";
 import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
+import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 import { apiFetch, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_CUSTOMERS, AdminCustomerRow } from "@/data/mock-admin";
 import { DESTINATION_RATES } from "@/data/mock-rates";
@@ -42,7 +43,10 @@ const INITIAL_EXTENDED: ExtendedCustomer[] = ADMIN_CUSTOMERS.map((c) => ({
 }));
 
 export default function AdminCustomersPage() {
-  const [customers, setCustomers] = useState<ExtendedCustomer[]>(INITIAL_EXTENDED);
+  const [customers, setCustomers] = useState<ExtendedCustomer[]>(() =>
+    hasAuthToken() ? [] : INITIAL_EXTENDED
+  );
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [verifyFilter, setVerifyFilter] = useState("ALL");
   const [emailVerifiedFilter, setEmailVerifiedFilter] = useState("ALL");
@@ -81,7 +85,8 @@ export default function AdminCustomersPage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -269,7 +274,16 @@ export default function AdminCustomersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
-              {filtered
+              {loading ? (
+                <AdminTableSkeletonRows cols={8} rows={6} />
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-500">
+                    No customers found.
+                  </td>
+                </tr>
+              ) : (
+                filtered
                 .slice(
                   (Math.min(page, Math.max(1, Math.ceil(filtered.length / 15))) - 1) * 15,
                   Math.min(page, Math.max(1, Math.ceil(filtered.length / 15))) * 15
@@ -418,7 +432,7 @@ export default function AdminCustomersPage() {
                     )}
                   </td>
                 </tr>
-              ))}
+              )))}
             </tbody>
           </table>
         </div>

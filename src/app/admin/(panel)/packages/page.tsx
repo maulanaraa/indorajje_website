@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { AdminPaginator } from "@/components/AdminPaginator";
 import { CopyableText } from "@/components/CopyableText";
 import { FloatingToast, type FloatingToastVariant } from "@/components/FloatingToast";
+import { AdminTableSkeletonRows } from "@/components/AdminSkeleton";
 import { apiFetch, getStoredAuth, hasAuthToken } from "@/lib/api-client";
 import { ADMIN_CUSTOMERS, ADMIN_PACKAGES, ADMIN_RACKS, AdminPackageRow } from "@/data/mock-admin";
 import {
@@ -56,6 +57,7 @@ export default function AdminPackagesPage() {
   const router = useRouter();
 
   const [packages, setPackages] = useState<ExtendedPackageRow[]>([]);
+  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
   const [customersList, setCustomersList] = useState(
     ADMIN_CUSTOMERS.map((c) => ({ id: c.id, name: c.name, suiteNo: c.suiteNo }))
   );
@@ -158,7 +160,8 @@ export default function AdminPackagesPage() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
 
     apiFetch<{
       customers?: Array<{ id: string; name: string; suiteNo: string }>;
@@ -168,7 +171,8 @@ export default function AdminPackagesPage() {
           setCustomersList(res.customers);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
 
     apiFetch<{ vendors: string[] }>("/admin/vendors")
       .then((res) => {
@@ -408,13 +412,15 @@ export default function AdminPackagesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
-                  {filtered.length === 0 && (
+                  {loading ? (
+                    <AdminTableSkeletonRows cols={7} rows={6} />
+                  ) : filtered.length === 0 ? (
                     <tr>
                       <td colSpan={10} className="px-4 py-10 text-center text-sm text-slate-500">
                         No packages found.
                       </td>
                     </tr>
-                  )}
+                  ) : null}
                   {paginatedPackages.map((pkg, idx) => (
                     <tr key={pkg.id} className="hover:bg-[#f9f9ff]">
                       <td className="px-4 py-3.5 text-slate-500">{idx + 1}</td>

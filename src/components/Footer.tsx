@@ -67,7 +67,7 @@ export default function Footer({
 
             <div className="flex flex-col gap-1.5 text-sm font-medium pt-2">
               <a
-                href="https://wa.me/6281110003339"
+                href="https://wa.me/6281110008637"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={
@@ -76,17 +76,17 @@ export default function Footer({
                     : "text-[#f9f9ff]/60 underline underline-offset-4 hover:text-[var(--brand-accent)] hover:opacity-100 transition-all duration-300 w-fit"
                 }
               >
-                +62 811 1000 3339
+                +62 811-1000-8637
               </a>
               <a
-                href="mailto:info@indoraajje.id"
+                href="mailto:ekspress.logistik@indoraajje.id"
                 className={
                   isLight
                     ? "text-slate-700 underline underline-offset-4 hover:text-[#0068A8] transition-all duration-300 w-fit"
                     : "text-[#f9f9ff]/60 underline underline-offset-4 hover:text-[var(--brand-accent)] hover:opacity-100 transition-all duration-300 w-fit"
                 }
               >
-                info@indoraajje.id
+                ekspress.logistik@indoraajje.id
               </a>
               <span className={`text-xs pt-0.5 ${isLight ? "text-slate-500" : "text-[#f9f9ff]/55"}`}>
                 Tangerang, Indonesia
@@ -174,7 +174,7 @@ export default function Footer({
               >
                 <li>
                   <a
-                    href="https://wa.me/6281110003339"
+                    href="https://wa.me/6281110008637"
                     target="_blank"
                     rel="noopener noreferrer"
                     className={
