@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowRight, ArrowUpRight, ChevronDown, User } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowRight, ArrowUpRight, ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
 import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
 import { COMPANY_LINKS, SERVICES } from "@/data/indoraajjeData";
-import { getStoredAuth } from "@/lib/api-client";
+import { getStoredAuth, logoutSession } from "@/lib/api-client";
 
 const NAV_LINKS = [
   { label: "Rates", href: "/rates" },
@@ -23,11 +23,33 @@ const NAVBAR_SERVICES = SERVICES.filter(
 
 export default function Navbar({ logoVariant = "opsi1" }: { logoVariant?: "default" | "opsi1" }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement | null>(null);
   const [isOverLight, setIsOverLight] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  async function handleNavbarLogout() {
+    await logoutSession();
+    setAccountMenuOpen(false);
+    setMobileOpen(false);
+    window.dispatchEvent(new Event("storage"));
+    router.push("/");
+    router.refresh();
+  }
 
   const isCustomerLoggedIn = useSyncExternalStore(
     (onStoreChange) => {
@@ -277,20 +299,44 @@ export default function Navbar({ logoVariant = "opsi1" }: { logoVariant?: "defau
           {/* Right: Single Pill CTA (Login) + Mobile 2-line Hamburger */}
           <div className="flex items-center gap-2.5 shrink-0">
             {isCustomerLoggedIn ? (
-              <Link
-                href="/dashboard"
-                aria-label="Customer Account"
-                title="Customer Portal"
-                onClick={() => {
-                  setMobileOpen(false);
-                  setServicesOpen(false);
-                }}
-                className="button-primary inline-flex items-center justify-center rounded-full w-10 h-10 lg:w-9 lg:h-9 p-0 leading-none active:scale-[0.98]"
-              >
-                <span className="flex items-center justify-center">
-                  <User className="h-[17px] w-[17px] block -translate-y-[0.5px]" />
-                </span>
-              </Link>
+              <div className="relative" ref={accountMenuRef}>
+                <button
+                  type="button"
+                  aria-label="Customer Account"
+                  aria-expanded={accountMenuOpen}
+                  title="Account Menu"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setServicesOpen(false);
+                    setAccountMenuOpen((prev) => !prev);
+                  }}
+                  className="button-primary inline-flex items-center justify-center rounded-full w-10 h-10 lg:w-9 lg:h-9 p-0 leading-none active:scale-[0.98] cursor-pointer"
+                >
+                  <span className="flex items-center justify-center">
+                    <User className="h-[17px] w-[17px] block -translate-y-[0.5px]" />
+                  </span>
+                </button>
+                {accountMenuOpen && (
+                  <div className="absolute right-0 mt-2.5 w-44 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl z-50 text-slate-800">
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-[#0068A8] transition-colors"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5" />
+                      <span>Dashboard</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleNavbarLogout}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-red-50 hover:text-[#E01A35] transition-colors cursor-pointer"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Log Out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="hidden lg:flex items-center gap-2">
                 <Link
@@ -485,14 +531,24 @@ export default function Navbar({ logoVariant = "opsi1" }: { logoVariant?: "defau
                 <span>Request a Quote</span>
               </a>
               {isCustomerLoggedIn ? (
-                <Link
-                  href="/dashboard"
-                  aria-label="Customer Account"
-                  onClick={() => setMobileOpen(false)}
-                  className="inline-flex items-center justify-center rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-5 py-3 text-sm font-medium"
-                >
-                  <User className="h-4 w-4" />
-                </Link>
+                <>
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex items-center justify-center gap-2 rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-5 py-3 text-sm font-medium"
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
+                    <span>Dashboard</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleNavbarLogout}
+                    className="inline-flex items-center justify-center gap-2 rounded-full glass-surface glass-surface-hover text-[#f9f9ff] px-5 py-3 text-sm font-medium cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span>Log Out</span>
+                  </button>
+                </>
               ) : (
                 <>
                   <Link
