@@ -123,7 +123,10 @@ export default function AdminPackageDetailPage() {
   const [chargeModalOpen, setChargeModalOpen] = useState(false);
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      setLoading(false);
+      return;
+    }
     apiFetch<{ package?: ExtendedPkgDetail; items?: PkgItem[] }>(`/admin/packages/${params.id}`)
       .then((res) => {
         if (res.package) {
@@ -271,7 +274,7 @@ export default function AdminPackageDetailPage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
 
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
+  const [loading, setLoading] = useState<boolean>(true);
   const [itemModalOpen, setItemModalOpen] = useState(false);
   const [editItemName, setEditItemName] = useState("");
   const [editItemBrand, setEditItemBrand] = useState("");

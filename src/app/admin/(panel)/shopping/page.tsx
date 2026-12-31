@@ -117,8 +117,8 @@ const FALLBACK_SHOPPING: ShoppingRow[] = ADMIN_SHOPPING.map((r) => ({
 export default function AdminShoppingPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [rows, setRows] = useState<ShoppingRow[]>(() => (hasAuthToken() ? [] : FALLBACK_SHOPPING));
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
+  const [rows, setRows] = useState<ShoppingRow[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [filterOpen, setFilterOpen] = useState(false);
   const [copiedText, setCopiedText] = useState<string | null>(null);
@@ -146,7 +146,11 @@ export default function AdminShoppingPage() {
   }, [router, searchParams]);
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      setRows(FALLBACK_SHOPPING);
+      setLoading(false);
+      return;
+    }
     apiFetch<{
       items: Array<{
         id: string;

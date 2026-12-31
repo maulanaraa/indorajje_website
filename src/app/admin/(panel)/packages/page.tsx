@@ -58,7 +58,7 @@ export default function AdminPackagesPage() {
   const router = useRouter();
 
   const [packages, setPackages] = useState<ExtendedPackageRow[]>([]);
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
+  const [loading, setLoading] = useState<boolean>(true);
   const [customersList, setCustomersList] = useState(
     ADMIN_CUSTOMERS.map((c) => ({ id: c.id, name: c.name, suiteNo: c.suiteNo }))
   );
@@ -118,6 +118,7 @@ export default function AdminPackagesPage() {
   useEffect(() => {
     if (!hasAuthToken()) {
       setPackages(ADMIN_PACKAGES);
+      setLoading(false);
       return;
     }
     apiFetch<{
@@ -173,8 +174,7 @@ export default function AdminPackagesPage() {
           setCustomersList(res.customers);
         }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {});
 
     apiFetch<{ vendors: string[] }>("/admin/vendors")
       .then((res) => {

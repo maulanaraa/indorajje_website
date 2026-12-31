@@ -156,7 +156,7 @@ export default function AdminDashboardPage() {
     received: DEMO_SHP_RECEIVED,
   });
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     if (!hasAuthToken()) {

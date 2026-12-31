@@ -110,7 +110,7 @@ export default function AdminShipmentDetailPage() {
     () => ADMIN_SHIPMENTS.find((s) => s.id === params.id) ?? ADMIN_SHIPMENTS[0]
   );
   const [detail, setDetail] = useState<ShipmentDetailResponse | null>(null);
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
+  const [loading, setLoading] = useState<boolean>(true);
   const [approved, setApproved] = useState(sh.payment === "PAID");
   const [actionBusy, setActionBusy] = useState(false);
   const [locked, setLocked] = useState(true);
@@ -223,7 +223,10 @@ export default function AdminShipmentDetailPage() {
   }
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      setLoading(false);
+      return;
+    }
     apiFetch<ShipmentDetailResponse>(`/admin/shipments/${params.id}`)
       .then((res) => {
         if (res?.shipment) {

@@ -91,7 +91,7 @@ const INITIAL_EXPORTS: ExportBatchRow[] = [
 export default function AdminShipmentsPage() {
   const searchParams = useSearchParams();
   const [shipments, setShipments] = useState<ExtendedShipmentRow[]>([]);
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
+  const [loading, setLoading] = useState<boolean>(true);
   const [customers, setCustomers] = useState<Array<{ id: string; name: string; suiteNo: string }>>(ADMIN_CUSTOMERS);
   const [exportsList, setExportsList] = useState<ExportBatchRow[]>([]);
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
@@ -132,9 +132,10 @@ export default function AdminShipmentsPage() {
     if (!hasAuthToken()) {
       setShipments(ADMIN_SHIPMENTS);
       setExportsList(INITIAL_EXPORTS);
+      setLoading(false);
       return;
     }
-    apiFetch<{
+    const shipmentsReq = apiFetch<{
       shipments?: Array<{
         id: string;
         shipmentNo: string;
@@ -173,10 +174,9 @@ export default function AdminShipmentsPage() {
           );
         }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {});
 
-    apiFetch<{
+    const exportsReq = apiFetch<{
       exports: Array<{
         id: string;
         serial: string;
@@ -205,8 +205,9 @@ export default function AdminShipmentsPage() {
           );
         }
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {});
+
+    Promise.allSettled([shipmentsReq, exportsReq]).finally(() => setLoading(false));
 
     apiFetch<{
       customers?: Array<{ id: string; name: string; suiteNo: string }>;

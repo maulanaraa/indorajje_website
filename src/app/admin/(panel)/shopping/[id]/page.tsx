@@ -186,7 +186,7 @@ export default function AdminShoppingDetailPage() {
   const [logInput, setLogInput] = useState("");
 
   const [busyAction, setBusyAction] = useState(false);
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
+  const [loading, setLoading] = useState<boolean>(true);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastVariant, setToastVariant] = useState<FloatingToastVariant>("success");
 
@@ -203,7 +203,10 @@ export default function AdminShoppingDetailPage() {
   const [previewProofUrl, setPreviewProofUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      setLoading(false);
+      return;
+    }
     apiFetch<{
       request: ShoppingDetail & { orderStatus?: string };
       invoice?: { id: string; invoiceNo: string; amountUsd: number; status: string; proofFileKey: string };

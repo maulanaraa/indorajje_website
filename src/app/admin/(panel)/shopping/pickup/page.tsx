@@ -73,12 +73,15 @@ function getPickupStatusMeta(status: string): { label: string; cls: string } {
 
 export default function AdminPickupRequestsPage() {
   const [rows, setRows] = useState<PickupRow[]>([]);
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
+  const [loading, setLoading] = useState<boolean>(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [filterOpen, setFilterOpen] = useState(false);
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      setLoading(false);
+      return;
+    }
     apiFetch<{
       pickups: Array<{
         id: string;

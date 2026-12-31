@@ -31,7 +31,7 @@ export default function AdminSettingsPage() {
   }
 
   const isSuperAdmin = getStoredAuth().user?.role === "SUPER_ADMIN";
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken() && isSuperAdmin);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     if (!hasAuthToken() || !isSuperAdmin) {

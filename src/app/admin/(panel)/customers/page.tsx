@@ -43,10 +43,8 @@ const INITIAL_EXTENDED: ExtendedCustomer[] = ADMIN_CUSTOMERS.map((c) => ({
 }));
 
 export default function AdminCustomersPage() {
-  const [customers, setCustomers] = useState<ExtendedCustomer[]>(() =>
-    hasAuthToken() ? [] : INITIAL_EXTENDED
-  );
-  const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
+  const [customers, setCustomers] = useState<ExtendedCustomer[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [verifyFilter, setVerifyFilter] = useState("ALL");
   const [emailVerifiedFilter, setEmailVerifiedFilter] = useState("ALL");
@@ -71,7 +69,11 @@ export default function AdminCustomersPage() {
   const [newAddressInput, setNewAddressInput] = useState("");
 
   useEffect(() => {
-    if (!hasAuthToken()) return;
+    if (!hasAuthToken()) {
+      setCustomers(INITIAL_EXTENDED);
+      setLoading(false);
+      return;
+    }
     apiFetch<{ customers?: ExtendedCustomer[]; items?: ExtendedCustomer[] }>("/admin/customers")
       .then((res) => {
         const list = res.customers ?? res.items;
