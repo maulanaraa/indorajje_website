@@ -272,13 +272,6 @@ export default function AdminPackageDetailPage() {
   const [photoError, setPhotoError] = useState("");
 
   const [loading, setLoading] = useState<boolean>(() => hasAuthToken());
-  const [newName, setNewName] = useState("");
-  const [newBrand, setNewBrand] = useState("");
-  const [newVariation, setNewVariation] = useState("");
-  const [newQty, setNewQty] = useState("1");
-  const [newAmt, setNewAmt] = useState("15");
-  const [addingItem, setAddingItem] = useState(false);
-
   const [itemModalOpen, setItemModalOpen] = useState(false);
   const [editItemName, setEditItemName] = useState("");
   const [editItemBrand, setEditItemBrand] = useState("");
@@ -290,52 +283,15 @@ export default function AdminPackageDetailPage() {
   const [newChargeLabel, setNewChargeLabel] = useState("Repacking Fee");
   const [newChargeAmount, setNewChargeAmount] = useState("3");
 
-  async function handleAddItem() {
-    if (!newName.trim()) return;
-    const payload = {
-      name: newName.trim(),
-      brand: newBrand.trim(),
-      variation: newVariation.trim(),
-      qty: Math.max(1, Number(newQty) || 1),
-      amount: Math.max(0, Number(newAmt) || 0),
-    };
-    if (hasAuthToken()) {
-      try {
-        const res = await apiFetch<PkgItem>(
-          `/admin/packages/${params.id}/items`,
-          { method: "POST", body: JSON.stringify(payload) }
-        );
-        setItems((prev) => [
-          ...prev,
-          {
-            id: res.id,
-            name: res.name,
-            brand: res.brand ?? payload.brand,
-            variation: res.variation ?? payload.variation,
-            qty: res.qty,
-            amount: res.amount,
-          },
-        ]);
-        showToast("Item saved.", "success");
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : "Failed to save item.", "error");
-        return;
-      }
-    } else {
-      setItems((prev) => [...prev, { id: `i-${Date.now()}`, ...payload }]);
-    }
-    setNewName("");
-    setNewBrand("");
-    setNewVariation("");
-    setAddingItem(false);
-  }
-
   async function handleSaveEditItemModal(e: FormEvent) {
     e.preventDefault();
-    if (!editingItemId || savingItemModal) return;
-    const existing = items.find((it) => it.id === editingItemId);
+    if (savingItemModal) return;
+    const trimmedName = editItemName.trim();
+    if (!trimmedName && !editingItemId) return;
+
+    const existing = editingItemId ? items.find((it) => it.id === editingItemId) : undefined;
     const payload = {
-      name: editItemName.trim() || existing?.name || "",
+      name: trimmedName || existing?.name || "",
       brand: editItemBrand.trim(),
       variation: editItemVariation.trim(),
       qty: Math.max(1, Number(editItemQty) || 1),
@@ -343,20 +299,47 @@ export default function AdminPackageDetailPage() {
     };
     setSavingItemModal(true);
     try {
-      if (hasAuthToken() && !editingItemId.startsWith("i-")) {
-        await apiFetch(`/admin/packages/${params.id}/items/${editingItemId}`, {
-          method: "PATCH",
-          body: JSON.stringify(payload),
-        });
+      if (!editingItemId) {
+        if (hasAuthToken()) {
+          const res = await apiFetch<PkgItem>(
+            `/admin/packages/${params.id}/items`,
+            { method: "POST", body: JSON.stringify(payload) }
+          );
+          setItems((prev) => [
+            ...prev,
+            {
+              id: res.id,
+              name: res.name,
+              brand: res.brand ?? payload.brand,
+              variation: res.variation ?? payload.variation,
+              qty: res.qty,
+              amount: res.amount,
+            },
+          ]);
+        } else {
+          setItems((prev) => [...prev, { id: `i-${Date.now()}`, ...payload }]);
+        }
+        setItemModalOpen(false);
+        showToast("Item added.", "success");
+      } else {
+        if (hasAuthToken() && !editingItemId.startsWith("i-")) {
+          await apiFetch(`/admin/packages/${params.id}/items/${editingItemId}`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+          });
+        }
+        setItems((prev) =>
+          prev.map((it) => (it.id === editingItemId ? { ...it, ...payload } : it))
+        );
+        setItemModalOpen(false);
+        setEditingItemId(null);
+        showToast("Item updated.", "success");
       }
-      setItems((prev) =>
-        prev.map((it) => (it.id === editingItemId ? { ...it, ...payload } : it))
-      );
-      setItemModalOpen(false);
-      setEditingItemId(null);
-      showToast("Item updated.", "success");
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to update item.", "error");
+      showToast(
+        err instanceof Error ? err.message : editingItemId ? "Failed to update item." : "Failed to save item.",
+        "error"
+      );
     } finally {
       setSavingItemModal(false);
     }
@@ -675,10 +658,12 @@ export default function AdminPackageDetailPage() {
                   type="button"
                   onClick={() => {
                     setEditingItemId(null);
-                    setNewName("");
-                    setNewQty("1");
-                    setNewAmt("10");
-                    setAddingItem((p) => !p);
+                    setEditItemName("");
+                    setEditItemBrand("");
+                    setEditItemVariation("");
+                    setEditItemQty("1");
+                    setEditItemAmount("10");
+                    setItemModalOpen(true);
                   }}
                   className="inline-flex items-center gap-1 rounded-md bg-[var(--brand-accent)] px-4 py-2 text-[13px] font-medium text-white cursor-pointer"
                 >
@@ -688,66 +673,6 @@ export default function AdminPackageDetailPage() {
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              {addingItem && (
-                <div className="mb-3 grid grid-cols-1 gap-2 rounded-lg bg-[#f9f9ff] p-3 text-xs sm:grid-cols-12 sm:items-end">
-                  <div className="sm:col-span-4">
-                    <input
-                      type="text"
-                      placeholder="Item Name *"
-                      value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
-                      className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <input
-                      type="text"
-                      placeholder="Brand"
-                      value={newBrand}
-                      onChange={(e) => setNewBrand(e.target.value)}
-                      className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <input
-                      type="text"
-                      placeholder="Variation"
-                      value={newVariation}
-                      onChange={(e) => setNewVariation(e.target.value)}
-                      className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
-                    />
-                  </div>
-                  <div className="sm:col-span-1">
-                    <input
-                      type="number"
-                      placeholder="Qty"
-                      value={newQty}
-                      onChange={(e) => setNewQty(e.target.value)}
-                      className="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <input
-                      type="number"
-                      step="0.01"
-                      placeholder="Amount ($)"
-                      value={newAmt}
-                      onChange={(e) => setNewAmt(e.target.value)}
-                      className="w-full rounded-md border border-slate-200 bg-white px-2 py-1.5"
-                    />
-                  </div>
-                  <div className="sm:col-span-1 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleAddItem}
-                      className="w-full rounded-md bg-[var(--brand-accent)] px-3 py-1.5 font-semibold text-white cursor-pointer"
-                    >
-                      Save
-                    </button>
-                  </div>
-                </div>
-              )}
-
               {loading ? (
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-200 bg-[#f9f9ff] text-slate-500">
@@ -1839,7 +1764,9 @@ export default function AdminPackageDetailPage() {
             className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-[18px] font-semibold text-slate-900">Update Package Item</h3>
+              <h3 className="text-[18px] font-semibold text-slate-900">
+                {editingItemId ? "Update Package Item" : "Add Package Item"}
+              </h3>
               <button
                 type="button"
                 onClick={() => setItemModalOpen(false)}
@@ -1929,7 +1856,13 @@ export default function AdminPackageDetailPage() {
                   disabled={savingItemModal}
                   className="rounded-md bg-[var(--brand-accent)] px-5 py-2 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer"
                 >
-                  {savingItemModal ? "Updating..." : "Update"}
+                  {savingItemModal
+                    ? editingItemId
+                      ? "Updating..."
+                      : "Saving..."
+                    : editingItemId
+                      ? "Update"
+                      : "Add Item"}
                 </button>
               </div>
             </form>
