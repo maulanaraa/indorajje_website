@@ -16,8 +16,7 @@ export function WarehouseAddressCard() {
   );
 
   const copyFields = [
-    { label: "Address Line 1", value: WAREHOUSE_ADDRESS.addressLine },
-    { label: "Address Line 2 (Suite ID)", value: suiteNo },
+    { label: "Address Line 1", value: `Redbox Indonesia, ${suiteNo}, Bizpoint Citra Raya, Blok H72` },
     { label: "District / City", value: `${WAREHOUSE_ADDRESS.district}, ${WAREHOUSE_ADDRESS.city}` },
     { label: "Province & Postal Code", value: `${WAREHOUSE_ADDRESS.province}, ${WAREHOUSE_ADDRESS.postalCode}` },
     { label: "Phone (Warehouse)", value: WAREHOUSE_ADDRESS.phone },

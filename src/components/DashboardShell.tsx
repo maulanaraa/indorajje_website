@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { IndoRaajjeLogo } from "@/components/IndoRaajjeLogo";
 import { DEMO_CUSTOMER } from "@/data/mock-dashboard";
 import {
@@ -14,6 +14,7 @@ import {
   type AuthUser,
 } from "@/lib/api-client";
 import {
+  Bell,
   Boxes,
   Check,
   Copy,
@@ -24,6 +25,15 @@ import {
   ShoppingBag,
   UserCheck,
 } from "lucide-react";
+
+type CustomerNotification = {
+  id: string;
+  title: string;
+  body: string;
+  href: string;
+  isRead: boolean;
+  createdAt: string;
+};
 
 const MENU_ITEMS = [
   { href: "/dashboard", label: "Overview & Suite", shortLabel: "Home", icon: LayoutDashboard },
@@ -40,6 +50,37 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [suiteCopied, setSuiteCopied] = useState(false);
+  const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ items: CustomerNotification[]; unreadCount: number }>("/notifications");
+      setNotifications(res.items || []);
+      setUnreadCount(res.unreadCount || 0);
+    } catch {
+      // ignore transient polling errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!authReady) return;
+    loadNotifications();
+    const timer = setInterval(loadNotifications, 30000);
+    return () => clearInterval(timer);
+  }, [authReady, loadNotifications]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const stored = getStoredAuth();
@@ -137,6 +178,96 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2.5">
+            {user && (
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !notifOpen;
+                    setNotifOpen(next);
+                    if (next) loadNotifications();
+                  }}
+                  aria-label="Notifications"
+                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-700 hover:border-[#0066A1] hover:text-[#0066A1] transition-colors cursor-pointer"
+                >
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E01A35] px-1 text-[10px] font-bold text-white">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                </button>
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Notifications {unreadCount > 0 ? `(${unreadCount})` : ""}
+                      </span>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await apiFetch("/notifications/read-all", { method: "POST" });
+                              setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                              setUnreadCount(0);
+                            } catch {}
+                          }}
+                          className="text-xs font-medium text-[#0066A1] hover:underline cursor-pointer"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                      {notifications.length === 0 ? (
+                        <div className="px-4 py-8 text-center text-xs text-slate-400">
+                          No notifications yet.
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={async () => {
+                              if (!n.isRead) {
+                                try {
+                                  await apiFetch(`/notifications/${n.id}/read`, { method: "POST" });
+                                  setNotifications((prev) =>
+                                    prev.map((item) => (item.id === n.id ? { ...item, isRead: true } : item))
+                                  );
+                                  setUnreadCount((c) => Math.max(0, c - 1));
+                                } catch {}
+                              }
+                              setNotifOpen(false);
+                              if (n.href) router.push(n.href);
+                            }}
+                            className={`w-full text-left px-4 py-3 transition-colors hover:bg-slate-50 cursor-pointer ${
+                              n.isRead ? "bg-white" : "bg-blue-50/40"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <p className={`text-xs font-semibold ${n.isRead ? "text-slate-700" : "text-slate-900"}`}>
+                                {n.title}
+                              </p>
+                              {!n.isRead && (
+                                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#E01A35]" />
+                              )}
+                            </div>
+                            {n.body && (
+                              <p className="mt-1 text-xs text-slate-500 line-clamp-2">{n.body}</p>
+                            )}
+                            <p className="mt-1 text-[10px] text-slate-400">
+                              {new Date(n.createdAt).toLocaleString()}
+                            </p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             {user && (
               <button
                 type="button"
