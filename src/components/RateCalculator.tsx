@@ -577,7 +577,7 @@ export function RateCalculator({
                           isLightBrand
                             ? `w-full flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left transition-all duration-150 active:scale-[0.99] motion-reduce:transform-none cursor-pointer ${
                                 isSelected
-                                  ? "bg-white text-[#004473] shadow-md ring-2 ring-[#E01A35]"
+                                  ? "bg-white text-[#004473] shadow-md"
                                   : "bg-white/10 border border-white/20 text-white hover:bg-white/20"
                               }`
                             : `w-full flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
