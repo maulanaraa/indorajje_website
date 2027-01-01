@@ -92,9 +92,9 @@ export default function LoginPage() {
       imageSrc="/images/customer-auth-plane.jpg"
       imageAlt="IndoRaajje freight forwarding portal"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-3.5">
         {error && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 space-y-2">
+          <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 space-y-1.5">
             <p>{error}</p>
             {needsVerify && (
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -113,13 +113,13 @@ export default function LoginPage() {
           </div>
         )}
         {resendMsg && (
-          <div className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-[#00528A]">
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-[#00528A]">
             {resendMsg}
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <label htmlFor="login-email" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <div className="space-y-1">
+          <label htmlFor="login-email" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
             Email Address*
           </label>
           <input
@@ -129,12 +129,12 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
+            className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-[13px] text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="login-password" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <div className="space-y-1">
+          <label htmlFor="login-password" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
             Password*
           </label>
           <div className="relative">
@@ -145,26 +145,26 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="w-full h-11 px-4 pr-12 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
+              className="w-full h-10 px-3.5 pr-11 rounded-xl border border-slate-200 bg-slate-50/70 text-[13px] text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
             />
             <button
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-xs sm:text-sm">
+        <div className="flex items-center justify-between text-xs">
           <label className="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 accent-[#0068A8]"
+              className="h-3.5 w-3.5 rounded border-slate-300 accent-[#0068A8]"
             />
             <span>Remember me</span>
           </label>
@@ -179,7 +179,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="button-primary [--brand-accent:#0068a8] w-full min-h-[48px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
+          className="button-primary [--brand-accent:#0068a8] w-full min-h-[44px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
         >
           <span>{loading ? "Signing In..." : "Sign In"}</span>
         </button>

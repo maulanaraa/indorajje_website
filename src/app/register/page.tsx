@@ -99,15 +99,15 @@ export default function RegisterPage() {
           {resendStatus && <p className="text-xs text-[#00528A]">{resendStatus}</p>}
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-2.5">
           {error && (
-            <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
               {error}
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <label htmlFor="reg-name" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
+          <div className="space-y-1">
+            <label htmlFor="reg-name" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
               Full Name*
             </label>
             <input
@@ -117,12 +117,12 @@ export default function RegisterPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Aishath Nihad"
-              className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
+              className="w-full h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-[13px] text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="reg-email" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
+          <div className="space-y-1">
+            <label htmlFor="reg-email" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
               Email Address*
             </label>
             <input
@@ -132,12 +132,12 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
+              className="w-full h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-[13px] text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="reg-phone" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
+          <div className="space-y-1">
+            <label htmlFor="reg-phone" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
               Phone / WhatsApp
             </label>
             <input
@@ -146,12 +146,12 @@ export default function RegisterPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+960 777-1234"
-              className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
+              className="w-full h-9 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-[13px] text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="reg-password" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
+          <div className="space-y-1">
+            <label htmlFor="reg-password" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
               Password* (min 8 karakter)
             </label>
             <div className="relative">
@@ -163,13 +163,13 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Create a strong password"
-                className="w-full h-11 px-4 pr-12 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
+                className="w-full h-9 px-3.5 pr-11 rounded-xl border border-slate-200 bg-slate-50/70 text-[13px] text-slate-900 focus:bg-white focus:border-[#0068A8] focus:outline-none transition-colors"
               />
               <button
                 type="button"
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -179,7 +179,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="button-primary [--brand-accent:#0068a8] w-full min-h-[48px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
+            className="button-primary [--brand-accent:#0068a8] w-full min-h-[42px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#00528A] via-[#0068A8] to-[#0077BE] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
           >
             <span>{loading ? "Creating Account..." : "Sign Up"}</span>
           </button>

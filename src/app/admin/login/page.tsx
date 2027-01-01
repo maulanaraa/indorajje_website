@@ -63,15 +63,15 @@ export default function AdminLoginPage() {
       showSocialOptions={false}
       showInnerLogo={true}
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
             {error}
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <label htmlFor="admin-email" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <div className="space-y-1">
+          <label htmlFor="admin-email" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
             Staff Email*
           </label>
           <input
@@ -81,12 +81,12 @@ export default function AdminLoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="superadmin@indoraajje.id"
-            className="w-full h-11 px-4 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#E01A35] focus:outline-none transition-colors"
+            className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-[13px] text-slate-900 focus:bg-white focus:border-[#E01A35] focus:outline-none transition-colors"
           />
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="admin-password" className="block text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <div className="space-y-1">
+          <label htmlFor="admin-password" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-700">
             Password*
           </label>
           <div className="relative">
@@ -97,13 +97,13 @@ export default function AdminLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter staff password"
-              className="w-full h-11 px-4 pr-12 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 focus:bg-white focus:border-[#E01A35] focus:outline-none transition-colors"
+              className="w-full h-10 px-3.5 pr-11 rounded-xl border border-slate-200 bg-slate-50/70 text-[13px] text-slate-900 focus:bg-white focus:border-[#E01A35] focus:outline-none transition-colors"
             />
             <button
               type="button"
               aria-label={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -113,7 +113,7 @@ export default function AdminLoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="button-primary [--brand-accent:#e01a35] w-full min-h-[48px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#B91C1C] via-[#E01A35] to-[#EF4444] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
+          className="button-primary [--brand-accent:#e01a35] w-full min-h-[44px] inline-flex items-center justify-center rounded-full bg-gradient-to-r from-[#B91C1C] via-[#E01A35] to-[#EF4444] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-60"
         >
           <span>{loading ? "Signing In..." : "Sign In to Admin"}</span>
         </button>

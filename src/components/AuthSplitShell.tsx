@@ -72,13 +72,13 @@ export function AuthSplitShell({
   return (
     <div
       data-theme="light"
-      className="min-h-screen w-full bg-white text-[#0f172a] grid lg:grid-cols-12 items-stretch"
+      className="min-h-screen lg:h-screen lg:overflow-hidden w-full bg-white text-[#0f172a] grid lg:grid-cols-12 items-stretch"
     >
         {/* Left Form Column */}
-        <div className="lg:col-span-6 flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16 xl:px-24">
-          <div className="w-full max-w-[440px] mx-auto my-auto">
+        <div className="lg:col-span-6 flex flex-col justify-between px-6 py-4 sm:px-10 lg:px-14 xl:px-20 lg:overflow-y-auto">
+          <div className="w-full max-w-[420px] mx-auto my-auto">
             {showInnerLogo && (
-              <div className="mb-8 flex items-center justify-between">
+              <div className="mb-4 flex items-center justify-between">
                 <Link href="/" aria-label="IndoRaajje Home">
                   <IndoRaajjeLogo dark />
                 </Link>
@@ -93,11 +93,11 @@ export function AuthSplitShell({
               </div>
             )}
 
-            <div className="mb-7">
-              <h1 className="text-2xl sm:text-[34px] font-bold leading-tight tracking-[-0.03em] text-slate-900">
+            <div className="mb-4">
+              <h1 className="text-2xl sm:text-[28px] font-bold leading-tight tracking-[-0.03em] text-slate-900">
                 {title}
               </h1>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+              <p className="mt-1 text-xs sm:text-[13px] leading-relaxed text-slate-500">
                 {subtitle}
               </p>
             </div>
@@ -105,10 +105,10 @@ export function AuthSplitShell({
             {children}
 
             {showSocialOptions && (
-              <div className="mt-6 space-y-4">
+              <div className="mt-3.5 space-y-2.5">
                 <div className="relative flex items-center justify-center">
                   <span className="h-px w-full bg-slate-200" />
-                  <span className="bg-white px-3 text-xs font-medium uppercase tracking-wider text-slate-400">
+                  <span className="bg-white px-3 text-[11px] font-medium uppercase tracking-wider text-slate-400">
                     Or
                   </span>
                   <span className="h-px w-full bg-slate-200" />
@@ -120,7 +120,7 @@ export function AuthSplitShell({
             )}
           </div>
 
-          <div className="w-full max-w-[440px] mx-auto mt-8 pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
+          <div className="w-full max-w-[420px] mx-auto mt-3 pt-3 border-t border-slate-100 text-center text-xs sm:text-sm text-slate-600">
             <span>{bottomPrompt} </span>
             <Link
               href={bottomLinkHref}
@@ -133,7 +133,7 @@ export function AuthSplitShell({
 
         {/* Right Branded Visual Panel */}
         <div
-          className={`hidden lg:flex lg:col-span-6 relative flex-col justify-between overflow-hidden m-3 rounded-3xl p-10 xl:p-14 text-white ${panelGradient}`}
+          className={`hidden lg:flex lg:col-span-6 relative flex-col justify-between overflow-hidden m-3 rounded-3xl p-8 xl:p-11 text-white ${panelGradient}`}
         >
             {/* Subtle background operational photo */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -152,26 +152,23 @@ export function AuthSplitShell({
               className="pointer-events-none absolute -right-8 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl"
             />
 
-            <div className="relative z-10 max-w-md space-y-3">
-              <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-white/95 backdrop-blur-xs">
-                IndoRaajje Express
-              </span>
-              <h2 className="text-3xl xl:text-[34px] font-bold leading-[1.15] tracking-[-0.02em] text-white">
+            <div className="relative z-10 max-w-md space-y-2.5">
+              <h2 className="text-2xl xl:text-[30px] font-bold leading-[1.15] tracking-[-0.02em] text-white">
                 {panelHeadline || defaultHeadline}
               </h2>
-              <p className="text-sm leading-relaxed text-white/80">
+              <p className="text-xs sm:text-sm leading-relaxed text-white/80">
                 {panelSubtext || defaultSubtext}
               </p>
             </div>
 
             {/* Frosted glass summary card */}
-            <div className="relative z-10 mt-8 rounded-2xl border border-white/20 bg-white/12 p-5 backdrop-blur-md">
-              <p className="text-xs font-semibold uppercase tracking-wider text-white/80 mb-3">
+            <div className="relative z-10 mt-6 rounded-2xl border border-white/20 bg-white/12 p-4 backdrop-blur-md">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/80 mb-2.5">
                 {isRed ? "Admin Capabilities" : "Included With Your Suite"}
               </p>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2">
                 {highlights.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-sm text-white/95">
+                  <li key={item} className="flex items-start gap-2.5 text-xs sm:text-sm text-white/95">
                     <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-white" />
                     <span>{item}</span>
                   </li>
