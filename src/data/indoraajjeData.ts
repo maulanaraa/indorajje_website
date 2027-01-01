@@ -29,7 +29,7 @@ export const ASSETS = {
   logoWhite:
     "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/68fb444edb8877e07db3481f_Mask%20group.avif",
   heroVideo:
-    "https://videos.pexels.com/video-files/40974259/17525419_2160_1440_30fps.mp4#t=5",
+    "https://videos.pexels.com/video-files/11451049/11451049-uhd_2560_1440_25fps.mp4",
   worldMap:
     "https://cdn.prod.website-files.com/68f8953c8d5638591a984af7/69008f434dc44cbe822db098_Fist%20map.avif",
   usMap:

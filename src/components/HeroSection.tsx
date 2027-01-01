@@ -48,23 +48,10 @@ export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean
       <div className="absolute inset-0 z-0">
         <video
           autoPlay
+          loop
           muted
           playsInline
-          onLoadedMetadata={(e) => {
-            e.currentTarget.playbackRate = 0.5;
-            if (e.currentTarget.currentTime < 5) {
-              e.currentTarget.currentTime = 5;
-            }
-          }}
-          onPlay={(e) => {
-            e.currentTarget.playbackRate = 0.5;
-          }}
-          onEnded={(e) => {
-            e.currentTarget.currentTime = 3;
-            e.currentTarget.playbackRate = 0.5;
-            e.currentTarget.play().catch(() => {});
-          }}
-          className="w-full h-full object-cover object-[50%_85%] opacity-55"
+          className="w-full h-full object-cover object-center opacity-55"
         >
           <source src={ASSETS.heroVideo} type="video/mp4" />
         </video>
