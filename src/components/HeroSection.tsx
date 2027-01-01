@@ -51,12 +51,17 @@ export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean
           muted
           playsInline
           onLoadedMetadata={(e) => {
+            e.currentTarget.playbackRate = 0.5;
             if (e.currentTarget.currentTime < 5) {
               e.currentTarget.currentTime = 5;
             }
           }}
+          onPlay={(e) => {
+            e.currentTarget.playbackRate = 0.5;
+          }}
           onEnded={(e) => {
             e.currentTarget.currentTime = 5;
+            e.currentTarget.playbackRate = 0.5;
             e.currentTarget.play().catch(() => {});
           }}
           poster={SERVICES[0].image}
