@@ -89,7 +89,7 @@ export default function LoginPage() {
       bottomPrompt="Don't have an account?"
       bottomLinkLabel="Sign Up"
       bottomLinkHref="/register"
-      imageSrc={SERVICES[0].image}
+      imageSrc="/images/customer-auth-plane.jpg"
       imageAlt="IndoRaajje freight forwarding portal"
     >
       <form onSubmit={handleSubmit} className="space-y-5">

@@ -72,7 +72,7 @@ export default function RegisterPage() {
       bottomPrompt="Already have an account?"
       bottomLinkLabel="Sign In"
       bottomLinkHref="/login"
-      imageSrc={SERVICES[1].image}
+      imageSrc="/images/customer-auth-plane.jpg"
       imageAlt="IndoRaajje customer registration"
     >
       {registered ? (
