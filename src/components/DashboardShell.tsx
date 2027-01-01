@@ -58,8 +58,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   const loadNotifications = useCallback(async () => {
     try {
-      const res = await apiFetch<{ items: CustomerNotification[]; unreadCount: number }>("/notifications");
-      setNotifications(res.items || []);
+      const res = await apiFetch<{
+        notifications?: CustomerNotification[];
+        items?: CustomerNotification[];
+        unreadCount: number;
+      }>("/notifications");
+      setNotifications(res.notifications || res.items || []);
       setUnreadCount(res.unreadCount || 0);
     } catch {
       // ignore transient polling errors

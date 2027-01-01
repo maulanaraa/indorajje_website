@@ -259,12 +259,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       });
 
     apiFetch<{
-      items: Array<{ id: string; title: string; href?: string; link?: string; createdAt: string; isRead: boolean }>;
+      notifications?: Array<{ id: string; title: string; href?: string; link?: string; createdAt: string; isRead: boolean }>;
+      items?: Array<{ id: string; title: string; href?: string; link?: string; createdAt: string; isRead: boolean }>;
     }>("/notifications")
       .then((res) => {
-        if (Array.isArray(res.items)) {
+        const list = res.notifications ?? res.items;
+        if (Array.isArray(list)) {
           setNotifications(
-            res.items.map((item) => ({
+            list.map((item) => ({
               id: item.id,
               title: item.title,
               href: item.href || item.link || "/admin",
