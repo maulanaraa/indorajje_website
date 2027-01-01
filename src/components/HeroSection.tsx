@@ -48,9 +48,17 @@ export default function HeroSection({ opsi3Hero = false }: { opsi3Hero?: boolean
       <div className="absolute inset-0 z-0">
         <video
           autoPlay
-          loop
           muted
           playsInline
+          onLoadedMetadata={(e) => {
+            if (e.currentTarget.currentTime < 5) {
+              e.currentTarget.currentTime = 5;
+            }
+          }}
+          onEnded={(e) => {
+            e.currentTarget.currentTime = 5;
+            e.currentTarget.play().catch(() => {});
+          }}
           poster={SERVICES[0].image}
           className="w-full h-full object-cover object-center opacity-55"
         >
