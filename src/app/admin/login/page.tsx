@@ -58,7 +58,7 @@ export default function AdminLoginPage() {
       bottomPrompt="Customer account?"
       bottomLinkLabel="Customer Sign In"
       bottomLinkHref="/login"
-      imageSrc={SERVICES[0].image}
+      imageSrc="/images/admin-login-warehouse.jpg"
       imageAlt="IndoRaajje warehouse admin portal"
       showSocialOptions={false}
       showInnerLogo={true}
